@@ -33,7 +33,7 @@ jobs:
       - name: Build web app
         run: |
           SEMVER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/')
-          flutter build web --release --wasm \
+          flutter build web --release \
             --pwa-strategy=none \
             --build-name="$SEMVER" \
             --build-number="${{ github.run_number }}" \

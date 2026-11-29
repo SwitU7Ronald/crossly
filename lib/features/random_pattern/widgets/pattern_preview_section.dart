@@ -22,6 +22,7 @@ class PatternPreviewSection extends StatelessWidget {
     required this.majorInterval,
     required this.showGridBorders,
     required this.onTapPreview,
+    this.previewHeight,
   });
 
   final int chartRows;
@@ -34,17 +35,19 @@ class PatternPreviewSection extends StatelessWidget {
   final MajorGridInterval majorInterval;
   final bool showGridBorders;
   final VoidCallback? onTapPreview;
+  final double? previewHeight;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final int densityPct = (config.density * 100).round();
-    final double previewHeight =
-        MediaQuery.sizeOf(context).height <
-            ResponsiveLayout.shortViewportMaxHeight
-        ? 116.0
-        : 164.0;
+    final double resolvedPreviewHeight =
+        previewHeight ??
+        (MediaQuery.sizeOf(context).height <
+                ResponsiveLayout.shortViewportMaxHeight
+            ? 116.0
+            : 164.0);
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -59,7 +62,7 @@ class PatternPreviewSection extends StatelessWidget {
           Tooltip(
             message: onTapPreview != null
                 ? 'Click preview to roll a new seed'
-                : 'Seed is locked — unlock to roll a new preview seed',
+                : '',
             child: Semantics(
               button: onTapPreview != null,
               label:
@@ -74,7 +77,7 @@ class PatternPreviewSection extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    height: previewHeight,
+                    height: resolvedPreviewHeight,
                     decoration: BoxDecoration(
                       border: Border.all(color: colorScheme.outline),
                       borderRadius: BorderRadius.circular(8),
@@ -102,7 +105,8 @@ class PatternPreviewSection extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Positioned(
+                        if (config.lockSeed || onTapPreview != null)
+                          Positioned(
                           right: 6,
                           bottom: 6,
                           child: Container(

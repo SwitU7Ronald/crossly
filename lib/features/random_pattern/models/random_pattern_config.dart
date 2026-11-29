@@ -32,6 +32,10 @@ enum RandomPatternAlgorithm {
   weaveDraft(
     'Warp & Weft',
     'Procedural woven draft from warp, weft, and tie-up rules',
+  ),
+  textPattern(
+    'Text',
+    'Multi-line pixel & cross-stitch lettering',
   );
 
   const RandomPatternAlgorithm(this.label, this.description);
@@ -150,6 +154,7 @@ class RandomPatternConfig {
     this.fillEmptyOnly = false,
     this.seed = defaultSeed,
     this.lockSeed = false,
+    this.customText = 'CROSSLY',
   }) : // Named parameters cannot start with '_' (`this._customColors`), while the
        // `customColors` getter enforces unmodifiable opaque invariants on const instances.
        // ignore: prefer_initializing_formals
@@ -171,7 +176,7 @@ class RandomPatternConfig {
   static const double maxDensity = 1.0;
   static const double defaultDensity = 1.0;
 
-  static const int minColorCount = 1;
+  static const int minColorCount = 2;
   static const int maxColorCount = 8;
   static const int defaultColorCount = 3;
 
@@ -237,6 +242,9 @@ class RandomPatternConfig {
   /// Whether generating preserves [seed] instead of rolling a fresh one.
   final bool lockSeed;
 
+  /// Multi-line text rendered when [algorithm] is [RandomPatternAlgorithm.textPattern].
+  final String customText;
+
   /// Returns a copy with specified fields updated, syncing linked tile dimensions
   /// and normalizing [customColors] as unmodifiable opaque colors.
   RandomPatternConfig copyWith({
@@ -257,6 +265,7 @@ class RandomPatternConfig {
     bool? fillEmptyOnly,
     int? seed,
     bool? lockSeed,
+    String? customText,
   }) {
     final bool nextLinked = linkTileDimensions ?? this.linkTileDimensions;
     int nextWidth = tileWidth ?? this.tileWidth;
@@ -292,6 +301,7 @@ class RandomPatternConfig {
       fillEmptyOnly: fillEmptyOnly ?? this.fillEmptyOnly,
       seed: seed ?? this.seed,
       lockSeed: lockSeed ?? this.lockSeed,
+      customText: customText ?? this.customText,
     );
   }
 
@@ -377,7 +387,8 @@ class RandomPatternConfig {
         _colorsEqual(_customColors, other._customColors) &&
         other.fillEmptyOnly == fillEmptyOnly &&
         other.seed == seed &&
-        other.lockSeed == lockSeed;
+        other.lockSeed == lockSeed &&
+        other.customText == customText;
   }
 
   @override
@@ -401,6 +412,7 @@ class RandomPatternConfig {
     fillEmptyOnly,
     seed,
     lockSeed,
+    customText,
   );
 
   @override

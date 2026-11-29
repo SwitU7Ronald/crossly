@@ -294,6 +294,7 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.bandedTapestry => 'Band Repeat Size',
       RandomPatternAlgorithm.floralRosette => 'Rosette Repeat Size',
       RandomPatternAlgorithm.weaveDraft => 'Draft Repeat',
+      RandomPatternAlgorithm.textPattern => 'Text Scale',
     };
   }
 
@@ -307,6 +308,7 @@ class PatternScaleSection extends StatelessWidget {
         RandomPatternAlgorithm.weaveDraft => 'Warp & Weft Repeat',
         RandomPatternAlgorithm.starLattice => 'Star Tile Size (W × H)',
         RandomPatternAlgorithm.autoMix => 'Motif Size (W × H)',
+        RandomPatternAlgorithm.textPattern => 'Lettering Scale (W × H)',
       };
     }
     return switch (config.algorithm) {
@@ -317,6 +319,7 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.weaveDraft => 'Warp Repeat (Cols)',
       RandomPatternAlgorithm.starLattice => 'Tile Width (Cols)',
       RandomPatternAlgorithm.autoMix => 'Motif Width (Cols)',
+      RandomPatternAlgorithm.textPattern => 'Lettering Width (Cols)',
     };
   }
 
@@ -329,6 +332,7 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.weaveDraft => 'Weft Repeat (Rows)',
       RandomPatternAlgorithm.starLattice => 'Tile Height (Rows)',
       RandomPatternAlgorithm.autoMix => 'Motif Height (Rows)',
+      RandomPatternAlgorithm.textPattern => 'Lettering Height (Rows)',
     };
   }
 

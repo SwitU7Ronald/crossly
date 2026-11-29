@@ -73,6 +73,7 @@ class RandomPatternRepository extends ChangeNotifier {
     bool? fillEmptyOnly,
     int? seed,
     bool? lockSeed,
+    String? customText,
   }) {
     setConfig(
       _config.copyWith(
@@ -93,6 +94,7 @@ class RandomPatternRepository extends ChangeNotifier {
         fillEmptyOnly: fillEmptyOnly,
         seed: seed,
         lockSeed: lockSeed,
+        customText: customText,
       ),
     );
   }
@@ -188,10 +190,6 @@ class RandomPatternRepository extends ChangeNotifier {
     );
 
     chart.applyGeneratedCells(nextCells);
-
-    if (!effective.lockSeed) {
-      effective = effective.copyWith(seed: _nextRandomSeed(effective.seed));
-    }
 
     final bool configChanged = _config != effective;
     _config = effective;
