@@ -23,6 +23,7 @@ class StudioToolbar extends StatelessWidget {
     required this.exportRepository,
     required this.fileRepository,
     this.onFitToViewport,
+    this.isCompact = false,
   });
 
   final ChartCanvasRepository chartRepository;
@@ -33,6 +34,9 @@ class StudioToolbar extends StatelessWidget {
 
   /// Callback invoked when the user clicks `Fit` to center the chart in the viewport.
   final VoidCallback? onFitToViewport;
+
+  /// Whether to render as a single horizontally scrollable row for narrow viewports.
+  final bool isCompact;
 
   static const Key undoKey = Key('toolbar_undo');
   static const Key redoKey = Key('toolbar_redo');
@@ -104,19 +108,7 @@ class StudioToolbar extends StatelessWidget {
         final bool hasPaintedCells = chartRepository.paintedCount > 0;
 
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: Border(bottom: BorderSide(color: colorScheme.outline)),
-          ),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: <Widget>[
+        final List<Widget> groups = <Widget>[
               _ToolbarGroup(
                 children: <Widget>[
                   for (final ChartTool tool in ChartTool.values)
@@ -322,8 +314,37 @@ class StudioToolbar extends StatelessWidget {
                   ),
                 ],
               ),
-            ],
+        ];
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 10 : 12,
+            vertical: isCompact ? 6 : 8,
           ),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            border: Border(bottom: BorderSide(color: colorScheme.outline)),
+          ),
+          child: isCompact
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      for (int i = 0; i < groups.length; i++) ...<Widget>[
+                        if (i > 0) const SizedBox(width: 8),
+                        groups[i],
+                      ],
+                    ],
+                  ),
+                )
+              : Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: groups,
+                ),
         );
       },
     );

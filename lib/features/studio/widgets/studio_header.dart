@@ -6,12 +6,12 @@ import '../../../core/constants/app_constants.dart';
 class StudioHeader extends StatelessWidget {
   const StudioHeader({
     super.key,
-    required this.toolbar,
+    this.toolbar,
     required this.isDarkMode,
     this.onToggleTheme,
   });
 
-  final Widget toolbar;
+  final Widget? toolbar;
   final bool isDarkMode;
   final VoidCallback? onToggleTheme;
 
@@ -55,10 +55,13 @@ class StudioHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Align(alignment: Alignment.centerRight, child: toolbar),
-          ),
+          if (toolbar != null) ...<Widget>[
+            const SizedBox(width: 16),
+            Expanded(
+              child: Align(alignment: Alignment.centerRight, child: toolbar!),
+            ),
+          ] else
+            const Spacer(),
           if (onToggleTheme != null) ...<Widget>[
             const SizedBox(width: 8),
             IconButton(

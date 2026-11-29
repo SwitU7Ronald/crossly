@@ -70,6 +70,7 @@ class _StudioPageState extends State<StudioPage> {
   Size? _canvasViewportSize;
   Timer? _autoSaveTimer;
   _CompactInspectorTab _compactTab = _CompactInspectorTab.dimensions;
+  bool _showCompactInspector = true;
   bool _showDimensionsPanel = true;
   bool _showColorPanel = true;
 
@@ -174,40 +175,44 @@ class _StudioPageState extends State<StudioPage> {
       child: Scaffold(
         backgroundColor: colorScheme.surfaceContainer,
         body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              StudioHeader(
-                isDarkMode: widget.isDarkMode,
-                onToggleTheme: widget.onToggleTheme,
-                toolbar: StudioToolbar(
-                  chartRepository: widget.chartRepository,
-                  paletteRepository: widget.paletteRepository,
-                  patternRepository: widget.patternRepository,
-                  exportRepository: widget.exportRepository,
-                  fileRepository: widget.fileRepository,
-                  onFitToViewport: _fitToViewport,
-                ),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) {
-                    final double width = constraints.maxWidth;
-                    if (width < _compactBreakpoint) {
-                      return _buildCompactLayout();
-                    }
-                    final bool isWide = width >= _wideDesktopBreakpoint;
-                    final double leftWidth = isWide ? 288.0 : 246.0;
-                    final double rightWidth = isWide ? 296.0 : 254.0;
-                    return _buildDesktopLayout(
-                      leftWidth: leftWidth,
-                      rightWidth: rightWidth,
-                    );
-                  },
-                ),
-              ),
-              StatsBar(chartRepository: widget.chartRepository),
-            ],
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double width = constraints.maxWidth;
+              final bool isCompact = width < _compactBreakpoint;
+              final bool isWide = width >= _wideDesktopBreakpoint;
+              final double leftWidth = isWide ? 288.0 : 246.0;
+              final double rightWidth = isWide ? 296.0 : 254.0;
+              final Widget toolbar = StudioToolbar(
+                chartRepository: widget.chartRepository,
+                paletteRepository: widget.paletteRepository,
+                patternRepository: widget.patternRepository,
+                exportRepository: widget.exportRepository,
+                fileRepository: widget.fileRepository,
+                onFitToViewport: _fitToViewport,
+                isCompact: isCompact,
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  StudioHeader(
+                    isDarkMode: widget.isDarkMode,
+                    onToggleTheme: widget.onToggleTheme,
+                    toolbar: isCompact ? null : toolbar,
+                  ),
+                  if (isCompact) toolbar,
+                  Expanded(
+                    child: isCompact
+                        ? _buildCompactLayout()
+                        : _buildDesktopLayout(
+                            leftWidth: leftWidth,
+                            rightWidth: rightWidth,
+                          ),
+                  ),
+                  StatsBar(chartRepository: widget.chartRepository),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -312,9 +317,17 @@ class _StudioPageState extends State<StudioPage> {
                   tabKey: StudioPage.compactTabDimensionsKey,
                   icon: Icons.straighten_rounded,
                   label: 'Dimensions & Grid',
-                  selected: _compactTab == _CompactInspectorTab.dimensions,
+                  selected:
+                      _showCompactInspector &&
+                      _compactTab == _CompactInspectorTab.dimensions,
                   onTap: () => setState(() {
-                    _compactTab = _CompactInspectorTab.dimensions;
+                    if (_showCompactInspector &&
+                        _compactTab == _CompactInspectorTab.dimensions) {
+                      _showCompactInspector = false;
+                    } else {
+                      _compactTab = _CompactInspectorTab.dimensions;
+                      _showCompactInspector = true;
+                    }
                   }),
                 ),
               ),
@@ -324,27 +337,56 @@ class _StudioPageState extends State<StudioPage> {
                   tabKey: StudioPage.compactTabColorsKey,
                   icon: Icons.palette_outlined,
                   label: 'Floss & Yarn Colors',
-                  selected: _compactTab == _CompactInspectorTab.colors,
+                  selected:
+                      _showCompactInspector &&
+                      _compactTab == _CompactInspectorTab.colors,
                   onTap: () => setState(() {
-                    _compactTab = _CompactInspectorTab.colors;
+                    if (_showCompactInspector &&
+                        _compactTab == _CompactInspectorTab.colors) {
+                      _showCompactInspector = false;
+                    } else {
+                      _compactTab = _CompactInspectorTab.colors;
+                      _showCompactInspector = true;
+                    }
                   }),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: _showCompactInspector
+                    ? 'Collapse inspector panel'
+                    : 'Expand inspector panel',
+                onPressed: () => setState(() {
+                  _showCompactInspector = !_showCompactInspector;
+                }),
+                icon: Icon(
+                  _showCompactInspector
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  size: 20,
+                ),
+                style: IconButton.styleFrom(
+                  foregroundColor: colorScheme.onSurfaceVariant,
+                  minimumSize: const Size(34, 34),
+                  padding: const EdgeInsets.all(4),
                 ),
               ),
             ],
           ),
         ),
-        Expanded(
-          flex: 2,
-          child: Container(
-            color: colorScheme.surface,
-            child: _compactTab == _CompactInspectorTab.dimensions
-                ? DimensionsPanel(repository: widget.chartRepository)
-                : ColorPickerPanel(
-                    paletteRepository: widget.paletteRepository,
-                    usageProvider: widget.chartRepository,
-                  ),
+        if (_showCompactInspector)
+          Expanded(
+            flex: 2,
+            child: Container(
+              color: colorScheme.surface,
+              child: _compactTab == _CompactInspectorTab.dimensions
+                  ? DimensionsPanel(repository: widget.chartRepository)
+                  : ColorPickerPanel(
+                      paletteRepository: widget.paletteRepository,
+                      usageProvider: widget.chartRepository,
+                    ),
+            ),
           ),
-        ),
       ],
     );
   }

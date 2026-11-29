@@ -30,22 +30,7 @@ class StatsBar extends StatelessWidget {
             (unit == MeasurementUnit.inches || dims.boxSize < 1.0) ? 2 : 1;
 
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
-        return Container(
-          key: const Key('stats_bar'),
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: Border(
-              top: BorderSide(color: colorScheme.outline),
-              bottom: BorderSide(color: colorScheme.outline),
-            ),
-          ),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
+        final List<Widget> items = <Widget>[
               _StatChip(
                 chipKey: const Key('stats_grid_dimensions'),
                 icon: Icons.grid_on_rounded,
@@ -238,8 +223,45 @@ class StatsBar extends StatelessWidget {
                   );
                 },
               ),
-            ],
-          ),
+        ];
+
+        return LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool isCompact = constraints.maxWidth < 600;
+            return Container(
+              key: const Key('stats_bar'),
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: isCompact ? 10 : 14,
+                vertical: isCompact ? 6 : 8,
+              ),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                border: Border(
+                  top: BorderSide(color: colorScheme.outline),
+                  bottom: BorderSide(color: colorScheme.outline),
+                ),
+              ),
+              child: isCompact
+                  ? SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: <Widget>[
+                          for (int i = 0; i < items.length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(width: 12),
+                            items[i],
+                          ],
+                        ],
+                      ),
+                    )
+                  : Wrap(
+                      spacing: 14,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: items,
+                    ),
+            );
+          },
         );
       },
     );
