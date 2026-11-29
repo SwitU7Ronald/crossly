@@ -1,0 +1,203 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../chart_canvas/repositories/chart_canvas_repository.dart';
+import '../../color_palette/repositories/color_palette_repository.dart';
+import '../models/export_format.dart';
+import '../models/export_settings.dart';
+import '../repositories/chart_export_repository.dart';
+
+/// Opens the Export Chart dialog with file name and format selection.
+Future<void> showExportChartDialog(
+  BuildContext context, {
+  required ChartExportRepository exportRepository,
+  required ChartCanvasRepository chartRepository,
+  required ColorPaletteRepository paletteRepository,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) {
+      return _ExportChartDialog(
+        exportRepository: exportRepository,
+        chartRepository: chartRepository,
+        paletteRepository: paletteRepository,
+      );
+    },
+  );
+}
+
+class _ExportChartDialog extends StatefulWidget {
+  const _ExportChartDialog({
+    required this.exportRepository,
+    required this.chartRepository,
+    required this.paletteRepository,
+  });
+
+  final ChartExportRepository exportRepository;
+  final ChartCanvasRepository chartRepository;
+  final ColorPaletteRepository paletteRepository;
+
+  @override
+  State<_ExportChartDialog> createState() => _ExportChartDialogState();
+}
+
+class _ExportChartDialogState extends State<_ExportChartDialog> {
+  late final TextEditingController _fileNameController;
+  final ExportSettings _settings = const ExportSettings();
+  bool _isExporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fileNameController = TextEditingController(
+      text: widget.exportRepository.exportFileName,
+    )..addListener(_onFileNameChanged);
+  }
+
+  void _onFileNameChanged() {
+    widget.exportRepository.setExportFileName(_fileNameController.text);
+  }
+
+  @override
+  void dispose() {
+    _fileNameController
+      ..removeListener(_onFileNameChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _resetOptions() {
+    widget.exportRepository.resetExportOptions();
+    _fileNameController.text = widget.exportRepository.exportFileName;
+    setState(() {});
+  }
+
+  Future<void> _handleExport() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+
+    final ExportSettings effectiveSettings = _settings.copyWith(
+      fileName: _fileNameController.text,
+    );
+    final ExportFormat selectedFormat = widget.exportRepository.exportFormat;
+
+    try {
+      await widget.exportRepository.exportChart(
+        chart: widget.chartRepository,
+        palette: widget.paletteRepository,
+        format: selectedFormat,
+        settings: effectiveSettings,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Exported as ${selectedFormat.extension}'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  String? _validateFileName(String raw) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return 'File name cannot be empty';
+    }
+    if (RegExp(r'[\\/:*?"<>|]').hasMatch(trimmed)) {
+      return r'Avoid \ / : * ? " < > |';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ExportFormat activeFormat = widget.exportRepository.exportFormat;
+
+    return AlertDialog(
+      title: const Row(
+        children: <Widget>[
+          Icon(Icons.file_download_outlined, size: 20),
+          SizedBox(width: 8),
+          Text('Export Chart'),
+        ],
+      ),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            TextField(
+              controller: _fileNameController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'File name',
+                hintText: 'crossly-chart',
+                suffixText: activeFormat.extension,
+                border: const OutlineInputBorder(),
+                isDense: true,
+                errorText: _validateFileName(_fileNameController.text),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Format', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: ExportFormat.values.map((ExportFormat format) {
+                final bool isSelected = format == activeFormat;
+                return ChoiceChip(
+                  label: Text(format.label),
+                  selected: isSelected,
+                  onSelected: _isExporting
+                      ? null
+                      : (_) {
+                          widget.exportRepository.setExportFormat(format);
+                          setState(() {});
+                        },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              activeFormat.description,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _isExporting ? null : _resetOptions,
+          child: const Text('Reset'),
+        ),
+        TextButton(
+          onPressed: _isExporting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed:
+              !_isExporting &&
+                  _validateFileName(_fileNameController.text) == null
+              ? _handleExport
+              : null,
+          icon: _isExporting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.download, size: 18),
+          label: Text(_isExporting ? 'Exporting...' : 'Export'),
+        ),
+      ],
+    );
+  }
+}

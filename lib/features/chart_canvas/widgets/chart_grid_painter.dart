@@ -1,0 +1,754 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../models/grid_coord.dart';
+import '../models/major_grid_interval.dart';
+import '../repositories/chart_canvas_repository.dart';
+
+/// Shared ruler layout dimensions used by both [ChartGridPainter] and hit-testing.
+abstract final class ChartRulerMetrics {
+  static const double topRulerHeight = 20.0;
+
+  static double leftStripWidthForRows(int rows) {
+    if (rows >= 1000) {
+      return 34.0;
+    }
+    if (rows >= 100) {
+      return 27.0;
+    }
+    return 22.0;
+  }
+}
+
+class _RulerLabelCache {
+  static final Map<int, TextPainter> _normalCache = <int, TextPainter>{};
+  static final Map<int, TextPainter> _activeCache = <int, TextPainter>{};
+  static final Map<int, TextPainter> _majorCache = <int, TextPainter>{};
+  static final Map<int, TextPainter> _majorActiveCache = <int, TextPainter>{};
+
+  static TextPainter getPainter(
+    int number, {
+    bool active = false,
+    bool major = false,
+    ColorScheme? colorScheme,
+  }) {
+    final bool isDark = colorScheme?.brightness == Brightness.dark;
+    final int cacheKey = (number << 1) | (isDark ? 1 : 0);
+    final Map<int, TextPainter> cache = major
+        ? (active ? _majorActiveCache : _majorCache)
+        : (active ? _activeCache : _normalCache);
+    return cache.putIfAbsent(cacheKey, () {
+      final TextPainter tp = TextPainter(
+        text: TextSpan(
+          text: '$number',
+          style: AppTheme.tabularStyle(
+            fontSize: 9.5,
+            fontWeight: major
+                ? FontWeight.w800
+                : (active ? FontWeight.w700 : FontWeight.w500),
+            color: colorScheme?.onSurfaceVariant ?? AppTheme.slateMuted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      return tp;
+    });
+  }
+}
+
+/// High-performance `CustomPainter` that draws the visible grid cells,
+/// minor/major lines, outer border, and dynamic border-adjacent rulers.
+class ChartGridPainter extends CustomPainter {
+  ChartGridPainter({required this.repository, required this.colorScheme})
+    : super(
+        repaint: Listenable.merge(<Listenable>[
+          repository,
+          repository.viewportNotifier,
+        ]),
+      );
+
+  final ChartCanvasRepository repository;
+  final ColorScheme colorScheme;
+
+  final Paint _deskPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..isAntiAlias = false;
+  final Paint _shadowPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..color = const Color(0x18232A35);
+  final Paint _unpaintedPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..isAntiAlias = false;
+  final Paint _cellPaint = Paint()
+    ..style = PaintingStyle.fill
+    ..isAntiAlias = false;
+  final Paint _minorPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..isAntiAlias = false;
+  final Paint _majorPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..isAntiAlias = false;
+  final Paint _outerBorderPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.0
+    ..isAntiAlias = false;
+
+  final Path _minorPath = Path();
+  final Path _majorPath = Path();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
+    _deskPaint.color = colorScheme.surfaceContainerHighest;
+    canvas.drawRect(Offset.zero & size, _deskPaint);
+
+    final int rows = repository.rows;
+    final int columns = repository.columns;
+    final double cellSize = repository.cellPixelSize;
+    if (rows <= 0 || columns <= 0 || cellSize <= 0) {
+      canvas.restore();
+      return;
+    }
+
+    final Offset panOffset = repository.panOffset;
+    final double gridLeft = panOffset.dx;
+    final double gridTop = panOffset.dy;
+    final double gridWidth = columns * cellSize;
+    final double gridHeight = rows * cellSize;
+    final Rect gridRect = Rect.fromLTWH(
+      gridLeft,
+      gridTop,
+      gridWidth,
+      gridHeight,
+    );
+
+    if (gridRect.overlaps(Offset.zero & size)) {
+      _paintGrid(
+        canvas: canvas,
+        size: size,
+        rows: rows,
+        columns: columns,
+        cellSize: cellSize,
+        gridLeft: gridLeft,
+        gridTop: gridTop,
+        gridWidth: gridWidth,
+        gridHeight: gridHeight,
+        gridRect: gridRect,
+      );
+    }
+
+    if (repository.showLayoutNumbers) {
+      _paintBorderRulers(
+        canvas: canvas,
+        size: size,
+        rows: rows,
+        columns: columns,
+        cellSize: cellSize,
+        gridLeft: gridLeft,
+        gridTop: gridTop,
+        gridWidth: gridWidth,
+        gridHeight: gridHeight,
+      );
+    }
+
+    canvas.restore();
+  }
+
+  void _paintGrid({
+    required Canvas canvas,
+    required Size size,
+    required int rows,
+    required int columns,
+    required double cellSize,
+    required double gridLeft,
+    required double gridTop,
+    required double gridWidth,
+    required double gridHeight,
+    required Rect gridRect,
+  }) {
+    canvas.drawRect(gridRect.shift(const Offset(2, 3)), _shadowPaint);
+
+    _unpaintedPaint.color = colorScheme.surfaceContainerLowest;
+    canvas.drawRect(gridRect, _unpaintedPaint);
+
+    final int firstCol = math.max(0, ((-gridLeft) / cellSize).floor());
+    final int lastCol = math.min(
+      columns - 1,
+      ((size.width - gridLeft) / cellSize).floor(),
+    );
+    final int firstRow = math.max(0, ((-gridTop) / cellSize).floor());
+    final int lastRow = math.min(
+      rows - 1,
+      ((size.height - gridTop) / cellSize).floor(),
+    );
+
+    if (firstCol <= lastCol && firstRow <= lastRow) {
+      final List<Color?> cells = repository.rawCells;
+
+      for (int r = firstRow; r <= lastRow; r++) {
+        final double top = gridTop + r * cellSize;
+        final int rowOffset = r * columns;
+        for (int c = firstCol; c <= lastCol; c++) {
+          final Color? cellColor = cells[rowOffset + c];
+          if (cellColor == null) {
+            continue;
+          }
+          _cellPaint.color = cellColor;
+          canvas.drawRect(
+            Rect.fromLTWH(gridLeft + c * cellSize, top, cellSize, cellSize),
+            _cellPaint,
+          );
+        }
+      }
+
+      final double visTop = math.max(0.0, gridTop);
+      final double visBottom = math.min(size.height, gridTop + gridHeight);
+      final double visLeft = math.max(0.0, gridLeft);
+      final double visRight = math.min(size.width, gridLeft + gridWidth);
+
+      final int majorStep = repository.majorGridInterval.step;
+      final int endColLine = math.min(columns, lastCol + 1);
+      final int endRowLine = math.min(rows, lastRow + 1);
+
+      if (repository.showGridBorders && cellSize >= 2.5) {
+        _minorPaint
+          ..strokeWidth = cellSize < 6.0 ? 0.5 : 1.0
+          ..color = colorScheme.outline;
+        _minorPath.reset();
+
+        for (int c = firstCol; c <= endColLine; c++) {
+          if (c == 0 || c == columns) {
+            continue;
+          }
+          if (majorStep > 0 && c % majorStep == 0) {
+            continue;
+          }
+          final double x = gridLeft + c * cellSize;
+          _minorPath.moveTo(x, visTop);
+          _minorPath.lineTo(x, visBottom);
+        }
+
+        for (int r = firstRow; r <= endRowLine; r++) {
+          if (r == 0 || r == rows) {
+            continue;
+          }
+          if (majorStep > 0 && r % majorStep == 0) {
+            continue;
+          }
+          final double y = gridTop + r * cellSize;
+          _minorPath.moveTo(visLeft, y);
+          _minorPath.lineTo(visRight, y);
+        }
+        canvas.drawPath(_minorPath, _minorPaint);
+      }
+
+      if (majorStep > 0) {
+        _majorPaint
+          ..strokeWidth = cellSize < 6.0 ? 1.5 : 2.0
+          ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+        _majorPath.reset();
+
+        for (int c = firstCol; c <= endColLine; c++) {
+          if (c <= 0 || c >= columns || c % majorStep != 0) {
+            continue;
+          }
+          final double x = gridLeft + c * cellSize;
+          _majorPath.moveTo(x, visTop);
+          _majorPath.lineTo(x, visBottom);
+        }
+
+        for (int r = firstRow; r <= endRowLine; r++) {
+          if (r <= 0 || r >= rows || r % majorStep != 0) {
+            continue;
+          }
+          final double y = gridTop + r * cellSize;
+          _majorPath.moveTo(visLeft, y);
+          _majorPath.lineTo(visRight, y);
+        }
+        canvas.drawPath(_majorPath, _majorPaint);
+      }
+    }
+
+    _outerBorderPaint.color = colorScheme.onSurface.withValues(alpha: 0.75);
+    canvas.drawRect(gridRect, _outerBorderPaint);
+  }
+
+  void _paintBorderRulers({
+    required Canvas canvas,
+    required Size size,
+    required int rows,
+    required int columns,
+    required double cellSize,
+    required double gridLeft,
+    required double gridTop,
+    required double gridWidth,
+    required double gridHeight,
+  }) {
+    const double topStripHeight = ChartRulerMetrics.topRulerHeight;
+    final double leftStripWidth = ChartRulerMetrics.leftStripWidthForRows(rows);
+    final double gridRight = gridLeft + gridWidth;
+    final double gridBottom = gridTop + gridHeight;
+
+    final bool showTop =
+        gridRight > 0 &&
+        gridLeft < size.width &&
+        gridBottom > topStripHeight &&
+        gridTop <= size.height;
+    final bool showLeft =
+        gridBottom > 0 &&
+        gridTop < size.height &&
+        gridRight > leftStripWidth &&
+        gridLeft <= size.width;
+
+    final bool topClamped = showTop && gridTop < topStripHeight;
+    final bool leftClamped = showLeft && gridLeft < leftStripWidth;
+
+    if (showTop) {
+      _paintTopRulerStrip(
+        canvas: canvas,
+        size: size,
+        columns: columns,
+        cellSize: cellSize,
+        gridLeft: gridLeft,
+        gridTop: gridTop,
+        gridRight: gridRight,
+        stripHeight: topStripHeight,
+        clamped: topClamped,
+        minClipX: (topClamped && leftClamped) ? leftStripWidth : 0.0,
+      );
+    }
+
+    if (showLeft) {
+      _paintLeftRulerStrip(
+        canvas: canvas,
+        size: size,
+        rows: rows,
+        cellSize: cellSize,
+        gridLeft: gridLeft,
+        gridTop: gridTop,
+        gridBottom: gridBottom,
+        stripWidth: leftStripWidth,
+        clamped: leftClamped,
+        minClipY: (topClamped && leftClamped) ? topStripHeight : 0.0,
+      );
+    }
+
+    if (topClamped && leftClamped) {
+      final Rect cornerRect = Rect.fromLTWH(
+        0,
+        0,
+        leftStripWidth,
+        topStripHeight,
+      );
+      final Paint cornerBg = Paint()
+        ..style = PaintingStyle.fill
+        ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.96);
+      canvas.drawRect(cornerRect, cornerBg);
+
+      final Paint borderPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..isAntiAlias = false
+        ..color = colorScheme.outline;
+      canvas.drawLine(
+        Offset(leftStripWidth - 0.5, 0),
+        Offset(leftStripWidth - 0.5, topStripHeight),
+        borderPaint,
+      );
+      canvas.drawLine(
+        Offset(0, topStripHeight - 0.5),
+        Offset(leftStripWidth, topStripHeight - 0.5),
+        borderPaint,
+      );
+    }
+  }
+
+  void _paintTopRulerStrip({
+    required Canvas canvas,
+    required Size size,
+    required int columns,
+    required double cellSize,
+    required double gridLeft,
+    required double gridTop,
+    required double gridRight,
+    required double stripHeight,
+    required bool clamped,
+    required double minClipX,
+  }) {
+    final double stripBottom = clamped ? stripHeight : gridTop;
+    final double stripTop = stripBottom - stripHeight;
+    final double clipLeft = math.max(
+      minClipX,
+      clamped ? gridLeft : gridLeft - 14.0,
+    );
+    final double clipRight = math.min(
+      size.width,
+      clamped ? gridRight : gridRight + 14.0,
+    );
+    if (clipRight <= clipLeft) {
+      return;
+    }
+
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(
+        clipLeft,
+        clamped ? 0.0 : math.max(0.0, stripTop - 4.0),
+        clipRight,
+        stripBottom,
+      ),
+    );
+
+    if (clamped) {
+      final Paint backdropPaint = Paint()
+        ..style = PaintingStyle.fill
+        ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.94);
+      canvas.drawRect(
+        Rect.fromLTRB(
+          math.max(minClipX, gridLeft),
+          stripTop,
+          math.min(size.width, gridRight),
+          stripBottom,
+        ),
+        backdropPaint,
+      );
+    }
+
+    final GridCoord? hovered = repository.hoveredCell;
+    if (hovered != null && hovered.col >= 0 && hovered.col < columns) {
+      final double colLeft = gridLeft + hovered.col * cellSize;
+      final double colRight = colLeft + cellSize;
+      if (colRight >= clipLeft && colLeft <= clipRight) {
+        final Paint highlightPaint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = colorScheme.primaryContainer.withValues(
+            alpha: clamped ? 0.95 : 0.85,
+          );
+        canvas.drawRect(
+          Rect.fromLTRB(colLeft, stripTop + 1.0, colRight, stripBottom),
+          highlightPaint,
+        );
+      }
+    }
+
+    final int firstCol = math.max(
+      0,
+      ((clipLeft - gridLeft) / cellSize).floor(),
+    );
+    final int lastCol = math.min(
+      columns - 1,
+      ((clipRight - gridLeft) / cellSize).floor(),
+    );
+
+    final int preferredStep =
+        repository.majorGridInterval == MajorGridInterval.every10 ? 10 : 5;
+    int labelStep = preferredStep;
+    while (labelStep * cellSize < 26.0 && labelStep < 1000) {
+      labelStep *= 2;
+    }
+
+    final Paint minorTickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..isAntiAlias = false
+      ..color = colorScheme.outline;
+    final Paint majorTickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..isAntiAlias = false
+      ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+
+    final int endColTick = math.min(columns, lastCol + 1);
+    for (int c = firstCol; c <= endColTick; c++) {
+      final double x = gridLeft + c * cellSize;
+      final bool isMajor = c == 0 || c == columns || c % preferredStep == 0;
+      if (isMajor) {
+        canvas.drawLine(
+          Offset(x, stripBottom - 4.5),
+          Offset(x, stripBottom),
+          majorTickPaint,
+        );
+      } else if (cellSize >= 6.0) {
+        canvas.drawLine(
+          Offset(x, stripBottom - 2.5),
+          Offset(x, stripBottom),
+          minorTickPaint,
+        );
+      }
+    }
+
+    if (repository.showSingleNumbers) {
+      if (cellSize >= 14.0) {
+        for (int c = firstCol; c <= lastCol; c++) {
+          final int num = c + 1;
+          final bool active = hovered?.col == c;
+          final bool isMajor =
+              repository.showMajorNumbers &&
+              (num == 1 || num % preferredStep == 0);
+          final TextPainter tp = _RulerLabelCache.getPainter(
+            num,
+            active: active,
+            major: isMajor,
+            colorScheme: colorScheme,
+          );
+          final double centerX = gridLeft + (c + 0.5) * cellSize;
+          final double dx = centerX - tp.width / 2;
+          if (dx + tp.width < clipLeft || dx > clipRight) {
+            continue;
+          }
+          tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
+        }
+      }
+    } else if (repository.showMajorNumbers) {
+      final bool showOne =
+          firstCol <= 0 && lastCol >= 0 && (labelStep - 1) * cellSize >= 24.0;
+      if (showOne) {
+        final bool active = hovered?.col == 0;
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          1,
+          active: active,
+          major: true,
+          colorScheme: colorScheme,
+        );
+        final double centerX = gridLeft + 0.5 * cellSize;
+        tp.paint(
+          canvas,
+          Offset(centerX - tp.width / 2, stripBottom - 5.5 - tp.height),
+        );
+      }
+
+      for (int num = labelStep; num <= columns; num += labelStep) {
+        final int colIdx = num - 1;
+        if (colIdx < firstCol - 1 || colIdx > lastCol + 1) {
+          continue;
+        }
+        final bool active = hovered?.col == colIdx;
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          num,
+          active: active,
+          major: true,
+          colorScheme: colorScheme,
+        );
+        final double centerX = gridLeft + (colIdx + 0.5) * cellSize;
+        final double dx = centerX - tp.width / 2;
+        if (dx + tp.width < clipLeft || dx > clipRight) {
+          continue;
+        }
+        tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
+      }
+    }
+
+    if (clamped) {
+      final Paint bottomBorder = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..isAntiAlias = false
+        ..color = colorScheme.outline;
+      canvas.drawLine(
+        Offset(math.max(minClipX, gridLeft), stripBottom - 0.5),
+        Offset(math.min(size.width, gridRight), stripBottom - 0.5),
+        bottomBorder,
+      );
+    }
+
+    canvas.restore();
+  }
+
+  void _paintLeftRulerStrip({
+    required Canvas canvas,
+    required Size size,
+    required int rows,
+    required double cellSize,
+    required double gridLeft,
+    required double gridTop,
+    required double gridBottom,
+    required double stripWidth,
+    required bool clamped,
+    required double minClipY,
+  }) {
+    final double stripRight = clamped ? stripWidth : gridLeft;
+    final double stripLeft = stripRight - stripWidth;
+    final double clipTop = math.max(
+      minClipY,
+      clamped ? gridTop : gridTop - 10.0,
+    );
+    final double clipBottom = math.min(
+      size.height,
+      clamped ? gridBottom : gridBottom + 10.0,
+    );
+    if (clipBottom <= clipTop) {
+      return;
+    }
+
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(
+        clamped ? 0.0 : math.max(0.0, stripLeft - 14.0),
+        clipTop,
+        stripRight,
+        clipBottom,
+      ),
+    );
+
+    if (clamped) {
+      final Paint backdropPaint = Paint()
+        ..style = PaintingStyle.fill
+        ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.94);
+      canvas.drawRect(
+        Rect.fromLTRB(
+          stripLeft,
+          math.max(minClipY, gridTop),
+          stripRight,
+          math.min(size.height, gridBottom),
+        ),
+        backdropPaint,
+      );
+    }
+
+    final GridCoord? hovered = repository.hoveredCell;
+    if (hovered != null && hovered.row >= 0 && hovered.row < rows) {
+      final double rowTop = gridTop + hovered.row * cellSize;
+      final double rowBottom = rowTop + cellSize;
+      if (rowBottom >= clipTop && rowTop <= clipBottom) {
+        final Paint highlightPaint = Paint()
+          ..style = PaintingStyle.fill
+          ..color = colorScheme.primaryContainer.withValues(
+            alpha: clamped ? 0.95 : 0.85,
+          );
+        canvas.drawRect(
+          Rect.fromLTRB(stripLeft + 1.0, rowTop, stripRight, rowBottom),
+          highlightPaint,
+        );
+      }
+    }
+
+    final int firstRow = math.max(0, ((clipTop - gridTop) / cellSize).floor());
+    final int lastRow = math.min(
+      rows - 1,
+      ((clipBottom - gridTop) / cellSize).floor(),
+    );
+
+    final int preferredStep =
+        repository.majorGridInterval == MajorGridInterval.every10 ? 10 : 5;
+    int labelStep = preferredStep;
+    while (labelStep * cellSize < 18.0 && labelStep < 1000) {
+      labelStep *= 2;
+    }
+
+    final Paint minorTickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..isAntiAlias = false
+      ..color = colorScheme.outline;
+    final Paint majorTickPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..isAntiAlias = false
+      ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+
+    final int endRowTick = math.min(rows, lastRow + 1);
+    for (int r = firstRow; r <= endRowTick; r++) {
+      final double y = gridTop + r * cellSize;
+      final bool isMajor = r == 0 || r == rows || r % preferredStep == 0;
+      if (isMajor) {
+        canvas.drawLine(
+          Offset(stripRight - 4.5, y),
+          Offset(stripRight, y),
+          majorTickPaint,
+        );
+      } else if (cellSize >= 6.0) {
+        canvas.drawLine(
+          Offset(stripRight - 2.5, y),
+          Offset(stripRight, y),
+          minorTickPaint,
+        );
+      }
+    }
+
+    if (repository.showSingleNumbers) {
+      if (cellSize >= 12.0) {
+        for (int r = firstRow; r <= lastRow; r++) {
+          final int num = r + 1;
+          final bool active = hovered?.row == r;
+          final bool isMajor =
+              repository.showMajorNumbers &&
+              (num == 1 || num % preferredStep == 0);
+          final TextPainter tp = _RulerLabelCache.getPainter(
+            num,
+            active: active,
+            major: isMajor,
+            colorScheme: colorScheme,
+          );
+          final double centerY = gridTop + (r + 0.5) * cellSize;
+          final double dy = centerY - tp.height / 2;
+          if (dy + tp.height < clipTop || dy > clipBottom) {
+            continue;
+          }
+          tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
+        }
+      }
+    } else if (repository.showMajorNumbers) {
+      final bool showOne =
+          firstRow <= 0 && lastRow >= 0 && (labelStep - 1) * cellSize >= 18.0;
+      if (showOne) {
+        final bool active = hovered?.row == 0;
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          1,
+          active: active,
+          major: true,
+          colorScheme: colorScheme,
+        );
+        final double centerY = gridTop + 0.5 * cellSize;
+        tp.paint(
+          canvas,
+          Offset(stripRight - 6.5 - tp.width, centerY - tp.height / 2),
+        );
+      }
+
+      for (int num = labelStep; num <= rows; num += labelStep) {
+        final int rowIdx = num - 1;
+        if (rowIdx < firstRow - 1 || rowIdx > lastRow + 1) {
+          continue;
+        }
+        final bool active = hovered?.row == rowIdx;
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          num,
+          active: active,
+          major: true,
+          colorScheme: colorScheme,
+        );
+        final double centerY = gridTop + (rowIdx + 0.5) * cellSize;
+        final double dy = centerY - tp.height / 2;
+        if (dy + tp.height < clipTop || dy > clipBottom) {
+          continue;
+        }
+        tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
+      }
+    }
+
+    if (clamped) {
+      final Paint rightBorder = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..isAntiAlias = false
+        ..color = colorScheme.outline;
+      canvas.drawLine(
+        Offset(stripRight - 0.5, math.max(minClipY, gridTop)),
+        Offset(stripRight - 0.5, math.min(size.height, gridBottom)),
+        rightBorder,
+      );
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant ChartGridPainter oldDelegate) {
+    return oldDelegate.repository != repository ||
+        oldDelegate.colorScheme != colorScheme;
+  }
+}
