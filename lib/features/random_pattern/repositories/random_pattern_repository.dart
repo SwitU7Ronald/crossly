@@ -174,12 +174,6 @@ class RandomPatternRepository extends ChangeNotifier {
     }
 
     RandomPatternConfig effective = _normalizeConfig(configOverride ?? _config);
-    if (!effective.lockSeed) {
-      effective = effective.copyWith(seed: _nextRandomSeed(effective.seed));
-    }
-
-    final bool configChanged = _config != effective;
-    _config = effective;
 
     final List<Color> palette = resolvePalette(
       chartColors: chart.colorCounts.keys,
@@ -194,6 +188,13 @@ class RandomPatternRepository extends ChangeNotifier {
     );
 
     chart.applyGeneratedCells(nextCells);
+
+    if (!effective.lockSeed) {
+      effective = effective.copyWith(seed: _nextRandomSeed(effective.seed));
+    }
+
+    final bool configChanged = _config != effective;
+    _config = effective;
     if (configChanged) {
       notifyListeners();
     }
