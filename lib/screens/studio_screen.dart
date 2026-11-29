@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/chart_controller.dart';
 import '../models/chart_models.dart';
+import '../utils/chart_storage_service.dart';
 import '../widgets/chart_canvas.dart';
 import '../widgets/color_picker_panel.dart';
 import '../widgets/dimensions_panel.dart';
@@ -51,6 +54,7 @@ class _StudioScreenState extends State<StudioScreen> {
   final FocusNode _shortcutFocusNode = FocusNode(debugLabel: 'studio_shortcuts');
 
   Size? _canvasViewportSize;
+  Timer? _autoSaveTimer;
   _CompactInspectorTab _compactTab = _CompactInspectorTab.dimensions;
   bool _showDimensionsPanel = true;
   bool _showColorPanel = true;
@@ -60,26 +64,46 @@ class _StudioScreenState extends State<StudioScreen> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? ChartController();
+    if (_ownsController) {
+      ChartStorageService.loadChart(_controller);
+      _controller.addListener(_scheduleAutoSave);
+    }
+  }
+
+  void _scheduleAutoSave() {
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = Timer(const Duration(milliseconds: 400), () {
+      ChartStorageService.saveChart(_controller);
+    });
   }
 
   @override
   void didUpdateWidget(covariant StudioScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
+      _autoSaveTimer?.cancel();
       if (_ownsController) {
+        _controller.removeListener(_scheduleAutoSave);
         _controller.dispose();
       }
       _ownsController = widget.controller == null;
       _controller = widget.controller ?? ChartController();
+      if (_ownsController) {
+        ChartStorageService.loadChart(_controller);
+        _controller.addListener(_scheduleAutoSave);
+      }
     }
   }
 
   @override
   void dispose() {
-    _shortcutFocusNode.dispose();
+    _autoSaveTimer?.cancel();
     if (_ownsController) {
+      _controller.removeListener(_scheduleAutoSave);
+      ChartStorageService.saveChart(_controller);
       _controller.dispose();
     }
+    _shortcutFocusNode.dispose();
     super.dispose();
   }
 

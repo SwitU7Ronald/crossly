@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'controllers/chart_controller.dart';
 import 'screens/studio_screen.dart';
 import 'theme/app_theme.dart';
+import 'utils/chart_storage_service.dart';
 
 void main() {
   runApp(const CrosslyApp());
@@ -20,7 +21,13 @@ class CrosslyApp extends StatefulWidget {
 }
 
 class _CrosslyAppState extends State<CrosslyApp> {
-  ThemeMode _themeMode = ThemeMode.system;
+  late ThemeMode _themeMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = ChartStorageService.loadThemeMode();
+  }
 
   bool _isDarkMode(BuildContext context) {
     return switch (_themeMode) {
@@ -33,9 +40,11 @@ class _CrosslyAppState extends State<CrosslyApp> {
 
   void _toggleTheme(BuildContext context) {
     final bool currentlyDark = _isDarkMode(context);
+    final ThemeMode next = currentlyDark ? ThemeMode.light : ThemeMode.dark;
     setState(() {
-      _themeMode = currentlyDark ? ThemeMode.light : ThemeMode.dark;
+      _themeMode = next;
     });
+    ChartStorageService.saveThemeMode(next);
   }
 
   @override
