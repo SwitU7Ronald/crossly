@@ -33,12 +33,11 @@ jobs:
       - name: Build web app
         run: |
           SEMVER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/')
-          MAJOR_MINOR=$(echo "$SEMVER" | cut -d. -f1,2)
-          BUILD_VERSION="${MAJOR_MINOR}.${{ github.run_number }}"
           flutter build web --release --wasm \
-            --build-name="$BUILD_VERSION" \
+            --pwa-strategy=none \
+            --build-name="$SEMVER" \
             --build-number="${{ github.run_number }}" \
-            --dart-define=APP_VERSION="v${BUILD_VERSION}" \
+            --dart-define=APP_VERSION="v${SEMVER}" \
             --base-href "/${{ github.event.repository.name }}/"
 
       - name: Upload Pages artifact
