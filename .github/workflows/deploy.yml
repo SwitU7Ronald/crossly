@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -33,14 +33,14 @@ jobs:
       - name: Build web app
         run: |
           SEMVER=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/')
-          flutter build web --release \
+          flutter build web --release --wasm \
             --build-name="$SEMVER" \
             --build-number="${{ github.run_number }}" \
             --dart-define=APP_VERSION="v${SEMVER}+${{ github.run_number }}" \
             --base-href "/${{ github.event.repository.name }}/"
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: build/web
 
@@ -53,4 +53,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -446,13 +446,14 @@ class _StudioPageState extends State<StudioPage> {
         }
 
         final bool useShortTabLabels = workspaceWidth < 430.0;
-        const double tabHeaderHeight = 52.0;
+        final bool hideCanvasForTyping =
+            _showCompactInspector && (keyboardOpen || workspaceHeight < 280.0);
+        final double tabHeaderHeight =
+            (_showCompactInspector && !hideCanvasForTyping) ? 63.0 : 55.0;
         final double bodySpace = math.max(
           0.0,
           workspaceHeight - tabHeaderHeight,
         );
-        final bool hideCanvasForTyping =
-            _showCompactInspector && (keyboardOpen || workspaceHeight < 280.0);
 
         double inspectorHeight = 0.0;
         if (_showCompactInspector && !hideCanvasForTyping) {
