@@ -24,6 +24,8 @@ class StudioScreen extends StatefulWidget {
     this.onToggleTheme,
   });
 
+  static const String appVersion = 'v1.0.1';
+
   /// Optional external controller (helpful for testing); created and owned
   /// internally if omitted.
   final ChartController? controller;
@@ -424,11 +426,26 @@ class _StudioHeader extends StatelessWidget {
         children: <Widget>[
           const _LoomBrandMark(),
           const SizedBox(width: 10),
-          Text(
-            'Crossly',
-            style: theme.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Crossly',
+                style: theme.textTheme.titleMedium?.copyWith(height: 1.1),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                StudioScreen.appVersion,
+                key: const Key('header_app_version'),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  height: 1.1,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
           const SizedBox(width: 16),
           Expanded(
