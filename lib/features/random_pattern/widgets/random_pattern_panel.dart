@@ -68,9 +68,21 @@ class RandomPatternPanel extends StatefulWidget {
   State<RandomPatternPanel> createState() => _RandomPatternPanelState();
 }
 
+enum _GeneratorTab {
+  style('Style', Icons.style_rounded),
+  layout('Layout', Icons.grid_view_rounded),
+  colors('Colors & Seed', Icons.palette_rounded);
+
+  const _GeneratorTab(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
 class _RandomPatternPanelState extends State<RandomPatternPanel> {
   static const int _maxPreviewAxis = 56;
   static const List<int> _densityPresets = <int>[25, 50, 75, 100];
+
+  _GeneratorTab _selectedTab = _GeneratorTab.style;
 
   late final TextEditingController _seedController;
   late final FocusNode _seedFocusNode;
@@ -461,123 +473,164 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       children: <Widget>[
         _PanelHeader(onReset: _resetDefaults, onClose: _closePanel),
         const Divider(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PatternPreviewSection(
+                chartRows: chart.rows,
+                chartColumns: chart.columns,
+                previewRows: previewSize.rows,
+                previewColumns: previewSize.cols,
+                previewCells: previewCells,
+                config: config,
+                palette: resolvedPalette,
+                majorInterval: chart.majorGridInterval,
+                showGridBorders: chart.showGridBorders,
+                onTapPreview: config.lockSeed ? null : _rollNewSeed,
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<_GeneratorTab>(
+                key: const Key('generator_tab_selector'),
+                showSelectedIcon: false,
+                segments: _GeneratorTab.values
+                    .map(
+                      (_GeneratorTab tab) => ButtonSegment<_GeneratorTab>(
+                        value: tab,
+                        icon: Icon(tab.icon, size: 16),
+                        label: Text(
+                          tab.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+                selected: <_GeneratorTab>{_selectedTab},
+                onSelectionChanged: (Set<_GeneratorTab> selection) {
+                  if (selection.isEmpty) return;
+                  setState(() {
+                    _selectedTab = selection.first;
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                PatternPreviewSection(
-                  chartRows: chart.rows,
-                  chartColumns: chart.columns,
-                  previewRows: previewSize.rows,
-                  previewColumns: previewSize.cols,
-                  previewCells: previewCells,
-                  config: config,
-                  palette: resolvedPalette,
-                  majorInterval: chart.majorGridInterval,
-                  showGridBorders: chart.showGridBorders,
-                  onTapPreview: config.lockSeed ? null : _rollNewSeed,
-                ),
-                const SizedBox(height: 16),
-                PatternStructureSection(
-                  algorithm: config.algorithm,
-                  onChanged: (RandomPatternAlgorithm algo) =>
-                      pattern.updateConfig(algorithm: algo),
-                ),
-                const SizedBox(height: 14),
-                PatternBorderSection(
-                  borderStyle: config.borderStyle,
-                  borderThickness: config.borderThickness,
-                  onStyleChanged: (PatternBorderStyle style) =>
-                      pattern.updateConfig(borderStyle: style),
-                  onThicknessChanged: (int thickness) =>
-                      pattern.updateConfig(borderThickness: thickness),
-                ),
-                const SizedBox(height: 14),
-                CraftSegmentedSection<PatternComplexity>(
-                  title: 'Detail Level',
-                  segmentedKey: const Key('random_pattern_complexity_selector'),
-                  value: config.complexity,
-                  values: PatternComplexity.values,
-                  labelOf: (PatternComplexity item) => item.label,
-                  description: config.complexity.description,
-                  onChanged: (PatternComplexity complexity) =>
-                      pattern.updateConfig(complexity: complexity),
-                ),
-                const SizedBox(height: 14),
-                CraftSegmentedSection<PatternGroundMode>(
-                  title: 'Ground',
-                  segmentedKey: const Key('random_pattern_ground_selector'),
-                  value: config.groundMode,
-                  values: PatternGroundMode.values,
-                  labelOf: (PatternGroundMode item) => item.label,
-                  description: config.groundMode.description,
-                  onChanged: (PatternGroundMode mode) =>
-                      pattern.updateConfig(groundMode: mode),
-                ),
-                const SizedBox(height: 14),
-                PatternSymmetrySection(
-                  symmetry: config.symmetry,
-                  onChanged: (PatternSymmetry sym) =>
-                      pattern.updateConfig(symmetry: sym),
-                ),
-                const SizedBox(height: 14),
-                PatternScaleSection(
-                  config: config,
-                  onToggleLink: (bool linked) =>
-                      pattern.updateConfig(linkTileDimensions: linked),
-                  onWidthChanged: (int width) =>
-                      pattern.updateConfig(tileWidth: width),
-                  onHeightChanged: (int height) =>
-                      pattern.updateConfig(tileHeight: height),
-                  onHalfDropChanged: (bool halfDrop) =>
-                      pattern.updateConfig(halfDropOffset: halfDrop),
-                ),
-                const SizedBox(height: 14),
-                PatternDensitySection(
-                  density: config.density,
-                  presets: _densityPresets,
-                  onChanged: (double density) =>
-                      pattern.updateConfig(density: density),
-                ),
-                const SizedBox(height: 14),
-                PatternPaletteSection(
-                  config: config,
-                  chartColors: chartColors,
-                  colorCounts: chart.colorCounts,
-                  controllerCustomColors: widget.paletteRepository.customColors,
-                  resolvedPalette: resolvedPalette,
-                  onModeChanged: (RandomPatternPaletteMode mode) =>
-                      pattern.updateConfig(paletteMode: mode),
-                  onColorCountChanged: (int count) =>
-                      pattern.updateConfig(colorCount: count),
-                  onToggleCustomColor: pattern.toggleCustomColor,
-                  onUseChartColors: () => pattern.setCustomColors(chartColors),
-                  onClearCustomColors: pattern.clearCustomColors,
-                ),
-                const SizedBox(height: 14),
-                PatternSeedSection(
-                  seedController: _seedController,
-                  seedFocusNode: _seedFocusNode,
-                  seedError: _seedError,
-                  lockSeed: config.lockSeed,
-                  onSeedChanged: _onSeedChanged,
-                  onSeedSubmitted: _onSeedSubmitted,
-                  onNewSeed: _rollNewSeed,
-                  onLockSeedChanged: (bool locked) =>
-                      pattern.updateConfig(lockSeed: locked),
-                ),
-                const SizedBox(height: 14),
-                PatternPlacementSection(
-                  fillEmptyOnly: config.fillEmptyOnly,
-                  isChartFull:
-                      chart.totalBoxes > 0 &&
-                      chart.paintedCount >= chart.totalBoxes,
-                  onChanged: (bool fillEmptyOnly) =>
-                      pattern.updateConfig(fillEmptyOnly: fillEmptyOnly),
-                ),
-              ],
+              children: switch (_selectedTab) {
+                _GeneratorTab.style => <Widget>[
+                  PatternStructureSection(
+                    algorithm: config.algorithm,
+                    onChanged: (RandomPatternAlgorithm algo) =>
+                        pattern.updateConfig(algorithm: algo),
+                  ),
+                  const SizedBox(height: 14),
+                  CraftSegmentedSection<PatternComplexity>(
+                    title: 'Detail Level',
+                    segmentedKey: const Key(
+                      'random_pattern_complexity_selector',
+                    ),
+                    value: config.complexity,
+                    values: PatternComplexity.values,
+                    labelOf: (PatternComplexity item) => item.label,
+                    description: config.complexity.description,
+                    onChanged: (PatternComplexity complexity) =>
+                        pattern.updateConfig(complexity: complexity),
+                  ),
+                  const SizedBox(height: 14),
+                  CraftSegmentedSection<PatternGroundMode>(
+                    title: 'Ground',
+                    segmentedKey: const Key('random_pattern_ground_selector'),
+                    value: config.groundMode,
+                    values: PatternGroundMode.values,
+                    labelOf: (PatternGroundMode item) => item.label,
+                    description: config.groundMode.description,
+                    onChanged: (PatternGroundMode mode) =>
+                        pattern.updateConfig(groundMode: mode),
+                  ),
+                  const SizedBox(height: 14),
+                  PatternSymmetrySection(
+                    symmetry: config.symmetry,
+                    onChanged: (PatternSymmetry sym) =>
+                        pattern.updateConfig(symmetry: sym),
+                  ),
+                ],
+                _GeneratorTab.layout => <Widget>[
+                  PatternScaleSection(
+                    config: config,
+                    onToggleLink: (bool linked) =>
+                        pattern.updateConfig(linkTileDimensions: linked),
+                    onWidthChanged: (int width) =>
+                        pattern.updateConfig(tileWidth: width),
+                    onHeightChanged: (int height) =>
+                        pattern.updateConfig(tileHeight: height),
+                    onHalfDropChanged: (bool halfDrop) =>
+                        pattern.updateConfig(halfDropOffset: halfDrop),
+                  ),
+                  const SizedBox(height: 14),
+                  PatternBorderSection(
+                    borderStyle: config.borderStyle,
+                    borderThickness: config.borderThickness,
+                    onStyleChanged: (PatternBorderStyle style) =>
+                        pattern.updateConfig(borderStyle: style),
+                    onThicknessChanged: (int thickness) =>
+                        pattern.updateConfig(borderThickness: thickness),
+                  ),
+                  const SizedBox(height: 14),
+                  PatternDensitySection(
+                    density: config.density,
+                    presets: _densityPresets,
+                    onChanged: (double density) =>
+                        pattern.updateConfig(density: density),
+                  ),
+                  const SizedBox(height: 14),
+                  PatternPlacementSection(
+                    fillEmptyOnly: config.fillEmptyOnly,
+                    isChartFull:
+                        chart.totalBoxes > 0 &&
+                        chart.paintedCount >= chart.totalBoxes,
+                    onChanged: (bool fillEmptyOnly) =>
+                        pattern.updateConfig(fillEmptyOnly: fillEmptyOnly),
+                  ),
+                ],
+                _GeneratorTab.colors => <Widget>[
+                  PatternPaletteSection(
+                    config: config,
+                    chartColors: chartColors,
+                    colorCounts: chart.colorCounts,
+                    controllerCustomColors:
+                        widget.paletteRepository.customColors,
+                    resolvedPalette: resolvedPalette,
+                    onModeChanged: (RandomPatternPaletteMode mode) =>
+                        pattern.updateConfig(paletteMode: mode),
+                    onColorCountChanged: (int count) =>
+                        pattern.updateConfig(colorCount: count),
+                    onToggleCustomColor: pattern.toggleCustomColor,
+                    onUseChartColors: () =>
+                        pattern.setCustomColors(chartColors),
+                    onClearCustomColors: pattern.clearCustomColors,
+                  ),
+                  const SizedBox(height: 14),
+                  PatternSeedSection(
+                    seedController: _seedController,
+                    seedFocusNode: _seedFocusNode,
+                    seedError: _seedError,
+                    lockSeed: config.lockSeed,
+                    onSeedChanged: _onSeedChanged,
+                    onSeedSubmitted: _onSeedSubmitted,
+                    onNewSeed: _rollNewSeed,
+                    onLockSeedChanged: (bool locked) =>
+                        pattern.updateConfig(lockSeed: locked),
+                  ),
+                ],
+              },
             ),
           ),
         ),
@@ -637,7 +690,7 @@ class _PanelHeader extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Random Pattern Generator',
+              'Pattern Generator',
               style: theme.textTheme.titleMedium,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

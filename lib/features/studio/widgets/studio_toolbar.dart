@@ -211,9 +211,9 @@ class _StudioToolbarState extends State<StudioToolbar> {
           const _VerticalRule(),
           _ActionButton(
             icon: Icons.auto_awesome_rounded,
-            label: 'Random',
+            label: 'Generate',
             tooltip: _lastHasBoxes
-                ? 'Open Random Pattern Generator'
+                ? 'Open Pattern Generator'
                 : 'Enter valid dimensions first',
             compact: isCompact,
             onPressed: _lastHasBoxes

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/crossly_brand_mark.dart';
 
 /// Top studio header housing brand mark, app version, optional inline toolbar,
 /// optional quick panel actions, and theme toggle.
@@ -32,7 +33,7 @@ class StudioHeader extends StatelessWidget {
     final Widget brandRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const ExcludeSemantics(child: _LoomBrandMark()),
+        const ExcludeSemantics(child: CrosslyBrandMark()),
         const SizedBox(width: 10),
         Flexible(
           child: Column(
@@ -113,54 +114,6 @@ class StudioHeader extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _LoomBrandMark extends StatelessWidget {
-  const _LoomBrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final List<Color> cells = <Color>[
-      colorScheme.primary,
-      colorScheme.surfaceContainerHighest,
-      colorScheme.secondary,
-      colorScheme.surfaceContainerHighest,
-      colorScheme.primary,
-      colorScheme.surfaceContainerHighest,
-      colorScheme.secondary,
-      colorScheme.surfaceContainerHighest,
-      colorScheme.primary,
-    ];
-    return Container(
-      width: 28,
-      height: 28,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: colorScheme.outline),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List<Widget>.generate(3, (int r) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List<Widget>.generate(3, (int c) {
-              return Container(
-                width: 5,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: cells[r * 3 + c],
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              );
-            }),
-          );
-        }),
       ),
     );
   }
