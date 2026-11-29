@@ -47,12 +47,34 @@ class ColorPaletteRepository extends ChangeNotifier {
     }
   }
 
+  /// Whether [color] (forced opaque) is currently saved in [customColors].
+  bool containsCustomColor(Color color) {
+    return _customColors.contains(ChartPalette.forceOpaque(color));
+  }
+
   /// Adds a solid opaque color to [customColors] without duplicates.
   void addCustomColor(Color color) {
     final Color opaque = ChartPalette.forceOpaque(color);
     if (_recordCustomColor(opaque)) {
       notifyListeners();
     }
+  }
+
+  /// Removes a solid opaque color from [customColors] if present.
+  void removeCustomColor(Color color) {
+    final Color opaque = ChartPalette.forceOpaque(color);
+    if (_customColors.remove(opaque)) {
+      notifyListeners();
+    }
+  }
+
+  /// Removes all saved custom colors.
+  void clearCustomColors() {
+    if (_customColors.isEmpty) {
+      return;
+    }
+    _customColors.clear();
+    notifyListeners();
   }
 
   /// Appends imported custom colors while preserving [maxCustomColors] capacity.

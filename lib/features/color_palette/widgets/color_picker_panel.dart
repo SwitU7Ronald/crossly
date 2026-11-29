@@ -414,6 +414,56 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                   style: theme.textTheme.labelMedium,
                 ),
               ),
+              TextButton.icon(
+                key: const Key('color_picker_save_custom_color'),
+                onPressed: widget.paletteRepository.containsCustomColor(
+                  activeColor,
+                )
+                    ? null
+                    : () => widget.paletteRepository.addCustomColor(activeColor),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  minimumSize: const Size(0, 26),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: theme.textTheme.labelSmall,
+                ),
+                icon: Icon(
+                  widget.paletteRepository.containsCustomColor(activeColor)
+                      ? Icons.check_rounded
+                      : Icons.add_rounded,
+                  size: 14,
+                ),
+                label: Text(
+                  widget.paletteRepository.containsCustomColor(activeColor)
+                      ? 'Saved'
+                      : 'Save',
+                ),
+              ),
+              if (customColors.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 2),
+                Tooltip(
+                  message: 'Clear all custom colors',
+                  child: TextButton(
+                    key: const Key('color_picker_clear_custom_colors'),
+                    onPressed: widget.paletteRepository.clearCustomColors,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: const Size(0, 26),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: theme.colorScheme.error,
+                      textStyle: theme.textTheme.labelSmall,
+                    ),
+                    child: const Text('Clear'),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 4),
               Text(
                 '${customColors.length}/${ColorPaletteRepository.maxCustomColors}',
                 style: AppTheme.tabularStyle(
@@ -427,7 +477,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           const SizedBox(height: 6),
           if (customColors.isEmpty)
             Text(
-              'Picked custom colors appear here.',
+              'Picked or saved custom colors appear here.',
               style: theme.textTheme.bodySmall,
             )
           else
@@ -440,14 +490,17 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     final String hex = ChartPalette.toHex(color);
                     final bool isSelected =
                         activeColor.toARGB32() == color.toARGB32();
-                    return ColorSwatchButton(
+                    return _CustomColorSwatch(
                       swatchKey: ValueKey<String>('custom_swatch_$hex'),
+                      removeKey: ValueKey<String>('custom_swatch_remove_$hex'),
                       color: color,
-                      tooltip: 'Custom $hex',
-                      semanticLabel: 'Custom $hex',
+                      hex: hex,
                       selected: isSelected,
                       size: customSwatchSize,
-                      onTap: () => _selectColor(color),
+                      alwaysShowRemove: useCompactTouch,
+                      onSelect: () => _selectColor(color),
+                      onRemove: () =>
+                          widget.paletteRepository.removeCustomColor(color),
                     );
                   })
                   .toList(growable: false),
@@ -623,4 +676,95 @@ bool _mapsEqual(Map<Color, int> a, Map<Color, int> b) {
     }
   }
   return true;
+}
+
+/// Custom color swatch with hover/touch remove button and secondary-click removal.
+class _CustomColorSwatch extends StatefulWidget {
+  const _CustomColorSwatch({
+    required this.swatchKey,
+    required this.removeKey,
+    required this.color,
+    required this.hex,
+    required this.selected,
+    required this.size,
+    required this.alwaysShowRemove,
+    required this.onSelect,
+    required this.onRemove,
+  });
+
+  final Key swatchKey;
+  final Key removeKey;
+  final Color color;
+  final String hex;
+  final bool selected;
+  final double size;
+  final bool alwaysShowRemove;
+  final VoidCallback onSelect;
+  final VoidCallback onRemove;
+
+  @override
+  State<_CustomColorSwatch> createState() => _CustomColorSwatchState();
+}
+
+class _CustomColorSwatchState extends State<_CustomColorSwatch> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool showRemove = widget.alwaysShowRemove || _hovered;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onSecondaryTap: widget.onRemove,
+        onLongPress: widget.onRemove,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            ColorSwatchButton(
+              swatchKey: widget.swatchKey,
+              color: widget.color,
+              tooltip: 'Custom ${widget.hex} (right-click or × to remove)',
+              semanticLabel: 'Custom ${widget.hex}',
+              selected: widget.selected,
+              size: widget.size,
+              onTap: widget.onSelect,
+            ),
+            if (showRemove)
+              Positioned(
+                top: -5,
+                right: -5,
+                child: Tooltip(
+                  message: 'Remove ${widget.hex}',
+                  child: Material(
+                    color: theme.colorScheme.surface,
+                    shape: CircleBorder(
+                      side: BorderSide(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                    ),
+                    elevation: 1,
+                    child: InkWell(
+                      key: widget.removeKey,
+                      onTap: widget.onRemove,
+                      customBorder: const CircleBorder(),
+                      child: SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 10,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
