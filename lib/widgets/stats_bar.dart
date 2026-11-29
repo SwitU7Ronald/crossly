@@ -10,6 +10,8 @@ import '../theme/app_theme.dart';
 class StatsBar extends StatelessWidget {
   const StatsBar({super.key, required this.controller});
 
+  static const String appVersion = 'v1.0.0+2';
+
   final ChartController controller;
 
   @override
@@ -237,6 +239,18 @@ class StatsBar extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+              Tooltip(
+                message: 'Crossly $appVersion',
+                child: Text(
+                  appVersion,
+                  key: const Key('stats_app_version'),
+                  style: AppTheme.tabularStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
           ),
