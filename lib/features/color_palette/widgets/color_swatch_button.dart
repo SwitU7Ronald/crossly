@@ -52,9 +52,10 @@ class ColorSwatchButton extends StatelessWidget {
                 width: selected ? 2.2 : 1.0,
               ),
               boxShadow: selected
-                  ? const <BoxShadow>[
+                  ? <BoxShadow>[
                       BoxShadow(
-                        color: Color(0x28334E68),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.28),
                         blurRadius: 3,
                         spreadRadius: 0.5,
                       ),

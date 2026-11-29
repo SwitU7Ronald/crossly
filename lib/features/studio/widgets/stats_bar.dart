@@ -4,6 +4,7 @@ import '../../../core/models/measurement_unit.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/color_utils.dart';
 import '../../../core/utils/measurement_utils.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/grid_coord.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../dimensions/models/chart_dimensions.dart';
@@ -31,227 +32,225 @@ class StatsBar extends StatelessWidget {
 
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
         final List<Widget> items = <Widget>[
-              _StatChip(
-                chipKey: const Key('stats_grid_dimensions'),
-                icon: Icons.grid_on_rounded,
-                label:
-                    '${dims.rows} × ${dims.columns} (${MeasurementUtils.formatBoxCount(dims.totalBoxes)} boxes)',
-                tooltip: 'Grid dimensions (rows × columns) and total boxes',
+          _StatChip(
+            chipKey: const Key('stats_grid_dimensions'),
+            icon: Icons.grid_on_rounded,
+            label:
+                '${dims.rows} × ${dims.columns} (${MeasurementUtils.formatBoxCount(dims.totalBoxes)} boxes)',
+            tooltip: 'Grid dimensions (rows × columns) and total boxes',
+          ),
+          _StatChip(
+            chipKey: const Key('stats_painted_count'),
+            icon: Icons.brush_outlined,
+            label:
+                'Painted: ${MeasurementUtils.formatBoxCount(chartRepository.paintedCount)} (${chartRepository.paintedPercentage.toStringAsFixed(1)}%)',
+            tooltip: 'Painted boxes and coverage percentage',
+          ),
+          _StatChip(
+            chipKey: const Key('stats_physical_dimensions'),
+            icon: Icons.straighten_rounded,
+            label:
+                '${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} H × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)} W • Box ${MeasurementUtils.formatWithUnit(dims.boxSize, unit, minDecimals: boxMinDec)}',
+            tooltip:
+                'Actual physical height × width and single grid box size (${unit.label})',
+          ),
+          Container(
+            key: const Key('stats_orientation_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isPortrait
+                  ? colorScheme.primaryContainer
+                  : colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color:
+                    (isPortrait ? colorScheme.primary : colorScheme.secondary)
+                        .withValues(alpha: 0.35),
               ),
-              _StatChip(
-                chipKey: const Key('stats_painted_count'),
-                icon: Icons.brush_outlined,
-                label:
-                    'Painted: ${MeasurementUtils.formatBoxCount(chartRepository.paintedCount)} (${chartRepository.paintedPercentage.toStringAsFixed(1)}%)',
-                tooltip: 'Painted boxes and coverage percentage',
-              ),
-              _StatChip(
-                chipKey: const Key('stats_physical_dimensions'),
-                icon: Icons.straighten_rounded,
-                label:
-                    '${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} H × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)} W • Box ${MeasurementUtils.formatWithUnit(dims.boxSize, unit, minDecimals: boxMinDec)}',
-                tooltip:
-                    'Actual physical height × width and single grid box size (${unit.label})',
-              ),
-              Container(
-                key: const Key('stats_orientation_badge'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  isPortrait
+                      ? Icons.crop_portrait_rounded
+                      : Icons.crop_landscape_rounded,
+                  size: 13,
                   color: isPortrait
-                      ? colorScheme.primaryContainer
-                      : colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color:
-                        (isPortrait
-                                ? colorScheme.primary
-                                : colorScheme.secondary)
-                            .withValues(alpha: 0.35),
+                      ? colorScheme.primary
+                      : colorScheme.secondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  dims.orientation.shortLabel,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isPortrait
+                        ? colorScheme.primary
+                        : colorScheme.secondary,
                   ),
+                ),
+              ],
+            ),
+          ),
+          if (dims.wasClamped)
+            Builder(
+              builder: (BuildContext context) {
+                final bool isDark =
+                    Theme.of(context).brightness == Brightness.dark;
+                final Color warnBg = isDark
+                    ? const Color(0xFF3A2C16)
+                    : AppTheme.warningAmberLight;
+                final Color warnBorder = isDark
+                    ? const Color(0xFFE09F4D)
+                    : AppTheme.warningAmber;
+                final Color warnFg = isDark
+                    ? const Color(0xFFF6D59B)
+                    : AppTheme.warningAmber;
+                return Container(
+                  key: const Key('stats_clamped_badge'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: warnBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: warnBorder.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 13,
+                        color: warnFg,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        dims.wasClampedHigh
+                            ? 'Clamped ≤${ChartDimensions.maxAxis}'
+                            : 'Clamped ≥1',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: warnFg,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ValueListenableBuilder<GridCoord?>(
+            valueListenable: chartRepository.hoveredCellNotifier,
+            builder: (BuildContext context, GridCoord? hovered, _) {
+              final Color? hoveredColor = hovered == null
+                  ? null
+                  : chartRepository.cellAt(hovered.row, hovered.col);
+              final String coordText;
+              if (hovered != null) {
+                final double xOffset = hovered.col * dims.boxSize;
+                final double yOffset = hovered.row * dims.boxSize;
+                coordText =
+                    'Col ${hovered.col + 1}, Row ${hovered.row + 1} • ${MeasurementUtils.formatWithUnit(xOffset, unit, minDecimals: boxMinDec)} X, ${MeasurementUtils.formatWithUnit(yOffset, unit, minDecimals: boxMinDec)} Y';
+              } else {
+                coordText =
+                    'Col —, Row — • —${unit.suffix} X, —${unit.suffix} Y';
+              }
+              return Container(
+                key: const Key('stats_hovered_cell'),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh.withValues(
+                    alpha: 0.8,
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: colorScheme.outline),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Icon(
-                      isPortrait
-                          ? Icons.crop_portrait_rounded
-                          : Icons.crop_landscape_rounded,
+                      Icons.my_location_rounded,
                       size: 13,
-                      color: isPortrait
-                          ? colorScheme.primary
-                          : colorScheme.secondary,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 5),
                     Text(
-                      dims.orientation.shortLabel,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: isPortrait
-                            ? colorScheme.primary
-                            : colorScheme.secondary,
+                      coordText,
+                      style: AppTheme.tabularStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: hovered != null
+                            ? colorScheme.onSurface
+                            : colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (dims.wasClamped)
-                Builder(
-                  builder: (BuildContext context) {
-                    final bool isDark =
-                        Theme.of(context).brightness == Brightness.dark;
-                    final Color warnBg = isDark
-                        ? const Color(0xFF3A2C16)
-                        : AppTheme.warningAmberLight;
-                    final Color warnBorder = isDark
-                        ? const Color(0xFFE09F4D)
-                        : AppTheme.warningAmber;
-                    final Color warnFg = isDark
-                        ? const Color(0xFFF6D59B)
-                        : AppTheme.warningAmber;
-                    return Container(
-                      key: const Key('stats_clamped_badge'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: warnBg,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: warnBorder.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            size: 13,
-                            color: warnFg,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            dims.wasClampedHigh
-                                ? 'Clamped ≤${ChartDimensions.maxAxis}'
-                                : 'Clamped ≥1',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: warnFg,
+                    if (hoveredColor != null) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 11,
+                        height: 11,
+                        decoration: BoxDecoration(
+                          color: hoveredColor,
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(
+                            color: colorScheme.onSurface.withValues(
+                              alpha: 0.35,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ValueListenableBuilder<GridCoord?>(
-                valueListenable: chartRepository.hoveredCellNotifier,
-                builder: (BuildContext context, GridCoord? hovered, _) {
-                  final Color? hoveredColor = hovered == null
-                      ? null
-                      : chartRepository.cellAt(hovered.row, hovered.col);
-                  final String coordText;
-                  if (hovered != null) {
-                    final double xOffset = hovered.col * dims.boxSize;
-                    final double yOffset = hovered.row * dims.boxSize;
-                    coordText =
-                        'Col ${hovered.col + 1}, Row ${hovered.row + 1} • ${MeasurementUtils.formatWithUnit(xOffset, unit, minDecimals: boxMinDec)} X, ${MeasurementUtils.formatWithUnit(yOffset, unit, minDecimals: boxMinDec)} Y';
-                  } else {
-                    coordText =
-                        'Col —, Row — • —${unit.suffix} X, —${unit.suffix} Y';
-                  }
-                  return Container(
-                    key: const Key('stats_hovered_cell'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHigh.withValues(
-                        alpha: 0.8,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: colorScheme.outline),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.my_location_rounded,
-                          size: 13,
+                      const SizedBox(width: 4),
+                      Text(
+                        ColorUtils.toHex(hoveredColor),
+                        style: AppTheme.tabularStyle(
+                          fontSize: 11,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          coordText,
-                          style: AppTheme.tabularStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: hovered != null
-                                ? colorScheme.onSurface
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        if (hoveredColor != null) ...<Widget>[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 11,
-                            height: 11,
-                            decoration: BoxDecoration(
-                              color: hoveredColor,
-                              borderRadius: BorderRadius.circular(3),
-                              border: Border.all(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.35,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            ColorUtils.toHex(hoveredColor),
-                            style: AppTheme.tabularStyle(
-                              fontSize: 11,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
         ];
 
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final bool isCompact = constraints.maxWidth < 600;
+            final bool isCompact =
+                constraints.maxWidth < ResponsiveLayout.compactMaxWidth ||
+                MediaQuery.sizeOf(context).height <
+                    ResponsiveLayout.shortViewportMaxHeight;
             return Container(
               key: const Key('stats_bar'),
               width: double.infinity,
               padding: EdgeInsets.symmetric(
                 horizontal: isCompact ? 10 : 14,
-                vertical: isCompact ? 6 : 8,
+                vertical: isCompact ? 5 : 7,
               ),
               decoration: BoxDecoration(
                 color: colorScheme.surface,
-                border: Border(
-                  top: BorderSide(color: colorScheme.outline),
-                  bottom: BorderSide(color: colorScheme.outline),
-                ),
+                border: Border(top: BorderSide(color: colorScheme.outline)),
               ),
               child: isCompact
-                  ? SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: <Widget>[
-                          for (int i = 0; i < items.length; i++) ...<Widget>[
-                            if (i > 0) const SizedBox(width: 12),
-                            items[i],
+                  ? ScrollConfiguration(
+                      behavior: const HorizontalStripScrollBehavior(),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: <Widget>[
+                            for (int i = 0; i < items.length; i++) ...<Widget>[
+                              if (i > 0) const SizedBox(width: 12),
+                              items[i],
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     )
                   : Wrap(

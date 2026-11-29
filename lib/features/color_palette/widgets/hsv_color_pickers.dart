@@ -1,13 +1,20 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 
 /// Interactive pointer surface backing the 2D Saturation/Value box and Hue bar.
+/// Uses dedicated gesture recognizers so touch drags inside the color picker
+/// never get hijacked by ancestor vertical scroll views.
 class InteractiveColorSurface extends StatefulWidget {
   const InteractiveColorSurface({
     super.key,
     required this.surfaceKey,
     required this.height,
+    this.hitHeight,
+    this.horizontalOnly = false,
     required this.borderRadius,
     required this.cursor,
     required this.painter,
@@ -17,6 +24,8 @@ class InteractiveColorSurface extends StatefulWidget {
 
   final Key surfaceKey;
   final double height;
+  final double? hitHeight;
+  final bool horizontalOnly;
   final double borderRadius;
   final MouseCursor cursor;
   final CustomPainter painter;
@@ -38,50 +47,107 @@ class _InteractiveColorSurfaceState extends State<InteractiveColorSurface> {
     }
   }
 
+  void _updateAt(Offset localPosition, Size size) {
+    if (size.width <= 0 || size.height <= 0) {
+      return;
+    }
+    _dragging = true;
+    widget.onPosition(localPosition, size, false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final Size size = Size(constraints.maxWidth, widget.height);
-        return GestureDetector(
-          key: widget.surfaceKey,
-          onPanDown: (DragDownDetails details) {
-            if (size.width <= 0 || size.height <= 0) {
-              return;
-            }
-            _dragging = true;
-            widget.onPosition(details.localPosition, size, false);
-          },
-          onPanUpdate: (DragUpdateDetails details) {
-            if (size.width <= 0 || size.height <= 0) {
-              return;
-            }
-            widget.onPosition(details.localPosition, size, false);
-          },
-          onPanEnd: (_) => _finishDrag(),
-          onPanCancel: _finishDrag,
-          child: MouseRegion(
-            cursor: widget.cursor,
-            child: Container(
-              width: size.width,
-              height: size.height,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(widget.borderRadius),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outline,
+        final Size visualSize = Size(constraints.maxWidth, widget.height);
+        final double effectiveHitHeight = math.max(
+          widget.height,
+          widget.hitHeight ?? widget.height,
+        );
+        final double innerRadius = math.max(0.0, widget.borderRadius - 1);
+
+        final Widget visual = MouseRegion(
+          cursor: widget.cursor,
+          child: SizedBox(
+            width: visualSize.width,
+            height: effectiveHitHeight,
+            child: Center(
+              child: Container(
+                width: visualSize.width,
+                height: visualSize.height,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(widget.borderRadius - 1),
-                child: RepaintBoundary(
-                  child: CustomPaint(size: size, painter: widget.painter),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(innerRadius),
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      size: visualSize,
+                      painter: widget.painter,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         );
+
+        if (widget.horizontalOnly) {
+          return GestureDetector(
+            key: widget.surfaceKey,
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragDown: (DragDownDetails details) =>
+                _updateAt(details.localPosition, visualSize),
+            onHorizontalDragUpdate: (DragUpdateDetails details) =>
+                _updateAt(details.localPosition, visualSize),
+            onHorizontalDragEnd: (_) => _finishDrag(),
+            onHorizontalDragCancel: _finishDrag,
+            onTapUp: (TapUpDetails details) {
+              _updateAt(details.localPosition, visualSize);
+              _finishDrag();
+            },
+            child: visual,
+          );
+        }
+
+        return RawGestureDetector(
+          key: widget.surfaceKey,
+          behavior: HitTestBehavior.opaque,
+          gestures: <Type, GestureRecognizerFactory>{
+            _EagerPanGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  _EagerPanGestureRecognizer
+                >(() => _EagerPanGestureRecognizer(), (
+                  _EagerPanGestureRecognizer instance,
+                ) {
+                  instance
+                    ..onDown = (DragDownDetails details) {
+                      _updateAt(details.localPosition, visualSize);
+                    }
+                    ..onUpdate = (DragUpdateDetails details) {
+                      _updateAt(details.localPosition, visualSize);
+                    }
+                    ..onEnd = (_) {
+                      _finishDrag();
+                    }
+                    ..onCancel = _finishDrag;
+                }),
+          },
+          child: visual,
+        );
       },
     );
+  }
+}
+
+class _EagerPanGestureRecognizer extends PanGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }
 

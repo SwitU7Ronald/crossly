@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../models/import_settings.dart';
 import '../models/imported_chart_data.dart';
@@ -119,40 +120,51 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
     final ImportedChartData? data = _parsedData;
 
     return AlertDialog(
+      insetPadding: ResponsiveLayout.dialogInsetPadding(context),
       title: const Row(
         children: <Widget>[
           Icon(Icons.file_upload_outlined, size: 20),
           SizedBox(width: 8),
-          Text('Import Chart'),
+          Expanded(
+            child: Text(
+              'Import Chart',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
-      content: SizedBox(
-        width: 440,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  FilledButton.tonalIcon(
-                    onPressed: _isLoading ? null : _pickFile,
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: Text(
-                      _selectedFileName == null
-                          ? 'Choose .sws.json File'
-                          : 'Change File',
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    FilledButton.tonalIcon(
+                      onPressed: _isLoading ? null : _pickFile,
+                      icon: const Icon(Icons.folder_open, size: 18),
+                      label: Text(
+                        _selectedFileName == null
+                            ? 'Choose .sws.json File'
+                            : 'Change File',
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
+                    Text(
                       _selectedFileName ?? 'No file selected',
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               if (_errorMessage != null) ...<Widget>[
                 const SizedBox(height: 12),

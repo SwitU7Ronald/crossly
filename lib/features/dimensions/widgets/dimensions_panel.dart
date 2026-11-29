@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/measurement_unit.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
 import '../models/chart_dimensions.dart';
 import '../models/chart_orientation.dart';
@@ -59,13 +60,22 @@ class _DimensionFieldState {
     errorText = null;
   }
 
-  bool normalizeOnBlur(MeasurementUnit unit, {required int minDecimals}) {
-    final double? parsed = MeasurementUtils.parsePositiveNumber(
-      controller.text,
-    );
-    if (parsed == null) {
-      return false;
+  bool normalizeIfValid(
+    MeasurementUnit unit, {
+    required int minDecimals,
+    required String? Function(double? value, bool isEmpty) validator,
+  }) {
+    final String raw = controller.text;
+    final bool isEmpty = raw.trim().isEmpty;
+    final double? parsed = MeasurementUtils.parsePositiveNumber(raw);
+    final String? validationError = validator(parsed, isEmpty);
+    if (validationError != null || parsed == null) {
+      final String nextError = validationError ?? errorText ?? 'Invalid value';
+      final bool changed = errorText != nextError;
+      errorText = nextError;
+      return changed;
     }
+
     final String formatted = MeasurementUtils.formatLength(
       parsed,
       unit,
@@ -215,12 +225,50 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
     required int minDecimals,
   }) {
     if (!field.focusNode.hasFocus &&
-        field.normalizeOnBlur(
+        field.normalizeIfValid(
           widget.repository.unit,
           minDecimals: minDecimals,
+          validator: (double? parsed, bool isEmpty) =>
+              _validateField(field, parsed, isEmpty: isEmpty),
         )) {
       setState(() {});
     }
+  }
+
+  String? _validateField(
+    _DimensionFieldState field,
+    double? parsed, {
+    required bool isEmpty,
+  }) {
+    final ChartDimensions dims = widget.repository.dimensions;
+    if (field == _widthField) {
+      return MeasurementUtils.validateLength(
+        parsed,
+        boxSize: dims.boxSize,
+        unit: dims.unit,
+        label: 'Width',
+        maxAxis: ChartDimensions.maxAxis,
+        isEmpty: isEmpty,
+      );
+    }
+    if (field == _heightField) {
+      return MeasurementUtils.validateLength(
+        parsed,
+        boxSize: dims.boxSize,
+        unit: dims.unit,
+        label: 'Height',
+        maxAxis: ChartDimensions.maxAxis,
+        isEmpty: isEmpty,
+      );
+    }
+    return MeasurementUtils.validateBoxSize(
+      parsed,
+      width: dims.width,
+      height: dims.height,
+      unit: dims.unit,
+      maxAxis: ChartDimensions.maxAxis,
+      isEmpty: isEmpty,
+    );
   }
 
   void _onFieldChanged(
@@ -228,26 +276,10 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
     String raw,
     String invalidLabel,
   ) {
+    final bool isEmpty = raw.trim().isEmpty;
     final double? parsed = MeasurementUtils.parsePositiveNumber(raw);
     final ChartDimensions dims = widget.repository.dimensions;
-    final String? error;
-    if (field == _widthField || field == _heightField) {
-      error = MeasurementUtils.validateLength(
-        parsed,
-        boxSize: dims.boxSize,
-        unit: dims.unit,
-        label: invalidLabel,
-        maxAxis: ChartDimensions.maxAxis,
-      );
-    } else {
-      error = MeasurementUtils.validateBoxSize(
-        parsed,
-        width: dims.width,
-        height: dims.height,
-        unit: dims.unit,
-        maxAxis: ChartDimensions.maxAxis,
-      );
-    }
+    final String? error = _validateField(field, parsed, isEmpty: isEmpty);
 
     if (error != null || parsed == null) {
       setState(() {
@@ -266,6 +298,27 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
       _isApplyingFieldEdit = false;
     }
     _revalidateOtherFields(field);
+  }
+
+  void _onFieldSubmitted(
+    _DimensionFieldState field, {
+    required int minDecimals,
+  }) {
+    if (field.normalizeIfValid(
+      widget.repository.unit,
+      minDecimals: minDecimals,
+      validator: (double? parsed, bool isEmpty) =>
+          _validateField(field, parsed, isEmpty: isEmpty),
+    )) {
+      setState(() {});
+    }
+  }
+
+  void _revertInvalidFields() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _syncAllFields(widget.repository.dimensions, force: true);
+    });
   }
 
   void _revalidateOtherFields(_DimensionFieldState editedField) {
@@ -362,151 +415,162 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
       (_DimensionFieldState f) => f.errorText != null,
     );
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _SectionHeader(
-            icon: Icons.straighten_rounded,
-            title: 'Chart Dimensions',
-            trailing: Text(
-              '${dims.rows} × ${dims.columns}',
-              style: AppTheme.tabularStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text('Measurement Unit', style: theme.textTheme.labelMedium),
-          const SizedBox(height: 6),
-          SegmentedButton<MeasurementUnit>(
-            key: const Key('dimensions_unit_selector'),
-            showSelectedIcon: false,
-            segments: MeasurementUnit.values
-                .map((MeasurementUnit u) {
-                  return ButtonSegment<MeasurementUnit>(
-                    value: u,
-                    label: Text(
-                      u.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.15,
-                      ),
-                    ),
-                  );
-                })
-                .toList(growable: false),
-            selected: <MeasurementUnit>{unit},
-            onSelectionChanged: _onUnitChanged,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool stackLengths = constraints.maxWidth < 252.0;
+
+        final Widget heightField = _LengthField(
+          field: _heightField,
+          label: 'Height (${unit.symbol})',
+          unit: unit,
+          textInputAction: TextInputAction.next,
+          onChanged: (String v) => _onFieldChanged(_heightField, v, 'Height'),
+          onSubmitted: (_) => _onFieldSubmitted(_heightField, minDecimals: 1),
+        );
+        final Widget widthField = _LengthField(
+          field: _widthField,
+          label: 'Width (${unit.symbol})',
+          unit: unit,
+          textInputAction: TextInputAction.next,
+          onChanged: (String v) => _onFieldChanged(_widthField, v, 'Width'),
+          onSubmitted: (_) => _onFieldSubmitted(_widthField, minDecimals: 1),
+        );
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(
-                child: _LengthField(
-                  field: _heightField,
-                  label: 'Height (${unit.symbol})',
-                  unit: unit,
-                  onChanged: (String v) =>
-                      _onFieldChanged(_heightField, v, 'Height'),
-                  onSubmitted: (_) =>
-                      _heightField.normalizeOnBlur(unit, minDecimals: 1),
+              _SectionHeader(
+                icon: Icons.straighten_rounded,
+                title: 'Chart Dimensions',
+                trailing: Text(
+                  '${dims.rows} × ${dims.columns}',
+                  style: AppTheme.tabularStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _LengthField(
-                  field: _widthField,
-                  label: 'Width (${unit.symbol})',
-                  unit: unit,
-                  onChanged: (String v) =>
-                      _onFieldChanged(_widthField, v, 'Width'),
-                  onSubmitted: (_) =>
-                      _widthField.normalizeOnBlur(unit, minDecimals: 1),
+              const SizedBox(height: 10),
+              Text('Measurement Unit', style: theme.textTheme.labelMedium),
+              const SizedBox(height: 6),
+              SegmentedButton<MeasurementUnit>(
+                key: const Key('dimensions_unit_selector'),
+                showSelectedIcon: false,
+                segments: MeasurementUnit.values
+                    .map((MeasurementUnit u) {
+                      return ButtonSegment<MeasurementUnit>(
+                        value: u,
+                        label: Text(
+                          u.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.15,
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
+                selected: <MeasurementUnit>{unit},
+                onSelectionChanged: _onUnitChanged,
+              ),
+              const SizedBox(height: 12),
+              if (stackLengths) ...<Widget>[
+                heightField,
+                const SizedBox(height: 10),
+                widthField,
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: heightField),
+                    const SizedBox(width: 8),
+                    Expanded(child: widthField),
+                  ],
+                ),
+              const SizedBox(height: 10),
+              _LengthField(
+                field: _boxSizeField,
+                label: 'Single Grid Box Size (${unit.symbol})',
+                unit: unit,
+                textInputAction: TextInputAction.done,
+                onChanged: (String v) =>
+                    _onFieldChanged(_boxSizeField, v, 'Box size'),
+                onSubmitted: (_) => _onFieldSubmitted(
+                  _boxSizeField,
+                  minDecimals: _boxSizeMinDecimals(dims.boxSize, unit),
                 ),
               ),
+              const SizedBox(height: 14),
+              Text('Orientation', style: theme.textTheme.labelMedium),
+              const SizedBox(height: 6),
+              SegmentedButton<ChartOrientation>(
+                key: const Key('dimensions_orientation_selector'),
+                showSelectedIcon: false,
+                segments: ChartOrientation.values
+                    .map((ChartOrientation o) {
+                      return ButtonSegment<ChartOrientation>(
+                        value: o,
+                        label: Text(
+                          o.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.15,
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
+                selected: <ChartOrientation>{dims.orientation},
+                onSelectionChanged: _onOrientationChanged,
+              ),
+              const SizedBox(height: 12),
+              if (hasInputError)
+                _StatusBanner(
+                  bannerKey: const Key('dimensions_validation_banner'),
+                  icon: Icons.error_outline_rounded,
+                  backgroundColor: theme.colorScheme.errorContainer,
+                  borderColor: theme.colorScheme.error,
+                  textColor: theme.colorScheme.onErrorContainer,
+                  message:
+                      'Invalid dimension ignored. Active grid remains ${dims.rows} × ${dims.columns} (${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)}).',
+                  actionLabel: 'Revert',
+                  onAction: _revertInvalidFields,
+                )
+              else if (dims.wasClamped)
+                _StatusBanner(
+                  bannerKey: const Key('dimensions_validation_banner'),
+                  icon: Icons.warning_amber_rounded,
+                  backgroundColor: theme.brightness == Brightness.dark
+                      ? const Color(0xFF3A2C16)
+                      : AppTheme.warningAmberLight,
+                  borderColor: theme.brightness == Brightness.dark
+                      ? const Color(0xFFE09F4D)
+                      : AppTheme.warningAmber,
+                  textColor: theme.brightness == Brightness.dark
+                      ? const Color(0xFFF6D59B)
+                      : AppTheme.warningAmber,
+                  message: dims.wasClampedHigh
+                      ? 'Clamped to ${ChartDimensions.maxAxis} boxes max per side (requested ${dims.rawRows} × ${dims.rawColumns}, active ${dims.rows} × ${dims.columns}).'
+                      : 'Box size exceeds length; clamped to minimum 1 box (${dims.rows} × ${dims.columns}).',
+                )
+              else
+                _DimensionsSummaryCard(dims: dims),
             ],
           ),
-          const SizedBox(height: 10),
-          _LengthField(
-            field: _boxSizeField,
-            label: 'Single Grid Box Size (${unit.symbol})',
-            unit: unit,
-            onChanged: (String v) =>
-                _onFieldChanged(_boxSizeField, v, 'Box size'),
-            onSubmitted: (_) => _boxSizeField.normalizeOnBlur(
-              unit,
-              minDecimals: _boxSizeMinDecimals(dims.boxSize, unit),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text('Orientation', style: theme.textTheme.labelMedium),
-          const SizedBox(height: 6),
-          SegmentedButton<ChartOrientation>(
-            key: const Key('dimensions_orientation_selector'),
-            showSelectedIcon: false,
-            segments: ChartOrientation.values
-                .map((ChartOrientation o) {
-                  return ButtonSegment<ChartOrientation>(
-                    value: o,
-                    label: Text(
-                      o.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.15,
-                      ),
-                    ),
-                  );
-                })
-                .toList(growable: false),
-            selected: <ChartOrientation>{dims.orientation},
-            onSelectionChanged: _onOrientationChanged,
-          ),
-          const SizedBox(height: 12),
-          if (hasInputError)
-            _StatusBanner(
-              bannerKey: const Key('dimensions_validation_banner'),
-              icon: Icons.error_outline_rounded,
-              backgroundColor: theme.colorScheme.errorContainer,
-              borderColor: theme.colorScheme.error,
-              textColor: theme.colorScheme.onErrorContainer,
-              message:
-                  'Invalid dimension ignored. Active grid remains ${dims.rows} × ${dims.columns} (${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)}).',
-            )
-          else if (dims.wasClamped)
-            _StatusBanner(
-              bannerKey: const Key('dimensions_validation_banner'),
-              icon: Icons.warning_amber_rounded,
-              backgroundColor: theme.brightness == Brightness.dark
-                  ? const Color(0xFF3A2C16)
-                  : AppTheme.warningAmberLight,
-              borderColor: theme.brightness == Brightness.dark
-                  ? const Color(0xFFE09F4D)
-                  : AppTheme.warningAmber,
-              textColor: theme.brightness == Brightness.dark
-                  ? const Color(0xFFF6D59B)
-                  : AppTheme.warningAmber,
-              message: dims.wasClampedHigh
-                  ? 'Clamped to ${ChartDimensions.maxAxis} boxes max per side (requested ${dims.rawRows} × ${dims.rawColumns}, active ${dims.rows} × ${dims.columns}).'
-                  : 'Box size exceeds length; clamped to minimum 1 box (${dims.rows} × ${dims.columns}).',
-            )
-          else
-            _DimensionsSummaryCard(dims: dims),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -516,6 +580,7 @@ class _LengthField extends StatelessWidget {
     required this.field,
     required this.label,
     required this.unit,
+    required this.textInputAction,
     required this.onChanged,
     required this.onSubmitted,
   });
@@ -523,6 +588,7 @@ class _LengthField extends StatelessWidget {
   final _DimensionFieldState field;
   final String label;
   final MeasurementUnit unit;
+  final TextInputAction textInputAction;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
 
@@ -533,9 +599,10 @@ class _LengthField extends StatelessWidget {
       controller: field.controller,
       focusNode: field.focusNode,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-      ],
+      textInputAction: textInputAction,
+      autocorrect: false,
+      enableSuggestions: false,
+      inputFormatters: <TextInputFormatter>[AppInputFormatters.decimalNumber()],
       style: AppTheme.tabularStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
@@ -549,7 +616,7 @@ class _LengthField extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         errorText: field.errorText,
-        errorMaxLines: 2,
+        errorMaxLines: 3,
       ),
       onChanged: onChanged,
       onSubmitted: onSubmitted,
@@ -595,6 +662,8 @@ class _StatusBanner extends StatelessWidget {
     required this.borderColor,
     required this.textColor,
     required this.message,
+    this.actionLabel,
+    this.onAction,
   });
 
   final Key bannerKey;
@@ -603,6 +672,8 @@ class _StatusBanner extends StatelessWidget {
   final Color borderColor;
   final Color textColor;
   final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -620,14 +691,44 @@ class _StatusBanner extends StatelessWidget {
           Icon(icon, size: 16, color: textColor),
           const SizedBox(width: 7),
           Expanded(
-            child: Text(
-              message,
-              style: AppTheme.tabularStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: textColor,
-                height: 1.3,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  message,
+                  style: AppTheme.tabularStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: textColor,
+                    height: 1.3,
+                  ),
+                ),
+                if (actionLabel != null && onAction != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  OutlinedButton(
+                    onPressed: onAction,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(
+                        color: borderColor.withValues(alpha: 0.6),
+                      ),
+                      backgroundColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: const Size(0, 28),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: Text(actionLabel!),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

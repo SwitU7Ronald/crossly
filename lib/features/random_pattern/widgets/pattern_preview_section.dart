@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../color_palette/models/craft_palette.dart';
 import '../models/random_pattern_config.dart';
@@ -39,6 +40,11 @@ class PatternPreviewSection extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final int densityPct = (config.density * 100).round();
+    final double previewHeight =
+        MediaQuery.sizeOf(context).height <
+            ResponsiveLayout.shortViewportMaxHeight
+        ? 116.0
+        : 164.0;
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -68,7 +74,7 @@ class PatternPreviewSection extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    height: 164,
+                    height: previewHeight,
                     decoration: BoxDecoration(
                       border: Border.all(color: colorScheme.outline),
                       borderRadius: BorderRadius.circular(8),

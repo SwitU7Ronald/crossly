@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/color_utils.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -23,16 +24,20 @@ Future<void> showRandomPatternDialog(
     context: context,
     builder: (BuildContext dialogContext) {
       final ColorScheme colorScheme = Theme.of(dialogContext).colorScheme;
+      final double maxHeight = math.min(
+        760.0,
+        math.max(300.0, MediaQuery.sizeOf(dialogContext).height * 0.92),
+      );
       return Dialog(
         backgroundColor: colorScheme.surface,
         clipBehavior: Clip.antiAlias,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        insetPadding: ResponsiveLayout.dialogInsetPadding(dialogContext),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: colorScheme.outline),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 760),
+          constraints: BoxConstraints(maxWidth: 480, maxHeight: maxHeight),
           child: RandomPatternPanel(
             patternRepository: patternRepository,
             chartRepository: chartRepository,
@@ -598,7 +603,11 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                   key: const Key('random_pattern_generate_button'),
                   onPressed: canGenerate ? _generatePattern : null,
                   icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: const Text('Generate Pattern'),
+                  label: const Text(
+                    'Generate Pattern',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

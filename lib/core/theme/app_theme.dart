@@ -317,9 +317,15 @@ abstract final class AppTheme {
             const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
           padding: WidgetStateProperty.all(
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           ),
         ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: tooltipBackground,
+        contentTextStyle: TextStyle(color: tooltipTextColor, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

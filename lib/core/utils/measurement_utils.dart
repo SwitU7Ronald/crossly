@@ -26,13 +26,21 @@ abstract final class MeasurementUtils {
     return value / cmPerInch;
   }
 
+  /// Safe upper sentinel returned when `length / boxSize` exceeds representable grid counts.
+  static const int maxOverflowGridCount = 1000000000;
+
   /// Computes the raw integer grid count for [length] divided by [boxSize],
-  /// accounting for IEEE-754 floating-point precision boundaries (e.g. 0.3 / 0.1).
+  /// accounting for IEEE-754 floating-point precision boundaries (e.g. 0.3 / 0.1)
+  /// and guarding against double overflow.
   static int calculateRawGridCount(double length, double boxSize) {
     if (!length.isFinite || !boxSize.isFinite || length <= 0 || boxSize <= 0) {
       return 1;
     }
-    return (length / boxSize + 1e-9).floor();
+    final double ratio = length / boxSize + 1e-9;
+    if (!ratio.isFinite || ratio >= maxOverflowGridCount) {
+      return maxOverflowGridCount;
+    }
+    return ratio.floor();
   }
 
   /// Computes the integer grid box count clamped to `[1, maxAxis]`.
@@ -46,7 +54,7 @@ abstract final class MeasurementUtils {
 
   /// Parses a finite positive decimal string; returns `null` if invalid or `<= 0`.
   static double? parsePositiveNumber(String raw) {
-    final String trimmed = raw.trim();
+    final String trimmed = raw.trim().replaceAll(',', '.');
     if (trimmed.isEmpty) {
       return null;
     }
@@ -64,12 +72,16 @@ abstract final class MeasurementUtils {
     required MeasurementUnit unit,
     required String label,
     int maxAxis = defaultMaxAxis,
+    bool isEmpty = false,
   }) {
+    if (isEmpty) {
+      return 'Enter $label (${unit.symbol})';
+    }
     if (value == null || !value.isFinite || value <= 0) {
       return '$label must be > 0${unit.suffix}';
     }
     if (value + 1e-9 < boxSize) {
-      return 'Must be ≥ box size (${formatWithUnit(boxSize, unit)})';
+      return 'Min ${formatWithUnit(boxSize, unit)} (1 box)';
     }
     if (calculateRawGridCount(value, boxSize) > maxAxis) {
       final double maxLen = boxSize * maxAxis;
@@ -85,17 +97,39 @@ abstract final class MeasurementUtils {
     required double height,
     required MeasurementUnit unit,
     int maxAxis = defaultMaxAxis,
+    bool isEmpty = false,
   }) {
+    if (isEmpty) {
+      return 'Enter box size (${unit.symbol})';
+    }
     if (value == null || !value.isFinite || value <= 0) {
       return 'Box size must be > 0${unit.suffix}';
     }
     final double minSide = width < height ? width : height;
     if (value - 1e-9 > minSide) {
-      return 'Must be ≤ ${formatWithUnit(minSide, unit)}';
+      return 'Max ${formatWithUnit(minSide, unit)}';
     }
     if (calculateRawGridCount(width, value) > maxAxis ||
         calculateRawGridCount(height, value) > maxAxis) {
-      return 'Too small: exceeds $maxAxis boxes/side';
+      return 'Too small: max $maxAxis boxes/side';
+    }
+    return null;
+  }
+
+  /// Validates a chart export file base name across desktop and mobile web.
+  static String? validateFileName(String raw) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return 'Enter a file name';
+    }
+    if (RegExp(r'[\\/:*?"<>|\x00-\x1F]').hasMatch(trimmed)) {
+      return r'Avoid \ / : * ? " < > |';
+    }
+    if (RegExp(r'^\.+$').hasMatch(trimmed)) {
+      return 'File name cannot be only dots';
+    }
+    if (trimmed.length > 100) {
+      return 'Keep file name under 100 characters';
     }
     return null;
   }

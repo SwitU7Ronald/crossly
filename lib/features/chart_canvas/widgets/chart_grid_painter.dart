@@ -23,6 +23,7 @@ abstract final class ChartRulerMetrics {
 }
 
 class _RulerLabelCache {
+  static const int _maxEntriesPerMap = 600;
   static final Map<int, TextPainter> _normalCache = <int, TextPainter>{};
   static final Map<int, TextPainter> _activeCache = <int, TextPainter>{};
   static final Map<int, TextPainter> _majorCache = <int, TextPainter>{};
@@ -39,22 +40,28 @@ class _RulerLabelCache {
     final Map<int, TextPainter> cache = major
         ? (active ? _majorActiveCache : _majorCache)
         : (active ? _activeCache : _normalCache);
-    return cache.putIfAbsent(cacheKey, () {
-      final TextPainter tp = TextPainter(
-        text: TextSpan(
-          text: '$number',
-          style: AppTheme.tabularStyle(
-            fontSize: 9.5,
-            fontWeight: major
-                ? FontWeight.w800
-                : (active ? FontWeight.w700 : FontWeight.w500),
-            color: colorScheme?.onSurfaceVariant ?? AppTheme.slateMuted,
-          ),
+    final TextPainter? existing = cache[cacheKey];
+    if (existing != null) {
+      return existing;
+    }
+    if (cache.length >= _maxEntriesPerMap) {
+      cache.clear();
+    }
+    final TextPainter tp = TextPainter(
+      text: TextSpan(
+        text: '$number',
+        style: AppTheme.tabularStyle(
+          fontSize: 9.5,
+          fontWeight: major
+              ? FontWeight.w800
+              : (active ? FontWeight.w700 : FontWeight.w500),
+          color: colorScheme?.onSurfaceVariant ?? AppTheme.slateMuted,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      return tp;
-    });
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    cache[cacheKey] = tp;
+    return tp;
   }
 }
 
@@ -189,19 +196,73 @@ class ChartGridPainter extends CustomPainter {
     if (firstCol <= lastCol && firstRow <= lastRow) {
       final List<Color?> cells = repository.rawCells;
 
-      for (int r = firstRow; r <= lastRow; r++) {
-        final double top = gridTop + r * cellSize;
-        final int rowOffset = r * columns;
-        for (int c = firstCol; c <= lastCol; c++) {
-          final Color? cellColor = cells[rowOffset + c];
-          if (cellColor == null) {
-            continue;
+      if (cellSize < 0.75) {
+        final int stride = (1.0 / cellSize).floor().clamp(1, 32);
+        for (int r = firstRow; r <= lastRow; r += stride) {
+          final int rEnd = math.min(rows, r + stride);
+          final double top = gridTop + r * cellSize;
+          final double bottom = gridTop + rEnd * cellSize;
+          for (int c = firstCol; c <= lastCol; c += stride) {
+            final int cEnd = math.min(columns, c + stride);
+            Color? sampleColor;
+            for (int sr = r; sr < rEnd && sampleColor == null; sr++) {
+              final int rowOffset = sr * columns;
+              for (int sc = c; sc < cEnd; sc++) {
+                final Color? found = cells[rowOffset + sc];
+                if (found != null) {
+                  sampleColor = found;
+                  break;
+                }
+              }
+            }
+            if (sampleColor == null) {
+              continue;
+            }
+            _cellPaint.color = sampleColor;
+            canvas.drawRect(
+              Rect.fromLTRB(
+                gridLeft + c * cellSize,
+                top,
+                gridLeft + cEnd * cellSize,
+                bottom,
+              ),
+              _cellPaint,
+            );
           }
-          _cellPaint.color = cellColor;
-          canvas.drawRect(
-            Rect.fromLTWH(gridLeft + c * cellSize, top, cellSize, cellSize),
-            _cellPaint,
-          );
+        }
+      } else {
+        for (int r = firstRow; r <= lastRow; r++) {
+          final double top = gridTop + r * cellSize;
+          final double bottom = top + cellSize;
+          final int rowOffset = r * columns;
+          int c = firstCol;
+          while (c <= lastCol) {
+            final Color? cellColor = cells[rowOffset + c];
+            if (cellColor == null) {
+              c++;
+              continue;
+            }
+            final int argb = cellColor.toARGB32();
+            int runEnd = c + 1;
+            while (runEnd <= lastCol) {
+              final Color? nextColor = cells[rowOffset + runEnd];
+              if (nextColor == null || nextColor.toARGB32() != argb) {
+                break;
+              }
+              runEnd++;
+            }
+            _cellPaint.color = cellColor;
+            canvas.drawRect(
+              Rect.fromLTRB(
+                gridLeft + c * cellSize,
+                top,
+                gridLeft + runEnd * cellSize,
+                bottom,
+              ),
+              _cellPaint,
+            );
+            c = runEnd;
+          }
         }
       }
 
@@ -211,6 +272,13 @@ class ChartGridPainter extends CustomPainter {
       final double visRight = math.min(size.width, gridLeft + gridWidth);
 
       final int majorStep = repository.majorGridInterval.step;
+      int effectiveMajorStep = majorStep;
+      if (effectiveMajorStep > 0) {
+        while (effectiveMajorStep * cellSize < 4.0 &&
+            effectiveMajorStep < 10000) {
+          effectiveMajorStep *= 2;
+        }
+      }
       final int endColLine = math.min(columns, lastCol + 1);
       final int endRowLine = math.min(rows, lastRow + 1);
 
@@ -224,7 +292,7 @@ class ChartGridPainter extends CustomPainter {
           if (c == 0 || c == columns) {
             continue;
           }
-          if (majorStep > 0 && c % majorStep == 0) {
+          if (effectiveMajorStep > 0 && c % effectiveMajorStep == 0) {
             continue;
           }
           final double x = gridLeft + c * cellSize;
@@ -236,7 +304,7 @@ class ChartGridPainter extends CustomPainter {
           if (r == 0 || r == rows) {
             continue;
           }
-          if (majorStep > 0 && r % majorStep == 0) {
+          if (effectiveMajorStep > 0 && r % effectiveMajorStep == 0) {
             continue;
           }
           final double y = gridTop + r * cellSize;
@@ -246,25 +314,35 @@ class ChartGridPainter extends CustomPainter {
         canvas.drawPath(_minorPath, _minorPaint);
       }
 
-      if (majorStep > 0) {
+      if (effectiveMajorStep > 0) {
         _majorPaint
           ..strokeWidth = cellSize < 6.0 ? 1.5 : 2.0
           ..color = colorScheme.onSurface.withValues(alpha: 0.45);
         _majorPath.reset();
 
-        for (int c = firstCol; c <= endColLine; c++) {
-          if (c <= 0 || c >= columns || c % majorStep != 0) {
-            continue;
-          }
+        final int firstMajorCol = firstCol <= effectiveMajorStep
+            ? effectiveMajorStep
+            : (((firstCol + effectiveMajorStep - 1) ~/ effectiveMajorStep) *
+                  effectiveMajorStep);
+        for (
+          int c = firstMajorCol;
+          c <= endColLine && c < columns;
+          c += effectiveMajorStep
+        ) {
           final double x = gridLeft + c * cellSize;
           _majorPath.moveTo(x, visTop);
           _majorPath.lineTo(x, visBottom);
         }
 
-        for (int r = firstRow; r <= endRowLine; r++) {
-          if (r <= 0 || r >= rows || r % majorStep != 0) {
-            continue;
-          }
+        final int firstMajorRow = firstRow <= effectiveMajorStep
+            ? effectiveMajorStep
+            : (((firstRow + effectiveMajorStep - 1) ~/ effectiveMajorStep) *
+                  effectiveMajorStep);
+        for (
+          int r = firstMajorRow;
+          r <= endRowLine && r < rows;
+          r += effectiveMajorStep
+        ) {
           final double y = gridTop + r * cellSize;
           _majorPath.moveTo(visLeft, y);
           _majorPath.lineTo(visRight, y);
@@ -383,11 +461,11 @@ class ChartGridPainter extends CustomPainter {
     final double stripTop = stripBottom - stripHeight;
     final double clipLeft = math.max(
       minClipX,
-      clamped ? gridLeft : gridLeft - 14.0,
+      gridLeft - (clamped ? 8.0 : 14.0),
     );
     final double clipRight = math.min(
       size.width,
-      clamped ? gridRight : gridRight + 14.0,
+      gridRight + (clamped ? 8.0 : 14.0),
     );
     if (clipRight <= clipLeft) {
       return;
@@ -463,20 +541,54 @@ class ChartGridPainter extends CustomPainter {
       ..color = colorScheme.onSurface.withValues(alpha: 0.45);
 
     final int endColTick = math.min(columns, lastCol + 1);
-    for (int c = firstCol; c <= endColTick; c++) {
-      final double x = gridLeft + c * cellSize;
-      final bool isMajor = c == 0 || c == columns || c % preferredStep == 0;
-      if (isMajor) {
+    if (cellSize >= 6.0) {
+      for (int c = firstCol; c <= endColTick; c++) {
+        final double x = gridLeft + c * cellSize;
+        final bool isMajor = c == 0 || c == columns || c % preferredStep == 0;
+        if (isMajor) {
+          canvas.drawLine(
+            Offset(x, stripBottom - 4.5),
+            Offset(x, stripBottom),
+            majorTickPaint,
+          );
+        } else {
+          canvas.drawLine(
+            Offset(x, stripBottom - 2.5),
+            Offset(x, stripBottom),
+            minorTickPaint,
+          );
+        }
+      }
+    } else {
+      final int tickStep = preferredStep * cellSize >= 4.0
+          ? preferredStep
+          : labelStep;
+      final int startTick = ((firstCol + tickStep - 1) ~/ tickStep) * tickStep;
+      if (firstCol == 0) {
+        canvas.drawLine(
+          Offset(gridLeft, stripBottom - 4.5),
+          Offset(gridLeft, stripBottom),
+          majorTickPaint,
+        );
+      }
+      for (
+        int c = math.max(tickStep, startTick);
+        c < endColTick;
+        c += tickStep
+      ) {
+        final double x = gridLeft + c * cellSize;
         canvas.drawLine(
           Offset(x, stripBottom - 4.5),
           Offset(x, stripBottom),
           majorTickPaint,
         );
-      } else if (cellSize >= 6.0) {
+      }
+      if (endColTick == columns) {
+        final double x = gridLeft + columns * cellSize;
         canvas.drawLine(
-          Offset(x, stripBottom - 2.5),
+          Offset(x, stripBottom - 4.5),
           Offset(x, stripBottom),
-          minorTickPaint,
+          majorTickPaint,
         );
       }
     }
@@ -572,13 +684,10 @@ class ChartGridPainter extends CustomPainter {
   }) {
     final double stripRight = clamped ? stripWidth : gridLeft;
     final double stripLeft = stripRight - stripWidth;
-    final double clipTop = math.max(
-      minClipY,
-      clamped ? gridTop : gridTop - 10.0,
-    );
+    final double clipTop = math.max(minClipY, gridTop - (clamped ? 6.0 : 10.0));
     final double clipBottom = math.min(
       size.height,
-      clamped ? gridBottom : gridBottom + 10.0,
+      gridBottom + (clamped ? 6.0 : 10.0),
     );
     if (clipBottom <= clipTop) {
       return;
@@ -651,20 +760,54 @@ class ChartGridPainter extends CustomPainter {
       ..color = colorScheme.onSurface.withValues(alpha: 0.45);
 
     final int endRowTick = math.min(rows, lastRow + 1);
-    for (int r = firstRow; r <= endRowTick; r++) {
-      final double y = gridTop + r * cellSize;
-      final bool isMajor = r == 0 || r == rows || r % preferredStep == 0;
-      if (isMajor) {
+    if (cellSize >= 6.0) {
+      for (int r = firstRow; r <= endRowTick; r++) {
+        final double y = gridTop + r * cellSize;
+        final bool isMajor = r == 0 || r == rows || r % preferredStep == 0;
+        if (isMajor) {
+          canvas.drawLine(
+            Offset(stripRight - 4.5, y),
+            Offset(stripRight, y),
+            majorTickPaint,
+          );
+        } else {
+          canvas.drawLine(
+            Offset(stripRight - 2.5, y),
+            Offset(stripRight, y),
+            minorTickPaint,
+          );
+        }
+      }
+    } else {
+      final int tickStep = preferredStep * cellSize >= 4.0
+          ? preferredStep
+          : labelStep;
+      final int startTick = ((firstRow + tickStep - 1) ~/ tickStep) * tickStep;
+      if (firstRow == 0) {
+        canvas.drawLine(
+          Offset(stripRight - 4.5, gridTop),
+          Offset(stripRight, gridTop),
+          majorTickPaint,
+        );
+      }
+      for (
+        int r = math.max(tickStep, startTick);
+        r < endRowTick;
+        r += tickStep
+      ) {
+        final double y = gridTop + r * cellSize;
         canvas.drawLine(
           Offset(stripRight - 4.5, y),
           Offset(stripRight, y),
           majorTickPaint,
         );
-      } else if (cellSize >= 6.0) {
+      }
+      if (endRowTick == rows) {
+        final double y = gridTop + rows * cellSize;
         canvas.drawLine(
-          Offset(stripRight - 2.5, y),
+          Offset(stripRight - 4.5, y),
           Offset(stripRight, y),
-          minorTickPaint,
+          majorTickPaint,
         );
       }
     }

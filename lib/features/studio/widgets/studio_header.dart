@@ -2,18 +2,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 
-/// Top studio header housing brand mark, app version, toolbar, and theme toggle.
+/// Top studio header housing brand mark, app version, optional inline toolbar,
+/// optional quick panel actions, and theme toggle.
 class StudioHeader extends StatelessWidget {
   const StudioHeader({
     super.key,
     this.toolbar,
+    this.trailingActions = const <Widget>[],
     required this.isDarkMode,
     this.onToggleTheme,
+    this.isCompact = false,
   });
 
   final Widget? toolbar;
+  final List<Widget> trailingActions;
   final bool isDarkMode;
   final VoidCallback? onToggleTheme;
+  final bool isCompact;
 
   static const Key headerKey = Key('studio_header');
   static const Key themeToggleKey = Key('studio_theme_toggle');
@@ -22,19 +27,15 @@ class StudioHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    final double buttonExtent = isCompact ? 44.0 : 40.0;
 
-    return Container(
-      key: headerKey,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(bottom: BorderSide(color: colorScheme.outline)),
-      ),
-      child: Row(
-        children: <Widget>[
-          const _LoomBrandMark(),
-          const SizedBox(width: 10),
-          Column(
+    final Widget brandRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const ExcludeSemantics(child: _LoomBrandMark()),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -52,16 +53,39 @@ class StudioHeader extends StatelessWidget {
                   height: 1.1,
                   color: colorScheme.onSurfaceVariant,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
+        ),
+      ],
+    );
+
+    return Container(
+      key: headerKey,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : 14,
+        vertical: isCompact ? 5 : 6,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: Border(bottom: BorderSide(color: colorScheme.outline)),
+      ),
+      child: Row(
+        children: <Widget>[
           if (toolbar != null) ...<Widget>[
-            const SizedBox(width: 16),
+            brandRow,
+            const SizedBox(width: 14),
             Expanded(
               child: Align(alignment: Alignment.centerRight, child: toolbar!),
             ),
           ] else
-            const Spacer(),
+            Expanded(child: brandRow),
+          if (trailingActions.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 8),
+            ...trailingActions,
+          ],
           if (onToggleTheme != null) ...<Widget>[
             const SizedBox(width: 8),
             IconButton(
@@ -83,7 +107,7 @@ class StudioHeader extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                minimumSize: const Size(34, 34),
+                minimumSize: Size(buttonExtent, buttonExtent),
                 padding: const EdgeInsets.all(6),
               ),
             ),

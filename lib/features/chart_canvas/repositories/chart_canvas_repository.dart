@@ -556,6 +556,24 @@ class ChartCanvasRepository extends ChangeNotifier
     }
   }
 
+  /// Cancels an in-progress drag stroke and reverts its tentative edits without
+  /// pushing an undo step (for example when a single touch transitions to pinch).
+  void cancelStroke() {
+    if (!_inStroke) {
+      return;
+    }
+    final ChartSnapshot? snapshot = _pendingStrokeSnapshot;
+    final bool wasModified = _strokeModified;
+    _inStroke = false;
+    _strokeModified = false;
+    _pendingStrokeSnapshot = null;
+
+    if (wasModified && snapshot != null) {
+      _restoreSnapshot(snapshot);
+      notifyListeners();
+    }
+  }
+
   /// Flood-fills the 4-connected region matching `(row, col)` with solid opaque [color]
   /// (defaults to active palette color) using iterative breadth-first search.
   /// Returns `true` if at least one cell changed.
@@ -690,6 +708,22 @@ class ChartCanvasRepository extends ChangeNotifier
 
     _recomputeStats();
     _clampHoveredCell();
+
+    final bool dimensionsChanged =
+        previousDims.rows != _dimensions.rows ||
+        previousDims.columns != _dimensions.columns ||
+        (previousDims.actualWidthInches - _dimensions.actualWidthInches).abs() >
+            1e-9 ||
+        (previousDims.actualHeightInches - _dimensions.actualHeightInches)
+                .abs() >
+            1e-9;
+    if (dimensionsChanged && _viewportSize != null) {
+      _applyFitToViewport(
+        _viewportSize!,
+        const EdgeInsets.all(24),
+        maxAutoZoom: 1.0,
+      );
+    }
     notifyListeners();
   }
 
@@ -958,8 +992,12 @@ class ChartCanvasRepository extends ChangeNotifier
   }
 
   void _pushUndoSnapshot(ChartSnapshot snapshot) {
+    final int cellCount = math.max(1, totalBoxes);
+    final int effectiveMaxHistory = cellCount > 250000
+        ? math.max(5, math.min(maxHistory, 12500000 ~/ cellCount))
+        : maxHistory;
     _undoStack.add(snapshot);
-    if (_undoStack.length > maxHistory) {
+    while (_undoStack.length > effectiveMaxHistory) {
       _undoStack.removeAt(0);
     }
   }

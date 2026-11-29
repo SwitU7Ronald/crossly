@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 
@@ -28,63 +29,71 @@ class _ViewOptionsDialog extends StatelessWidget {
       animation: chartRepository,
       builder: (BuildContext context, _) {
         return AlertDialog(
+          insetPadding: ResponsiveLayout.dialogInsetPadding(context),
           title: const Text('View Options'),
-          content: SizedBox(
-            width: 360,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  'Grid Numbers & Borders',
-                  style: theme.textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Major Numbers (Every 5)'),
-                  value: chartRepository.showMajorNumbers,
-                  onChanged: (_) => chartRepository.toggleMajorNumbers(),
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Box Numbers (Every 1)'),
-                  value: chartRepository.showSingleNumbers,
-                  onChanged: (_) => chartRepository.toggleSingleNumbers(),
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Box Borders'),
-                  value: chartRepository.showGridBorders,
-                  onChanged: (_) => chartRepository.toggleGridBorders(),
-                ),
-                const Divider(height: 24),
-                Text(
-                  'Major Counting Lines',
-                  style: theme.textTheme.labelMedium,
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<MajorGridInterval>(
-                  showSelectedIcon: false,
-                  segments: MajorGridInterval.values
-                      .map((MajorGridInterval interval) {
-                        return ButtonSegment<MajorGridInterval>(
-                          value: interval,
-                          label: Text(interval.label),
-                        );
-                      })
-                      .toList(growable: false),
-                  selected: <MajorGridInterval>{
-                    chartRepository.majorGridInterval,
-                  },
-                  onSelectionChanged: (Set<MajorGridInterval> selection) {
-                    if (selection.isEmpty) {
-                      return;
-                    }
-                    chartRepository.setMajorGridInterval(selection.first);
-                  },
-                ),
-              ],
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Grid Numbers & Borders',
+                    style: theme.textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Major Numbers (Every 5)'),
+                    value: chartRepository.showMajorNumbers,
+                    onChanged: (_) => chartRepository.toggleMajorNumbers(),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Box Numbers (Every 1)'),
+                    value: chartRepository.showSingleNumbers,
+                    onChanged: (_) => chartRepository.toggleSingleNumbers(),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Box Borders'),
+                    value: chartRepository.showGridBorders,
+                    onChanged: (_) => chartRepository.toggleGridBorders(),
+                  ),
+                  const Divider(height: 24),
+                  Text(
+                    'Major Counting Lines',
+                    style: theme.textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<MajorGridInterval>(
+                    showSelectedIcon: false,
+                    segments: MajorGridInterval.values
+                        .map((MajorGridInterval interval) {
+                          return ButtonSegment<MajorGridInterval>(
+                            value: interval,
+                            label: Text(
+                              interval.label,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        })
+                        .toList(growable: false),
+                    selected: <MajorGridInterval>{
+                      chartRepository.majorGridInterval,
+                    },
+                    onSelectionChanged: (Set<MajorGridInterval> selection) {
+                      if (selection.isEmpty) {
+                        return;
+                      }
+                      chartRepository.setMajorGridInterval(selection.first);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
           actions: <Widget>[

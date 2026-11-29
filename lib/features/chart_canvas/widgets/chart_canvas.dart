@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
@@ -12,7 +13,7 @@ import 'canvas_scrollbars.dart';
 import 'chart_grid_painter.dart';
 import 'hover_overlay_painter.dart';
 
-enum _CanvasDragMode { none, paint, erase, pan }
+enum _CanvasDragMode { none, paint, erase, pan, pinchZoom }
 
 /// High-performance interactive chart canvas with dynamic border-adjacent
 /// coordinate numbers, zoom, pan, hover highlighting, and click/drag painting.
@@ -54,6 +55,13 @@ class _ChartCanvasState extends State<ChartCanvas> {
   Offset? _lastPanPosition;
   double _lastTrackpadScale = 1.0;
 
+  final Map<int, Offset> _touchPointers = <int, Offset>{};
+  bool _pinchGestureActive = false;
+  Offset? _lastPinchMidpoint;
+  double? _lastPinchDistance;
+  DateTime? _touchStrokeStartedAt;
+  GridCoord? _touchStrokeStartCell;
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +97,7 @@ class _ChartCanvasState extends State<ChartCanvas> {
   bool _isTextInputFocused() {
     final FocusNode? primary = FocusManager.instance.primaryFocus;
     final BuildContext? ctx = primary?.context;
-    if (ctx == null) {
+    if (ctx == null || !ctx.mounted) {
       return false;
     }
     if (ctx.widget is EditableText) {
@@ -99,12 +107,12 @@ class _ChartCanvasState extends State<ChartCanvas> {
   }
 
   bool get _isSpacePanActive {
-    if (_isTextInputFocused()) {
+    if (!HardwareKeyboard.instance.logicalKeysPressed.contains(
+      LogicalKeyboardKey.space,
+    )) {
       return false;
     }
-    return HardwareKeyboard.instance.logicalKeysPressed.contains(
-      LogicalKeyboardKey.space,
-    );
+    return !_isTextInputFocused();
   }
 
   bool _handleHardwareKey(KeyEvent event) {
@@ -116,7 +124,8 @@ class _ChartCanvasState extends State<ChartCanvas> {
 
   void _updateCursor() {
     final MouseCursor next;
-    if (_dragMode == _CanvasDragMode.pan) {
+    if (_dragMode == _CanvasDragMode.pan ||
+        _dragMode == _CanvasDragMode.pinchZoom) {
       next = SystemMouseCursors.grabbing;
     } else if (_isSpacePanActive ||
         widget.repository.activeTool == ChartTool.pan) {
@@ -224,12 +233,24 @@ class _ChartCanvasState extends State<ChartCanvas> {
   }
 
   void _handlePointerDown(PointerDownEvent event) {
-    if (_activePointer != null) {
-      return;
-    }
     _disableBrowserContextMenu();
     if (!_canvasFocusNode.hasFocus) {
       _canvasFocusNode.requestFocus();
+    }
+
+    if (event.kind == PointerDeviceKind.touch) {
+      _touchPointers[event.pointer] = event.localPosition;
+      if (_touchPointers.length >= 2) {
+        _transitionTouchToPinch();
+        return;
+      }
+      if (_pinchGestureActive) {
+        return;
+      }
+    }
+
+    if (_activePointer != null) {
+      return;
     }
 
     final GridCoord? hitCell = _hitTestCell(event.localPosition);
@@ -257,6 +278,7 @@ class _ChartCanvasState extends State<ChartCanvas> {
         pointer: event.pointer,
         mode: _CanvasDragMode.erase,
         localPosition: event.localPosition,
+        isTouch: event.kind == PointerDeviceKind.touch,
       );
       return;
     }
@@ -276,6 +298,7 @@ class _ChartCanvasState extends State<ChartCanvas> {
           pointer: event.pointer,
           mode: _CanvasDragMode.paint,
           localPosition: event.localPosition,
+          isTouch: event.kind == PointerDeviceKind.touch,
         );
       case ChartTool.erase:
         if (_isOnClampedRuler(event.localPosition)) {
@@ -285,12 +308,49 @@ class _ChartCanvasState extends State<ChartCanvas> {
           pointer: event.pointer,
           mode: _CanvasDragMode.erase,
           localPosition: event.localPosition,
+          isTouch: event.kind == PointerDeviceKind.touch,
         );
       case ChartTool.fill:
         if (hitCell != null) {
           widget.repository.floodFill(hitCell.row, hitCell.col);
         }
     }
+  }
+
+  void _transitionTouchToPinch() {
+    if (_dragMode == _CanvasDragMode.paint ||
+        _dragMode == _CanvasDragMode.erase) {
+      final bool isEarlyTap =
+          _touchStrokeStartedAt != null &&
+          DateTime.now().difference(_touchStrokeStartedAt!) <=
+              const Duration(milliseconds: 220) &&
+          (_lastRawCell == null || _lastRawCell == _touchStrokeStartCell);
+      if (isEarlyTap) {
+        widget.repository.cancelStroke();
+      } else {
+        widget.repository.endStroke();
+      }
+    }
+
+    _activePointer = null;
+    _dragMode = _CanvasDragMode.pinchZoom;
+    _lastRawCell = null;
+    _lastPanPosition = null;
+    _touchStrokeStartedAt = null;
+    _touchStrokeStartCell = null;
+    _pinchGestureActive = true;
+    widget.repository.setHoveredCell(null);
+
+    if (_touchPointers.length >= 2) {
+      final Iterator<Offset> it = _touchPointers.values.iterator;
+      it.moveNext();
+      final Offset p1 = it.current;
+      it.moveNext();
+      final Offset p2 = it.current;
+      _lastPinchMidpoint = (p1 + p2) / 2.0;
+      _lastPinchDistance = (p1 - p2).distance;
+    }
+    _updateCursor();
   }
 
   void _startPan(int pointer, Offset localPosition) {
@@ -304,11 +364,19 @@ class _ChartCanvasState extends State<ChartCanvas> {
     required int pointer,
     required _CanvasDragMode mode,
     required Offset localPosition,
+    bool isTouch = false,
   }) {
     _activePointer = pointer;
     _dragMode = mode;
     final GridCoord raw = _rawCellCoord(localPosition);
     _lastRawCell = raw;
+    if (isTouch) {
+      _touchStrokeStartedAt = DateTime.now();
+      _touchStrokeStartCell = raw;
+    } else {
+      _touchStrokeStartedAt = null;
+      _touchStrokeStartCell = null;
+    }
     widget.repository.beginStroke();
     if (widget.repository.isInBounds(raw.row, raw.col)) {
       if (mode == _CanvasDragMode.paint) {
@@ -321,6 +389,36 @@ class _ChartCanvasState extends State<ChartCanvas> {
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
+    if (event.kind == PointerDeviceKind.touch) {
+      _touchPointers[event.pointer] = event.localPosition;
+      if (_pinchGestureActive) {
+        if (_touchPointers.length >= 2) {
+          final Iterator<Offset> it = _touchPointers.values.iterator;
+          it.moveNext();
+          final Offset p1 = it.current;
+          it.moveNext();
+          final Offset p2 = it.current;
+          final Offset mid = (p1 + p2) / 2.0;
+          final double dist = (p1 - p2).distance;
+
+          if (_lastPinchMidpoint != null) {
+            widget.repository.panBy(mid - _lastPinchMidpoint!);
+          }
+          if (_lastPinchDistance != null &&
+              _lastPinchDistance! > 8.0 &&
+              dist > 8.0) {
+            final double scale = (dist / _lastPinchDistance!).clamp(0.5, 2.0);
+            if ((scale - 1.0).abs() > 1e-3) {
+              widget.repository.zoomBy(scale, focalPoint: mid);
+            }
+          }
+          _lastPinchMidpoint = mid;
+          _lastPinchDistance = dist;
+        }
+        return;
+      }
+    }
+
     if (event.pointer != _activePointer) {
       return;
     }
@@ -330,6 +428,7 @@ class _ChartCanvasState extends State<ChartCanvas> {
 
     switch (_dragMode) {
       case _CanvasDragMode.none:
+      case _CanvasDragMode.pinchZoom:
         return;
       case _CanvasDragMode.pan:
         final Offset? previous = _lastPanPosition;
@@ -373,13 +472,46 @@ class _ChartCanvasState extends State<ChartCanvas> {
   }
 
   void _handlePointerUp(PointerUpEvent event) {
+    if (event.kind == PointerDeviceKind.touch) {
+      _touchPointers.remove(event.pointer);
+      if (_pinchGestureActive) {
+        if (_touchPointers.length < 2) {
+          _lastPinchMidpoint = null;
+          _lastPinchDistance = null;
+        }
+        if (_touchPointers.isEmpty) {
+          _pinchGestureActive = false;
+          _dragMode = _CanvasDragMode.none;
+          _updateCursor();
+        }
+        return;
+      }
+    }
     if (event.pointer != _activePointer) {
       return;
     }
-    _finishActivePointer(clearHoverIfOutside: !_isPointerInside);
+    _finishActivePointer(
+      clearHoverIfOutside:
+          !_isPointerInside || event.kind == PointerDeviceKind.touch,
+    );
   }
 
   void _handlePointerCancel(PointerCancelEvent event) {
+    if (event.kind == PointerDeviceKind.touch) {
+      _touchPointers.remove(event.pointer);
+      if (_pinchGestureActive) {
+        if (_touchPointers.length < 2) {
+          _lastPinchMidpoint = null;
+          _lastPinchDistance = null;
+        }
+        if (_touchPointers.isEmpty) {
+          _pinchGestureActive = false;
+          _dragMode = _CanvasDragMode.none;
+          _updateCursor();
+        }
+        return;
+      }
+    }
     if (event.pointer != _activePointer) {
       return;
     }
@@ -395,6 +527,8 @@ class _ChartCanvasState extends State<ChartCanvas> {
     _dragMode = _CanvasDragMode.none;
     _lastRawCell = null;
     _lastPanPosition = null;
+    _touchStrokeStartedAt = null;
+    _touchStrokeStartCell = null;
     if (clearHoverIfOutside) {
       widget.repository.setHoveredCell(null);
     }
@@ -411,7 +545,20 @@ class _ChartCanvasState extends State<ChartCanvas> {
         PointerSignalEvent resolved,
       ) {
         final PointerScrollEvent scrollEvent = resolved as PointerScrollEvent;
-        widget.repository.panBy(-scrollEvent.scrollDelta);
+        final bool isZoomModifier =
+            HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed;
+        if (isZoomModifier && scrollEvent.scrollDelta.dy != 0) {
+          final double factor = math
+              .exp(-scrollEvent.scrollDelta.dy * 0.0025)
+              .clamp(0.5, 2.0);
+          widget.repository.zoomBy(
+            factor,
+            focalPoint: scrollEvent.localPosition,
+          );
+        } else {
+          widget.repository.panBy(-scrollEvent.scrollDelta);
+        }
         widget.repository.setHoveredCell(
           _hitTestCell(scrollEvent.localPosition),
         );
@@ -496,96 +643,102 @@ class _ChartCanvasState extends State<ChartCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    return Focus(
-      focusNode: _canvasFocusNode,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          final double totalWidth = constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : 0.0;
-          final double totalHeight = constraints.maxHeight.isFinite
-              ? constraints.maxHeight
-              : 0.0;
+    return Semantics(
+      label: 'Interactive cross-stitch and weaving chart grid canvas',
+      container: true,
+      child: Focus(
+        focusNode: _canvasFocusNode,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double totalWidth = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : 0.0;
+            final double totalHeight = constraints.maxHeight.isFinite
+                ? constraints.maxHeight
+                : 0.0;
 
-          if (totalWidth <= 0 || totalHeight <= 0) {
-            return const SizedBox.shrink();
-          }
+            if (totalWidth <= 0 || totalHeight <= 0) {
+              return const SizedBox.shrink();
+            }
 
-          final Size viewportSize = Size(totalWidth, totalHeight);
-          _scheduleViewportLayoutSync(viewportSize);
+            final Size viewportSize = Size(totalWidth, totalHeight);
+            _scheduleViewportLayoutSync(viewportSize);
 
-          return Stack(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                ),
-                child: ValueListenableBuilder<MouseCursor>(
-                  valueListenable: _cursorNotifier,
-                  builder:
-                      (
-                        BuildContext context,
-                        MouseCursor cursor,
-                        Widget? child,
-                      ) {
-                        return MouseRegion(
-                          key: ChartCanvas.viewportKey,
-                          cursor: cursor,
-                          opaque: true,
-                          onEnter: _handlePointerEnter,
-                          onHover: _handlePointerHover,
-                          onExit: _handlePointerExit,
-                          child: child,
-                        );
-                      },
-                  child: Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: _handlePointerDown,
-                    onPointerMove: _handlePointerMove,
-                    onPointerUp: _handlePointerUp,
-                    onPointerCancel: _handlePointerCancel,
-                    onPointerSignal: _handlePointerSignal,
-                    onPointerPanZoomStart: _handlePanZoomStart,
-                    onPointerPanZoomUpdate: _handlePanZoomUpdate,
-                    onPointerPanZoomEnd: _handlePanZoomEnd,
-                    child: ClipRect(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: <Widget>[
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              key: ChartCanvas.gridPaintKey,
-                              painter: ChartGridPainter(
-                                repository: widget.repository,
-                                colorScheme: Theme.of(context).colorScheme,
-                              ),
-                              size: Size.infinite,
-                            ),
-                          ),
-                          IgnorePointer(
-                            child: RepaintBoundary(
+            return Stack(
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                  ),
+                  child: ValueListenableBuilder<MouseCursor>(
+                    valueListenable: _cursorNotifier,
+                    builder:
+                        (
+                          BuildContext context,
+                          MouseCursor cursor,
+                          Widget? child,
+                        ) {
+                          return MouseRegion(
+                            key: ChartCanvas.viewportKey,
+                            cursor: cursor,
+                            opaque: true,
+                            onEnter: _handlePointerEnter,
+                            onHover: _handlePointerHover,
+                            onExit: _handlePointerExit,
+                            child: child,
+                          );
+                        },
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: _handlePointerDown,
+                      onPointerMove: _handlePointerMove,
+                      onPointerUp: _handlePointerUp,
+                      onPointerCancel: _handlePointerCancel,
+                      onPointerSignal: _handlePointerSignal,
+                      onPointerPanZoomStart: _handlePanZoomStart,
+                      onPointerPanZoomUpdate: _handlePanZoomUpdate,
+                      onPointerPanZoomEnd: _handlePanZoomEnd,
+                      child: ClipRect(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            RepaintBoundary(
                               child: CustomPaint(
-                                painter: HoverOverlayPainter(
+                                key: ChartCanvas.gridPaintKey,
+                                painter: ChartGridPainter(
                                   repository: widget.repository,
                                   colorScheme: Theme.of(context).colorScheme,
                                 ),
                                 size: Size.infinite,
                               ),
                             ),
-                          ),
-                        ],
+                            IgnorePointer(
+                              child: RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: HoverOverlayPainter(
+                                    repository: widget.repository,
+                                    colorScheme: Theme.of(context).colorScheme,
+                                  ),
+                                  size: Size.infinite,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              CanvasScrollbars(
-                repository: widget.repository,
-                viewportSize: viewportSize,
-              ),
-            ],
-          );
-        },
+                CanvasScrollbars(
+                  repository: widget.repository,
+                  viewportSize: viewportSize,
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

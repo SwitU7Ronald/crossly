@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../models/craft_palette.dart';
 import '../repositories/color_palette_repository.dart';
 import 'color_swatch_button.dart';
@@ -170,11 +173,15 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
 
   void _onHexSubmitted(String raw) {
     final Color? parsed = ChartPalette.tryParseHex(raw);
-    if (parsed != null) {
-      _setHexText(ChartPalette.toHex(parsed));
-      setState(() => _hexError = null);
-      widget.paletteRepository.setActiveColor(parsed, saveToCustom: true);
+    if (parsed == null) {
+      setState(() {
+        _hexError = 'Use 6-digit #RRGGBB (solid)';
+      });
+      return;
     }
+    _setHexText(ChartPalette.toHex(parsed));
+    setState(() => _hexError = null);
+    widget.paletteRepository.setActiveColor(parsed, saveToCustom: true);
   }
 
   void _applyHsvPick(HSVColor nextHsv, {required bool commit}) {
@@ -214,6 +221,14 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           }
           return a.key.toARGB32().compareTo(b.key.toARGB32());
         });
+
+    final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
+      context,
+    );
+    final double svHeight = useCompactTouch ? 132.0 : 148.0;
+    final double swatchSize = useCompactTouch ? 32.0 : 26.0;
+    final double customSwatchSize = useCompactTouch ? 30.0 : 24.0;
+    final double swatchSpacing = useCompactTouch ? 8.0 : 6.0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
@@ -291,6 +306,13 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       key: const Key('color_picker_hex_input'),
                       controller: _hexController,
                       focusNode: _hexFocusNode,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: <TextInputFormatter>[
+                        AppInputFormatters.hexColor(),
+                      ],
                       style: AppTheme.tabularStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -313,7 +335,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           // 2D Saturation / Value Picker
           InteractiveColorSurface(
             surfaceKey: const Key('color_picker_sv_box'),
-            height: 148,
+            height: svHeight,
             borderRadius: 8,
             cursor: SystemMouseCursors.precise,
             painter: SvBoxPainter(hsv: _hsv),
@@ -327,11 +349,13 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
             },
             onCommit: () => _applyHsvPick(_hsv, commit: true),
           ),
-          const SizedBox(height: 10),
-          // Hue Slider
+          const SizedBox(height: 6),
+          // Hue Slider (expanded touch target around visual track)
           InteractiveColorSurface(
             surfaceKey: const Key('color_picker_hue_slider'),
             height: 20,
+            hitHeight: useCompactTouch ? 38 : 28,
+            horizontalOnly: true,
             borderRadius: 10,
             cursor: SystemMouseCursors.click,
             painter: HueSliderPainter(hue: _hsv.hue),
@@ -342,7 +366,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
             },
             onCommit: () => _applyHsvPick(_hsv, commit: true),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: <Widget>[
               Expanded(
@@ -360,8 +384,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           const SizedBox(height: 6),
           Wrap(
             key: const Key('color_picker_palette_grid'),
-            spacing: 6,
-            runSpacing: 6,
+            spacing: swatchSpacing,
+            runSpacing: swatchSpacing,
             children: ChartPalette.colors
                 .map((NamedCraftColor item) {
                   final bool isSelected =
@@ -374,7 +398,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                     tooltip: '${item.name} (${ChartPalette.toHex(item.color)})',
                     semanticLabel: item.name,
                     selected: isSelected,
-                    size: 26,
+                    size: swatchSize,
                     onTap: () => _selectColor(item.color),
                   );
                 })
@@ -408,8 +432,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           else
             Wrap(
               key: const Key('color_picker_custom_colors'),
-              spacing: 6,
-              runSpacing: 6,
+              spacing: swatchSpacing,
+              runSpacing: swatchSpacing,
               children: customColors
                   .map((Color color) {
                     final String hex = ChartPalette.toHex(color);
@@ -421,7 +445,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
                       tooltip: 'Custom $hex',
                       semanticLabel: 'Custom $hex',
                       selected: isSelected,
-                      size: 24,
+                      size: customSwatchSize,
                       onTap: () => _selectColor(color),
                     );
                   })

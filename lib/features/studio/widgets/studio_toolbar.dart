@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/chart_tool.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -24,6 +25,7 @@ class StudioToolbar extends StatelessWidget {
     required this.fileRepository,
     this.onFitToViewport,
     this.isCompact = false,
+    this.isEmbedded = false,
   });
 
   final ChartCanvasRepository chartRepository;
@@ -35,8 +37,12 @@ class StudioToolbar extends StatelessWidget {
   /// Callback invoked when the user clicks `Fit` to center the chart in the viewport.
   final VoidCallback? onFitToViewport;
 
-  /// Whether to render as a single horizontally scrollable row for narrow viewports.
+  /// Whether to render as a single horizontally scrollable row for narrow/short viewports.
   final bool isCompact;
+
+  /// Whether the toolbar is rendered inline inside [StudioHeader] (suppressing
+  /// duplicate outer container border & padding).
+  final bool isEmbedded;
 
   static const Key undoKey = Key('toolbar_undo');
   static const Key redoKey = Key('toolbar_redo');
@@ -109,176 +115,189 @@ class StudioToolbar extends StatelessWidget {
 
         final ColorScheme colorScheme = Theme.of(context).colorScheme;
         final List<Widget> groups = <Widget>[
-              _ToolbarGroup(
-                children: <Widget>[
-                  for (final ChartTool tool in ChartTool.values)
-                    _ToolButton(
-                      key: toolKey(tool),
-                      icon: _iconForTool(tool),
-                      label: tool.label,
-                      tooltip: '${tool.label} (${tool.shortcut})',
-                      selected: chartRepository.activeTool == tool,
-                      onPressed: () => chartRepository.setTool(tool),
-                    ),
-                ],
+          _ToolbarGroup(
+            children: <Widget>[
+              for (final ChartTool tool in ChartTool.values)
+                _ToolButton(
+                  key: toolKey(tool),
+                  icon: _iconForTool(tool),
+                  label: tool.label,
+                  tooltip: '${tool.label} (${tool.shortcut})',
+                  selected: chartRepository.activeTool == tool,
+                  compact: isCompact,
+                  onPressed: () => chartRepository.setTool(tool),
+                ),
+            ],
+          ),
+          _ToolbarGroup(
+            children: <Widget>[
+              _ActionButton(
+                key: undoKey,
+                icon: Icons.undo,
+                label: 'Undo',
+                tooltip: 'Undo (Ctrl/Cmd+Z)',
+                compact: isCompact,
+                onPressed: chartRepository.canUndo
+                    ? chartRepository.undo
+                    : null,
               ),
-              _ToolbarGroup(
-                children: <Widget>[
-                  _ActionButton(
-                    key: undoKey,
-                    icon: Icons.undo,
-                    label: 'Undo',
-                    tooltip: 'Undo (Ctrl/Cmd+Z)',
-                    onPressed: chartRepository.canUndo
-                        ? chartRepository.undo
-                        : null,
-                  ),
-                  _ActionButton(
-                    key: redoKey,
-                    icon: Icons.redo,
-                    label: 'Redo',
-                    tooltip: 'Redo (Ctrl/Cmd+Shift+Z)',
-                    onPressed: chartRepository.canRedo
-                        ? chartRepository.redo
-                        : null,
-                  ),
-                  const _VerticalRule(),
-                  _ActionButton(
-                    icon: Icons.auto_awesome_rounded,
-                    label: 'Random',
-                    tooltip: chartRepository.totalBoxes > 0
-                        ? 'Open Random Pattern Generator'
-                        : 'Enter valid dimensions first',
-                    onPressed: chartRepository.totalBoxes > 0
-                        ? () => showRandomPatternDialog(
-                            context,
-                            patternRepository: patternRepository,
-                            chartRepository: chartRepository,
-                            paletteRepository: paletteRepository,
-                          )
-                        : null,
-                  ),
-                  _ActionButton(
-                    key: clearGridKey,
-                    icon: Icons.delete_sweep,
-                    label: 'Clear Grid',
-                    tooltip: hasPaintedCells
-                        ? 'Clear all painted boxes'
-                        : 'Grid is already empty',
-                    destructive: true,
-                    onPressed: hasPaintedCells
-                        ? () => _handleClearPressed(context)
-                        : null,
-                  ),
-                ],
+              _ActionButton(
+                key: redoKey,
+                icon: Icons.redo,
+                label: 'Redo',
+                tooltip: 'Redo (Ctrl/Cmd+Shift+Z)',
+                compact: isCompact,
+                onPressed: chartRepository.canRedo
+                    ? chartRepository.redo
+                    : null,
               ),
-              _ToolbarGroup(
-                children: <Widget>[
-                  _ActionButton(
-                    icon: Icons.file_upload_outlined,
-                    label: 'Import',
-                    tooltip: 'Import chart (.sws.json)',
-                    onPressed: () => showImportChartDialog(
-                      context,
-                      fileRepository: fileRepository,
-                      chartRepository: chartRepository,
-                    ),
-                  ),
-                  _ActionButton(
-                    icon: Icons.file_download_outlined,
-                    label: 'Export',
-                    tooltip: 'Export chart',
-                    onPressed: () => showExportChartDialog(
-                      context,
-                      exportRepository: exportRepository,
-                      chartRepository: chartRepository,
-                      paletteRepository: paletteRepository,
-                    ),
-                  ),
-                ],
+              const _VerticalRule(),
+              _ActionButton(
+                icon: Icons.auto_awesome_rounded,
+                label: 'Random',
+                tooltip: chartRepository.totalBoxes > 0
+                    ? 'Open Random Pattern Generator'
+                    : 'Enter valid dimensions first',
+                compact: isCompact,
+                onPressed: chartRepository.totalBoxes > 0
+                    ? () => showRandomPatternDialog(
+                        context,
+                        patternRepository: patternRepository,
+                        chartRepository: chartRepository,
+                        paletteRepository: paletteRepository,
+                      )
+                    : null,
               ),
-              ListenableBuilder(
-                listenable: chartRepository.viewportNotifier,
-                builder: (BuildContext context, _) {
-                  final int zoomPercent = (chartRepository.zoom * 100).round();
-                  final bool canZoomOut =
-                      chartRepository.zoom >
-                      ChartCanvasRepository.minZoom + 1e-4;
-                  final bool canZoomIn =
-                      chartRepository.zoom <
-                      ChartCanvasRepository.maxZoom - 1e-4;
-                  return _ToolbarGroup(
-                    children: <Widget>[
-                      _IconOnlyButton(
-                        key: zoomOutKey,
-                        icon: Icons.remove,
-                        semanticLabel: 'Zoom Out',
-                        tooltip: 'Zoom Out (-)',
-                        onPressed: canZoomOut
-                            ? () => chartRepository.zoomBy(1 / 1.25)
-                            : null,
-                      ),
-                      Tooltip(
-                        message: 'Reset zoom to 100% (centered)',
-                        child: Semantics(
-                          button: true,
-                          label: 'Zoom $zoomPercent percent, reset to 100%',
-                          child: InkWell(
-                            key: zoomPercentKey,
-                            onTap: chartRepository.resetView,
-                            borderRadius: BorderRadius.circular(6),
-                            child: Container(
-                              constraints: const BoxConstraints(minWidth: 58),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
-                              ),
-                              child: Center(
-                                widthFactor: 1.0,
-                                heightFactor: 1.0,
-                                child: Text(
-                                  '$zoomPercent%',
-                                  textAlign: TextAlign.center,
-                                  style: AppTheme.tabularStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurface,
-                                  ),
+              _ActionButton(
+                key: clearGridKey,
+                icon: Icons.delete_sweep,
+                label: 'Clear Grid',
+                tooltip: hasPaintedCells
+                    ? 'Clear all painted boxes'
+                    : 'Grid is already empty',
+                destructive: true,
+                compact: isCompact,
+                onPressed: hasPaintedCells
+                    ? () => _handleClearPressed(context)
+                    : null,
+              ),
+            ],
+          ),
+          _ToolbarGroup(
+            children: <Widget>[
+              _ActionButton(
+                icon: Icons.file_upload_outlined,
+                label: 'Import',
+                tooltip: 'Import chart (.sws.json)',
+                compact: isCompact,
+                onPressed: () => showImportChartDialog(
+                  context,
+                  fileRepository: fileRepository,
+                  chartRepository: chartRepository,
+                ),
+              ),
+              _ActionButton(
+                icon: Icons.file_download_outlined,
+                label: 'Export',
+                tooltip: 'Export chart',
+                compact: isCompact,
+                onPressed: () => showExportChartDialog(
+                  context,
+                  exportRepository: exportRepository,
+                  chartRepository: chartRepository,
+                  paletteRepository: paletteRepository,
+                ),
+              ),
+            ],
+          ),
+          ListenableBuilder(
+            listenable: chartRepository.viewportNotifier,
+            builder: (BuildContext context, _) {
+              final int zoomPercent = (chartRepository.zoom * 100).round();
+              final bool canZoomOut =
+                  chartRepository.zoom > ChartCanvasRepository.minZoom + 1e-4;
+              final bool canZoomIn =
+                  chartRepository.zoom < ChartCanvasRepository.maxZoom - 1e-4;
+              return _ToolbarGroup(
+                children: <Widget>[
+                  _IconOnlyButton(
+                    key: zoomOutKey,
+                    icon: Icons.remove,
+                    semanticLabel: 'Zoom Out',
+                    tooltip: 'Zoom Out (-)',
+                    compact: isCompact,
+                    onPressed: canZoomOut
+                        ? () => chartRepository.zoomBy(1 / 1.25)
+                        : null,
+                  ),
+                  Tooltip(
+                    message: 'Reset zoom to 100% (centered)',
+                    child: Semantics(
+                      button: true,
+                      label: 'Zoom $zoomPercent percent, reset to 100%',
+                      child: ExcludeSemantics(
+                        child: InkWell(
+                          key: zoomPercentKey,
+                          onTap: chartRepository.resetView,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 58),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: isCompact ? 8 : 6,
+                            ),
+                            child: Center(
+                              widthFactor: 1.0,
+                              heightFactor: 1.0,
+                              child: Text(
+                                '$zoomPercent%',
+                                textAlign: TextAlign.center,
+                                style: AppTheme.tabularStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurface,
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      _ActionButton(
-                        key: zoomFitKey,
-                        icon: Icons.fit_screen,
-                        label: 'Fit',
-                        tooltip: 'Fit chart to viewport (0)',
-                        onPressed:
-                            onFitToViewport ??
-                            () => chartRepository.fitToViewport(
-                              chartRepository.viewportSize ??
-                                  const Size(720, 560),
-                            ),
-                      ),
-                      _IconOnlyButton(
-                        key: zoomInKey,
-                        icon: Icons.add,
-                        semanticLabel: 'Zoom In',
-                        tooltip: 'Zoom In (+)',
-                        onPressed: canZoomIn
-                            ? () => chartRepository.zoomBy(1.25)
-                            : null,
-                      ),
-                    ],
-                  );
-                },
-              ),
-              _ToolbarGroup(
-                children: <Widget>[
-                  Tooltip(
-                    message: 'Configure view options',
+                    ),
+                  ),
+                  _ActionButton(
+                    key: zoomFitKey,
+                    icon: Icons.fit_screen,
+                    label: 'Fit',
+                    tooltip: 'Fit chart to viewport (0)',
+                    compact: isCompact,
+                    onPressed:
+                        onFitToViewport ??
+                        () => chartRepository.fitToViewport(
+                          chartRepository.viewportSize ?? const Size(720, 560),
+                        ),
+                  ),
+                  _IconOnlyButton(
+                    key: zoomInKey,
+                    icon: Icons.add,
+                    semanticLabel: 'Zoom In',
+                    tooltip: 'Zoom In (+)',
+                    compact: isCompact,
+                    onPressed: canZoomIn
+                        ? () => chartRepository.zoomBy(1.25)
+                        : null,
+                  ),
+                ],
+              );
+            },
+          ),
+          _ToolbarGroup(
+            children: <Widget>[
+              Tooltip(
+                message: 'Configure view options',
+                child: Semantics(
+                  button: true,
+                  label: 'View options',
+                  child: ExcludeSemantics(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(8),
                       onTap: () => showViewOptionsDialog(
@@ -286,9 +305,9 @@ class StudioToolbar extends StatelessWidget {
                         chartRepository: chartRepository,
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
+                        padding: EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 5,
+                          vertical: isCompact ? 8 : 5,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -312,22 +331,16 @@ class StudioToolbar extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
+            ],
+          ),
         ];
 
-        return Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 10 : 12,
-            vertical: isCompact ? 6 : 8,
-          ),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: Border(bottom: BorderSide(color: colorScheme.outline)),
-          ),
-          child: isCompact
-              ? SingleChildScrollView(
+        final Widget content = isCompact
+            ? ScrollConfiguration(
+                behavior: const HorizontalStripScrollBehavior(),
+                child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: <Widget>[
@@ -337,14 +350,31 @@ class StudioToolbar extends StatelessWidget {
                       ],
                     ],
                   ),
-                )
-              : Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: groups,
                 ),
+              )
+            : Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: isEmbedded ? WrapAlignment.end : WrapAlignment.start,
+                children: groups,
+              );
+
+        if (isEmbedded) {
+          return content;
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: isCompact ? 10 : 14,
+            vertical: isCompact ? 6 : 7,
+          ),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            border: Border(bottom: BorderSide(color: colorScheme.outline)),
+          ),
+          child: content,
         );
       },
     );
@@ -400,6 +430,7 @@ class _ToolButton extends StatelessWidget {
     required this.tooltip,
     required this.selected,
     required this.onPressed,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -407,6 +438,7 @@ class _ToolButton extends StatelessWidget {
   final String tooltip;
   final bool selected;
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -421,21 +453,90 @@ class _ToolButton extends StatelessWidget {
         button: true,
         selected: selected,
         label: label,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? colorScheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
+        child: ExcludeSemantics(
+          child: Ink(
+            decoration: BoxDecoration(
+              color: selected ? colorScheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(7),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: compact ? 8 : 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(icon, size: 16, color: foreground),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    this.destructive = false,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool destructive;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final bool enabled = onPressed != null;
+    final Color foreground = !enabled
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
+        : (destructive ? colorScheme.error : colorScheme.onSurface);
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: label,
+        child: ExcludeSemantics(
           child: InkWell(
             onTap: onPressed,
             borderRadius: BorderRadius.circular(7),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: 9,
+                vertical: compact ? 8 : 6,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Icon(icon, size: 16, color: foreground),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   Text(
                     label,
                     style: TextStyle(
@@ -454,63 +555,6 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.tooltip,
-    required this.onPressed,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool enabled = onPressed != null;
-    final Color foreground = !enabled
-        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
-        : (destructive ? colorScheme.error : colorScheme.onSurface);
-
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: label,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(7),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(icon, size: 16, color: foreground),
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: foreground,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _IconOnlyButton extends StatelessWidget {
   const _IconOnlyButton({
     super.key,
@@ -518,12 +562,14 @@ class _IconOnlyButton extends StatelessWidget {
     required this.semanticLabel,
     required this.tooltip,
     required this.onPressed,
+    this.compact = false,
   });
 
   final IconData icon;
   final String semanticLabel;
   final String tooltip;
   final VoidCallback? onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -539,12 +585,14 @@ class _IconOnlyButton extends StatelessWidget {
         button: true,
         enabled: enabled,
         label: semanticLabel,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(7),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Icon(icon, size: 17, color: foreground),
+        child: ExcludeSemantics(
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(7),
+            child: Padding(
+              padding: EdgeInsets.all(compact ? 8 : 6),
+              child: Icon(icon, size: 17, color: foreground),
+            ),
           ),
         ),
       ),

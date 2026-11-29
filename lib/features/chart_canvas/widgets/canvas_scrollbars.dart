@@ -15,13 +15,13 @@ class CanvasScrollbars extends StatelessWidget {
   final ChartCanvasRepository repository;
   final Size viewportSize;
 
-  static const double _barThickness = 12.0;
   static const double _barMargin = 4.0;
   static const double _minThumbLength = 28.0;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final double barThickness = viewportSize.width < 680 ? 8.0 : 11.0;
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         repository,
@@ -50,13 +50,13 @@ class CanvasScrollbars extends StatelessWidget {
           0.0,
           viewportSize.width -
               _barMargin * 2 -
-              (showVertical ? _barThickness + _barMargin : 0.0),
+              (showVertical ? barThickness + _barMargin : 0.0),
         );
         final double vTrackLength = math.max(
           0.0,
           viewportSize.height -
               _barMargin * 2 -
-              (showHorizontal ? _barThickness + _barMargin : 0.0),
+              (showHorizontal ? barThickness + _barMargin : 0.0),
         );
 
         return Stack(
@@ -66,15 +66,17 @@ class CanvasScrollbars extends StatelessWidget {
                 left: _barMargin,
                 bottom: _barMargin,
                 width: hTrackLength,
-                height: _barThickness,
+                height: barThickness,
                 child: _buildBar(
                   axis: Axis.horizontal,
+                  barThickness: barThickness,
                   trackLength: hTrackLength,
                   viewportSpan: viewportSize.width,
                   contentStart: pan.dx,
                   contentSpan: gridWidth,
                   colorScheme: colorScheme,
                   onPanDelta: (double delta) {
+                    final Offset currentPan = repository.panOffset;
                     final double minDx = math.min(
                       0.0,
                       viewportSize.width - gridWidth,
@@ -84,7 +86,10 @@ class CanvasScrollbars extends StatelessWidget {
                       viewportSize.width - gridWidth,
                     );
                     repository.setPanOffset(
-                      Offset((pan.dx + delta).clamp(minDx, maxDx), pan.dy),
+                      Offset(
+                        (currentPan.dx + delta).clamp(minDx, maxDx),
+                        currentPan.dy,
+                      ),
                     );
                   },
                 ),
@@ -93,16 +98,18 @@ class CanvasScrollbars extends StatelessWidget {
               Positioned(
                 top: _barMargin,
                 right: _barMargin,
-                width: _barThickness,
+                width: barThickness,
                 height: vTrackLength,
                 child: _buildBar(
                   axis: Axis.vertical,
+                  barThickness: barThickness,
                   trackLength: vTrackLength,
                   viewportSpan: viewportSize.height,
                   contentStart: pan.dy,
                   contentSpan: gridHeight,
                   colorScheme: colorScheme,
                   onPanDelta: (double delta) {
+                    final Offset currentPan = repository.panOffset;
                     final double minDy = math.min(
                       0.0,
                       viewportSize.height - gridHeight,
@@ -112,7 +119,10 @@ class CanvasScrollbars extends StatelessWidget {
                       viewportSize.height - gridHeight,
                     );
                     repository.setPanOffset(
-                      Offset(pan.dx, (pan.dy + delta).clamp(minDy, maxDy)),
+                      Offset(
+                        currentPan.dx,
+                        (currentPan.dy + delta).clamp(minDy, maxDy),
+                      ),
                     );
                   },
                 ),
@@ -125,6 +135,7 @@ class CanvasScrollbars extends StatelessWidget {
 
   Widget _buildBar({
     required Axis axis,
+    required double barThickness,
     required double trackLength,
     required double viewportSpan,
     required double contentStart,
@@ -146,6 +157,8 @@ class CanvasScrollbars extends StatelessWidget {
         ? (-totalStart / maxScroll).clamp(0.0, 1.0)
         : 0.0;
     final double thumbOffset = scrollFraction * maxThumbTravel;
+    final double thumbInset = barThickness <= 8.0 ? 1.5 : 2.0;
+    final double thumbThickness = math.max(2.0, barThickness - thumbInset * 2);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -182,7 +195,7 @@ class CanvasScrollbars extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(_barThickness / 2),
+          borderRadius: BorderRadius.circular(barThickness / 2),
           border: Border.all(
             color: colorScheme.outline.withValues(alpha: 0.35),
           ),
@@ -190,18 +203,14 @@ class CanvasScrollbars extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             Positioned(
-              left: axis == Axis.horizontal ? thumbOffset : 2.0,
-              top: axis == Axis.vertical ? thumbOffset : 2.0,
-              width: axis == Axis.horizontal
-                  ? thumbLength
-                  : _barThickness - 4.0,
-              height: axis == Axis.vertical ? thumbLength : _barThickness - 4.0,
+              left: axis == Axis.horizontal ? thumbOffset : thumbInset,
+              top: axis == Axis.vertical ? thumbOffset : thumbInset,
+              width: axis == Axis.horizontal ? thumbLength : thumbThickness,
+              height: axis == Axis.vertical ? thumbLength : thumbThickness,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(
-                    (_barThickness - 4.0) / 2,
-                  ),
+                  borderRadius: BorderRadius.circular(thumbThickness / 2),
                 ),
               ),
             ),

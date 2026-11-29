@@ -1,5 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/input_formatters.dart';
+import '../../../core/utils/measurement_utils.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
 import '../models/export_format.dart';
@@ -103,74 +107,90 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   }
 
   String? _validateFileName(String raw) {
-    final String trimmed = raw.trim();
-    if (trimmed.isEmpty) {
-      return 'File name cannot be empty';
-    }
-    if (RegExp(r'[\\/:*?"<>|]').hasMatch(trimmed)) {
-      return r'Avoid \ / : * ? " < > |';
-    }
-    return null;
+    return MeasurementUtils.validateFileName(raw);
   }
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final ExportFormat activeFormat = widget.exportRepository.exportFormat;
+    final String? fileNameError = _validateFileName(_fileNameController.text);
 
     return AlertDialog(
+      insetPadding: ResponsiveLayout.dialogInsetPadding(context),
       title: const Row(
         children: <Widget>[
           Icon(Icons.file_download_outlined, size: 20),
           SizedBox(width: 8),
-          Text('Export Chart'),
+          Expanded(
+            child: Text(
+              'Export Chart',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            TextField(
-              controller: _fileNameController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'File name',
-                hintText: 'crossly-chart',
-                suffixText: activeFormat.extension,
-                border: const OutlineInputBorder(),
-                isDense: true,
-                errorText: _validateFileName(_fileNameController.text),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TextField(
+                controller: _fileNameController,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                inputFormatters: <TextInputFormatter>[
+                  AppInputFormatters.fileName(),
+                ],
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) {
+                  if (!_isExporting &&
+                      _validateFileName(_fileNameController.text) == null) {
+                    _handleExport();
+                  }
+                },
+                decoration: InputDecoration(
+                  labelText: 'File name',
+                  hintText: 'crossly-chart',
+                  suffixText: activeFormat.extension,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                  errorText: fileNameError,
+                  errorMaxLines: 2,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text('Format', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: ExportFormat.values.map((ExportFormat format) {
-                final bool isSelected = format == activeFormat;
-                return ChoiceChip(
-                  label: Text(format.label),
-                  selected: isSelected,
-                  onSelected: _isExporting
-                      ? null
-                      : (_) {
-                          widget.exportRepository.setExportFormat(format);
-                          setState(() {});
-                        },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              activeFormat.description,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text('Format', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ExportFormat.values.map((ExportFormat format) {
+                  final bool isSelected = format == activeFormat;
+                  return ChoiceChip(
+                    label: Text(format.label),
+                    selected: isSelected,
+                    onSelected: _isExporting
+                        ? null
+                        : (_) {
+                            widget.exportRepository.setExportFormat(format);
+                            setState(() {});
+                          },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                activeFormat.description,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       ),
       actions: <Widget>[
@@ -183,9 +203,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton.icon(
-          onPressed:
-              !_isExporting &&
-                  _validateFileName(_fileNameController.text) == null
+          onPressed: !_isExporting && fileNameError == null
               ? _handleExport
               : null,
           icon: _isExporting

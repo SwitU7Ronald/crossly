@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../color_palette/models/craft_palette.dart';
 import '../models/random_pattern_config.dart';
 
@@ -197,11 +198,12 @@ class CraftSegmentedSection<T> extends StatelessWidget {
                   label: Text(
                     labelOf(item),
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
+                      height: 1.15,
                     ),
                   ),
                 );
@@ -923,6 +925,12 @@ class _CustomPaletteControls extends StatelessWidget {
         .toSet();
     final List<({Color color, String label})> swatches = _buildSwatches();
 
+    final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
+      context,
+    );
+    final double swatchSize = useCompactTouch ? 30.0 : 26.0;
+    final double swatchSpacing = useCompactTouch ? 8.0 : 6.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -942,7 +950,7 @@ class _CustomPaletteControls extends StatelessWidget {
               onPressed: chartColors.isNotEmpty ? onUseChart : null,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 28),
+                minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text('Use Chart'),
@@ -951,7 +959,7 @@ class _CustomPaletteControls extends StatelessWidget {
               onPressed: selectedColors.isNotEmpty ? onClear : null,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 28),
+                minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text('Clear'),
@@ -960,8 +968,8 @@ class _CustomPaletteControls extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: swatchSpacing,
+          runSpacing: swatchSpacing,
           children: swatches
               .map((({Color color, String label}) entry) {
                 final bool isSelected = selectedArgs.contains(
@@ -982,8 +990,8 @@ class _CustomPaletteControls extends StatelessWidget {
                       onTap: () => onToggleColor(entry.color),
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
-                        width: 26,
-                        height: 26,
+                        width: swatchSize,
+                        height: swatchSize,
                         decoration: BoxDecoration(
                           color: entry.color,
                           borderRadius: BorderRadius.circular(6),
@@ -1056,44 +1064,63 @@ class PatternSeedSection extends StatelessWidget {
       children: <Widget>[
         const PatternSectionTitle(label: 'Reproducibility & Seed'),
         const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                key: const Key('random_pattern_seed_input'),
-                controller: seedController,
-                focusNode: seedFocusNode,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final Widget seedField = TextField(
+              key: const Key('random_pattern_seed_input'),
+              controller: seedController,
+              focusNode: seedFocusNode,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              style: AppTheme.tabularStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+              decoration: InputDecoration(
+                labelText:
+                    'Seed (${RandomPatternConfig.minSeed}–${RandomPatternConfig.maxSeed})',
+                errorText: seedError,
+                errorMaxLines: 2,
+              ),
+              onChanged: onSeedChanged,
+              onSubmitted: onSeedSubmitted,
+            );
+
+            final Widget newSeedButton = OutlinedButton.icon(
+              key: const Key('random_pattern_new_seed_button'),
+              onPressed: onNewSeed,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
+              icon: const Icon(Icons.casino_outlined, size: 17),
+              label: const Text('New Seed'),
+            );
+
+            if (constraints.maxWidth < 270.0) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  seedField,
+                  const SizedBox(height: 8),
+                  newSeedButton,
                 ],
-                style: AppTheme.tabularStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurface,
-                ),
-                decoration: InputDecoration(
-                  labelText:
-                      'Seed (${RandomPatternConfig.minSeed}–${RandomPatternConfig.maxSeed})',
-                  errorText: seedError,
-                  errorMaxLines: 2,
-                ),
-                onChanged: onSeedChanged,
-                onSubmitted: onSeedSubmitted,
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              height: 40,
-              child: OutlinedButton.icon(
-                key: const Key('random_pattern_new_seed_button'),
-                onPressed: onNewSeed,
-                icon: const Icon(Icons.casino_outlined, size: 17),
-                label: const Text('New Seed'),
-              ),
-            ),
-          ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: seedField),
+                const SizedBox(width: 8),
+                newSeedButton,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 4),
         SwitchListTile.adaptive(
@@ -1150,7 +1177,8 @@ class PatternPlacementSection extends StatelessWidget {
               value: false,
               label: Text(
                 'Replace Chart',
-                maxLines: 1,
+                textAlign: TextAlign.center,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1158,7 +1186,8 @@ class PatternPlacementSection extends StatelessWidget {
               value: true,
               label: Text(
                 'Fill Empty Only',
-                maxLines: 1,
+                textAlign: TextAlign.center,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

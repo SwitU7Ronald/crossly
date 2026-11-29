@@ -9,7 +9,7 @@ abstract final class StudioShortcuts {
   static bool isTextInputFocused() {
     final FocusNode? primary = FocusManager.instance.primaryFocus;
     final BuildContext? ctx = primary?.context;
-    if (ctx == null) {
+    if (ctx == null || !ctx.mounted) {
       return false;
     }
     if (ctx.widget is EditableText) {

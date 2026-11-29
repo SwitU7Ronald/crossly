@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/utils/color_utils.dart';
+import '../../../core/utils/measurement_utils.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../dimensions/models/chart_dimensions.dart';
 import '../../dimensions/models/chart_orientation.dart';
@@ -214,8 +215,8 @@ abstract final class ChartRenderExporter {
                     ),
                   ),
                   pw.Text(
-                    '${dimensions.width.toStringAsFixed(2)} x '
-                    '${dimensions.height.toStringAsFixed(2)} ${dimensions.unit.symbol} '
+                    '${MeasurementUtils.formatWithUnit(dimensions.actualHeight, dimensions.unit)} H x '
+                    '${MeasurementUtils.formatWithUnit(dimensions.actualWidth, dimensions.unit)} W '
                     '(${dimensions.orientation.shortLabel})',
                     style: const pw.TextStyle(
                       fontSize: 10,

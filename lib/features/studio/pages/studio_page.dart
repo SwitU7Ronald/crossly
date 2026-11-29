@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../chart_canvas/widgets/chart_canvas.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -16,10 +18,11 @@ import '../widgets/stats_bar.dart';
 import '../widgets/studio_header.dart';
 import '../widgets/studio_toolbar.dart';
 
-enum _CompactInspectorTab { dimensions, colors }
+enum _InspectorTab { dimensions, colors }
 
 /// Responsive craft-studio workspace integrating dimensions, solid-color
-/// palette/picker, interactive grid canvas, toolbar, and stats bar.
+/// palette/picker, interactive grid canvas, toolbar, and stats bar across
+/// desktop web, tablet, mobile portrait, and mobile landscape viewports.
 class StudioPage extends StatefulWidget {
   const StudioPage({
     super.key,
@@ -60,17 +63,17 @@ class StudioPage extends StatefulWidget {
 }
 
 class _StudioPageState extends State<StudioPage> {
-  static const double _compactBreakpoint = 760.0;
-  static const double _wideDesktopBreakpoint = 1120.0;
-
   final FocusNode _shortcutFocusNode = FocusNode(
     debugLabel: 'studio_shortcuts',
   );
 
   Size? _canvasViewportSize;
   Timer? _autoSaveTimer;
-  _CompactInspectorTab _compactTab = _CompactInspectorTab.dimensions;
+  _InspectorTab _activeInspectorTab = _InspectorTab.dimensions;
   bool _showCompactInspector = true;
+  double _compactInspectorFraction = 0.42;
+  bool _showTabbedSidebar = true;
+  bool _showShortLandscapeSidebar = false;
   bool _showDimensionsPanel = true;
   bool _showColorPanel = true;
 
@@ -165,6 +168,17 @@ class _StudioPageState extends State<StudioPage> {
     );
   }
 
+  void _toggleShortLandscapeTab(_InspectorTab tab) {
+    setState(() {
+      if (_showShortLandscapeSidebar && _activeInspectorTab == tab) {
+        _showShortLandscapeSidebar = false;
+      } else {
+        _activeInspectorTab = tab;
+        _showShortLandscapeSidebar = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
@@ -177,11 +191,16 @@ class _StudioPageState extends State<StudioPage> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
+              final StudioViewportClass viewportClass =
+                  ResponsiveLayout.classify(constraints);
               final double width = constraints.maxWidth;
-              final bool isCompact = width < _compactBreakpoint;
-              final bool isWide = width >= _wideDesktopBreakpoint;
-              final double leftWidth = isWide ? 288.0 : 246.0;
-              final double rightWidth = isWide ? 296.0 : 254.0;
+              final bool isCompactBar =
+                  viewportClass == StudioViewportClass.compact ||
+                  viewportClass == StudioViewportClass.shortLandscape;
+              final bool embedToolbar =
+                  viewportClass == StudioViewportClass.desktop &&
+                  width >= ResponsiveLayout.inlineToolbarMinWidth;
+
               final Widget toolbar = StudioToolbar(
                 chartRepository: widget.chartRepository,
                 paletteRepository: widget.paletteRepository,
@@ -189,8 +208,34 @@ class _StudioPageState extends State<StudioPage> {
                 exportRepository: widget.exportRepository,
                 fileRepository: widget.fileRepository,
                 onFitToViewport: _fitToViewport,
-                isCompact: isCompact,
+                isCompact: isCompactBar,
+                isEmbedded: embedToolbar,
               );
+
+              final List<Widget> headerTrailing =
+                  viewportClass == StudioViewportClass.shortLandscape
+                  ? <Widget>[
+                      _HeaderQuickPanelChip(
+                        icon: Icons.straighten_rounded,
+                        label: 'Grid',
+                        selected:
+                            _showShortLandscapeSidebar &&
+                            _activeInspectorTab == _InspectorTab.dimensions,
+                        onTap: () =>
+                            _toggleShortLandscapeTab(_InspectorTab.dimensions),
+                      ),
+                      const SizedBox(width: 6),
+                      _HeaderQuickPanelChip(
+                        icon: Icons.palette_outlined,
+                        label: 'Colors',
+                        selected:
+                            _showShortLandscapeSidebar &&
+                            _activeInspectorTab == _InspectorTab.colors,
+                        onTap: () =>
+                            _toggleShortLandscapeTab(_InspectorTab.colors),
+                      ),
+                    ]
+                  : const <Widget>[];
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -198,16 +243,40 @@ class _StudioPageState extends State<StudioPage> {
                   StudioHeader(
                     isDarkMode: widget.isDarkMode,
                     onToggleTheme: widget.onToggleTheme,
-                    toolbar: isCompact ? null : toolbar,
+                    toolbar: embedToolbar ? toolbar : null,
+                    trailingActions: headerTrailing,
+                    isCompact: isCompactBar,
                   ),
-                  if (isCompact) toolbar,
+                  if (!embedToolbar) toolbar,
                   Expanded(
-                    child: isCompact
-                        ? _buildCompactLayout()
-                        : _buildDesktopLayout(
-                            leftWidth: leftWidth,
-                            rightWidth: rightWidth,
-                          ),
+                    child: switch (viewportClass) {
+                      StudioViewportClass.compact => _buildCompactLayout(),
+                      StudioViewportClass.shortLandscape =>
+                        _buildTabbedSideLayout(
+                          sidebarWidth: math.min(284.0, width * 0.42),
+                          isOpen: _showShortLandscapeSidebar,
+                          onToggleOpen: () => setState(() {
+                            _showShortLandscapeSidebar =
+                                !_showShortLandscapeSidebar;
+                          }),
+                        ),
+                      StudioViewportClass.tablet => _buildTabbedSideLayout(
+                        sidebarWidth: width >= 900 ? 304.0 : 276.0,
+                        isOpen: _showTabbedSidebar,
+                        onToggleOpen: () => setState(() {
+                          _showTabbedSidebar = !_showTabbedSidebar;
+                        }),
+                      ),
+                      StudioViewportClass.desktop => _buildDesktopLayout(
+                        leftWidth: width >= ResponsiveLayout.wideDesktopMinWidth
+                            ? 292.0
+                            : 264.0,
+                        rightWidth:
+                            width >= ResponsiveLayout.wideDesktopMinWidth
+                            ? 300.0
+                            : 272.0,
+                      ),
+                    },
                   ),
                   StatsBar(chartRepository: widget.chartRepository),
                 ],
@@ -288,112 +357,349 @@ class _StudioPageState extends State<StudioPage> {
     );
   }
 
-  Widget _buildCompactLayout() {
+  Widget _buildTabbedSideLayout({
+    required double sidebarWidth,
+    required bool isOpen,
+    required VoidCallback onToggleOpen,
+  }) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      key: StudioPage.compactLayoutKey,
+    return Row(
+      key: StudioPage.desktopLayoutKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Expanded(
-          flex: 3,
           child: ChartCanvas(
             repository: widget.chartRepository,
             onViewportSizeChanged: _handleViewportSizeChanged,
           ),
         ),
-        Container(
+        _PanelSlideToggle(
+          isOpen: isOpen,
+          openTooltip: 'Hide Studio Inspector',
+          closedTooltip: 'Show Studio Inspector',
+          onTap: onToggleOpen,
+        ),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          width: isOpen ? sidebarWidth : 0,
+          clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHigh,
-            border: Border(
-              top: BorderSide(color: colorScheme.outline),
-              bottom: BorderSide(color: colorScheme.outline),
+            color: colorScheme.surface,
+            border: isOpen
+                ? Border(left: BorderSide(color: colorScheme.outline))
+                : null,
+          ),
+          child: isOpen
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh,
+                        border: Border(
+                          bottom: BorderSide(color: colorScheme.outline),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: _InspectorTabButton(
+                              tabKey: StudioPage.compactTabDimensionsKey,
+                              icon: Icons.straighten_rounded,
+                              label: 'Dimensions',
+                              selected:
+                                  _activeInspectorTab ==
+                                  _InspectorTab.dimensions,
+                              onTap: () => setState(() {
+                                _activeInspectorTab = _InspectorTab.dimensions;
+                              }),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _InspectorTabButton(
+                              tabKey: StudioPage.compactTabColorsKey,
+                              icon: Icons.palette_outlined,
+                              label: 'Colors',
+                              selected:
+                                  _activeInspectorTab == _InspectorTab.colors,
+                              onTap: () => setState(() {
+                                _activeInspectorTab = _InspectorTab.colors;
+                              }),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: _activeInspectorTab == _InspectorTab.dimensions
+                          ? DimensionsPanel(repository: widget.chartRepository)
+                          : ColorPickerPanel(
+                              paletteRepository: widget.paletteRepository,
+                              usageProvider: widget.chartRepository,
+                            ),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactLayout() {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final bool keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 80.0;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double workspaceWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 375.0;
+        final double workspaceHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 400.0;
+        final bool useShortTabLabels = workspaceWidth < 430.0;
+        const double tabHeaderHeight = 52.0;
+        final double bodySpace = math.max(
+          0.0,
+          workspaceHeight - tabHeaderHeight,
+        );
+        final bool hideCanvasForTyping =
+            _showCompactInspector && (keyboardOpen || workspaceHeight < 280.0);
+
+        double inspectorHeight = 0.0;
+        if (_showCompactInspector && !hideCanvasForTyping) {
+          if (bodySpace <= 280.0) {
+            inspectorHeight = bodySpace * 0.52;
+          } else {
+            final double minInspector = math.min(150.0, bodySpace * 0.4);
+            final double maxInspector = math.max(
+              minInspector,
+              bodySpace - 140.0,
+            );
+            inspectorHeight = (bodySpace * _compactInspectorFraction).clamp(
+              minInspector,
+              maxInspector,
+            );
+          }
+        }
+
+        return Column(
+          key: StudioPage.compactLayoutKey,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (!hideCanvasForTyping)
+              Expanded(
+                child: ChartCanvas(
+                  repository: widget.chartRepository,
+                  onViewportSizeChanged: _handleViewportSizeChanged,
+                ),
+              ),
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragUpdate: _showCompactInspector && bodySpace > 240.0
+                  ? (DragUpdateDetails details) {
+                      setState(() {
+                        final double nextFraction =
+                            _compactInspectorFraction -
+                            (details.delta.dy / bodySpace);
+                        _compactInspectorFraction = nextFraction.clamp(
+                          0.26,
+                          0.65,
+                        );
+                      });
+                    }
+                  : null,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  border: Border(
+                    top: hideCanvasForTyping
+                        ? BorderSide.none
+                        : BorderSide(color: colorScheme.outline),
+                    bottom: BorderSide(color: colorScheme.outline),
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (_showCompactInspector && !hideCanvasForTyping)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Container(
+                          width: 32,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.35,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _InspectorTabButton(
+                            tabKey: StudioPage.compactTabDimensionsKey,
+                            icon: Icons.straighten_rounded,
+                            label: useShortTabLabels
+                                ? 'Dimensions'
+                                : 'Dimensions & Grid',
+                            selected:
+                                _showCompactInspector &&
+                                _activeInspectorTab == _InspectorTab.dimensions,
+                            onTap: () => setState(() {
+                              if (_showCompactInspector &&
+                                  _activeInspectorTab ==
+                                      _InspectorTab.dimensions) {
+                                _showCompactInspector = false;
+                              } else {
+                                _activeInspectorTab = _InspectorTab.dimensions;
+                                _showCompactInspector = true;
+                              }
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _InspectorTabButton(
+                            tabKey: StudioPage.compactTabColorsKey,
+                            icon: Icons.palette_outlined,
+                            label: useShortTabLabels
+                                ? 'Colors'
+                                : 'Floss & Yarn Colors',
+                            selected:
+                                _showCompactInspector &&
+                                _activeInspectorTab == _InspectorTab.colors,
+                            onTap: () => setState(() {
+                              if (_showCompactInspector &&
+                                  _activeInspectorTab == _InspectorTab.colors) {
+                                _showCompactInspector = false;
+                              } else {
+                                _activeInspectorTab = _InspectorTab.colors;
+                                _showCompactInspector = true;
+                              }
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: _showCompactInspector
+                              ? 'Collapse inspector panel'
+                              : 'Expand inspector panel',
+                          onPressed: () => setState(() {
+                            _showCompactInspector = !_showCompactInspector;
+                          }),
+                          icon: Icon(
+                            _showCompactInspector
+                                ? Icons.keyboard_arrow_down_rounded
+                                : Icons.keyboard_arrow_up_rounded,
+                            size: 20,
+                          ),
+                          style: IconButton.styleFrom(
+                            foregroundColor: colorScheme.onSurfaceVariant,
+                            minimumSize: const Size(38, 36),
+                            padding: const EdgeInsets.all(4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_showCompactInspector)
+              if (hideCanvasForTyping)
+                Expanded(
+                  child: Container(
+                    color: colorScheme.surface,
+                    child: _activeInspectorTab == _InspectorTab.dimensions
+                        ? DimensionsPanel(repository: widget.chartRepository)
+                        : ColorPickerPanel(
+                            paletteRepository: widget.paletteRepository,
+                            usageProvider: widget.chartRepository,
+                          ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: inspectorHeight,
+                  child: Container(
+                    color: colorScheme.surface,
+                    child: _activeInspectorTab == _InspectorTab.dimensions
+                        ? DimensionsPanel(repository: widget.chartRepository)
+                        : ColorPickerPanel(
+                            paletteRepository: widget.paletteRepository,
+                            usageProvider: widget.chartRepository,
+                          ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HeaderQuickPanelChip extends StatelessWidget {
+  const _HeaderQuickPanelChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final Color fg = selected ? colorScheme.onPrimary : colorScheme.onSurface;
+    return Material(
+      color: selected ? colorScheme.primary : colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? colorScheme.primary : colorScheme.outline,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Expanded(
-                child: _CompactTabButton(
-                  tabKey: StudioPage.compactTabDimensionsKey,
-                  icon: Icons.straighten_rounded,
-                  label: 'Dimensions & Grid',
-                  selected:
-                      _showCompactInspector &&
-                      _compactTab == _CompactInspectorTab.dimensions,
-                  onTap: () => setState(() {
-                    if (_showCompactInspector &&
-                        _compactTab == _CompactInspectorTab.dimensions) {
-                      _showCompactInspector = false;
-                    } else {
-                      _compactTab = _CompactInspectorTab.dimensions;
-                      _showCompactInspector = true;
-                    }
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _CompactTabButton(
-                  tabKey: StudioPage.compactTabColorsKey,
-                  icon: Icons.palette_outlined,
-                  label: 'Floss & Yarn Colors',
-                  selected:
-                      _showCompactInspector &&
-                      _compactTab == _CompactInspectorTab.colors,
-                  onTap: () => setState(() {
-                    if (_showCompactInspector &&
-                        _compactTab == _CompactInspectorTab.colors) {
-                      _showCompactInspector = false;
-                    } else {
-                      _compactTab = _CompactInspectorTab.colors;
-                      _showCompactInspector = true;
-                    }
-                  }),
-                ),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: _showCompactInspector
-                    ? 'Collapse inspector panel'
-                    : 'Expand inspector panel',
-                onPressed: () => setState(() {
-                  _showCompactInspector = !_showCompactInspector;
-                }),
-                icon: Icon(
-                  _showCompactInspector
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.keyboard_arrow_up_rounded,
-                  size: 20,
-                ),
-                style: IconButton.styleFrom(
-                  foregroundColor: colorScheme.onSurfaceVariant,
-                  minimumSize: const Size(34, 34),
-                  padding: const EdgeInsets.all(4),
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
                 ),
               ),
             ],
           ),
         ),
-        if (_showCompactInspector)
-          Expanded(
-            flex: 2,
-            child: Container(
-              color: colorScheme.surface,
-              child: _compactTab == _CompactInspectorTab.dimensions
-                  ? DimensionsPanel(repository: widget.chartRepository)
-                  : ColorPickerPanel(
-                      paletteRepository: widget.paletteRepository,
-                      usageProvider: widget.chartRepository,
-                    ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
 
-class _CompactTabButton extends StatelessWidget {
-  const _CompactTabButton({
+class _InspectorTabButton extends StatelessWidget {
+  const _InspectorTabButton({
     required this.tabKey,
     required this.icon,
     required this.label,
@@ -421,7 +727,8 @@ class _CompactTabButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
@@ -477,27 +784,31 @@ class _PanelSlideToggle extends StatelessWidget {
 
     return Tooltip(
       message: isOpen ? openTooltip : closedTooltip,
-      child: Material(
-        color: colorScheme.surfaceContainerHigh,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            width: 22,
-            decoration: BoxDecoration(
-              border: Border(
-                left: isLeftSide
-                    ? BorderSide.none
-                    : BorderSide(color: colorScheme.outline),
-                right: isLeftSide
-                    ? BorderSide(color: colorScheme.outline)
-                    : BorderSide.none,
+      child: Semantics(
+        button: true,
+        label: isOpen ? openTooltip : closedTooltip,
+        child: Material(
+          color: colorScheme.surfaceContainerHigh,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              width: 22,
+              decoration: BoxDecoration(
+                border: Border(
+                  left: isLeftSide
+                      ? BorderSide.none
+                      : BorderSide(color: colorScheme.outline),
+                  right: isLeftSide
+                      ? BorderSide(color: colorScheme.outline)
+                      : BorderSide.none,
+                ),
               ),
-            ),
-            child: Center(
-              child: Icon(
-                icon,
-                size: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              child: Center(
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

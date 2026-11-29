@@ -16,11 +16,18 @@ class StudioStorageRepository {
 
   final ChartFileRepository _fileRepository;
 
+  /// Maximum painted cells automatically persisted to `localStorage` so
+  /// massive charts never freeze the UI thread or exceed browser quota.
+  static const int maxAutoSavePaintedCells = 120000;
+
   /// Saves the current chart state as compact JSON in `localStorage`.
   void saveChart({
     required ChartCanvasRepository chart,
     required ColorPaletteRepository palette,
   }) {
+    if (chart.paintedCount > maxAutoSavePaintedCells) {
+      return;
+    }
     try {
       final String json = _fileRepository.serialize(
         chart: chart,
