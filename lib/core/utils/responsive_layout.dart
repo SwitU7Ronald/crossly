@@ -20,20 +20,21 @@ enum StudioViewportClass {
 /// Breakpoints and adaptive layout helpers for Crossly's web UI.
 abstract final class ResponsiveLayout {
   static const double compactMaxWidth = 680.0;
+  static const double shortLandscapeMinWidth = 540.0;
   static const double tabletMaxWidth = 1140.0;
   static const double wideDesktopMinWidth = 1280.0;
-  static const double inlineToolbarMinWidth = 1320.0;
+  static const double inlineToolbarMinWidth = 1400.0;
   static const double shortViewportMaxHeight = 500.0;
 
   /// Resolves the active [StudioViewportClass] from [constraints].
   static StudioViewportClass classify(BoxConstraints constraints) {
     final double width = constraints.maxWidth;
     final double height = constraints.maxHeight;
+    if (height < shortViewportMaxHeight && width >= shortLandscapeMinWidth) {
+      return StudioViewportClass.shortLandscape;
+    }
     if (width < compactMaxWidth) {
       return StudioViewportClass.compact;
-    }
-    if (height < shortViewportMaxHeight) {
-      return StudioViewportClass.shortLandscape;
     }
     if (width < tabletMaxWidth) {
       return StudioViewportClass.tablet;
@@ -51,6 +52,19 @@ abstract final class ResponsiveLayout {
       horizontal: isCompact ? 12.0 : 24.0,
       vertical: isShort ? 12.0 : 20.0,
     );
+  }
+
+  /// Computes a safe maximum dialog body height accounting for inset padding
+  /// and soft keyboard insets on mobile web viewports.
+  static double dialogMaxHeight(BuildContext context, {double cap = 760.0}) {
+    final Size size = MediaQuery.sizeOf(context);
+    final EdgeInsets viewInsets = MediaQuery.viewInsetsOf(context);
+    final EdgeInsets inset = dialogInsetPadding(context);
+    final double available = size.height - viewInsets.bottom - inset.vertical;
+    if (available <= 0) {
+      return cap;
+    }
+    return available < cap ? available : cap;
   }
 
   /// Returns whether interactive touch targets should expand for smaller screens.

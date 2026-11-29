@@ -231,6 +231,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     final double swatchSpacing = useCompactTouch ? 8.0 : 6.0;
 
     return SingleChildScrollView(
+      key: const PageStorageKey<String>('color_picker_panel_scroll'),
       padding: const EdgeInsets.all(14),
       child: Column(
         mainAxisSize: MainAxisSize.min,

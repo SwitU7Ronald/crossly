@@ -191,6 +191,12 @@ class CraftSegmentedSection<T> extends StatelessWidget {
         SegmentedButton<T>(
           key: segmentedKey,
           showSelectedIcon: false,
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+              EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            ),
+            visualDensity: VisualDensity.compact,
+          ),
           segments: values
               .map((T item) {
                 return ButtonSegment<T>(
@@ -335,57 +341,62 @@ class PatternScaleSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: PatternSectionTitle(
-                label: _sectionTitle,
-                trailingText: usesTile
-                    ? '${RandomPatternConfig.minTileSize}–${RandomPatternConfig.maxTileSize} boxes'
-                    : null,
-              ),
-            ),
-            if (usesTile) ...<Widget>[
-              const SizedBox(width: 8),
-              Tooltip(
-                message: config.linkTileDimensions
-                    ? 'Unlink width and height'
-                    : 'Link width and height',
-                child: FilterChip(
-                  selected: config.linkTileDimensions,
-                  onSelected: onToggleLink,
-                  avatar: Icon(
-                    config.linkTileDimensions
-                        ? Icons.link_rounded
-                        : Icons.link_off_rounded,
-                    size: 15,
-                    color: config.linkTileDimensions
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  label: Text(
-                    config.linkTileDimensions ? 'Linked' : 'Unlinked',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: config.linkTileDimensions
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurface,
-                    ),
-                  ),
-                  showCheckmark: false,
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  selectedColor: colorScheme.primaryContainer,
-                  side: BorderSide(
-                    color: config.linkTileDimensions
-                        ? colorScheme.primary
-                        : colorScheme.outline,
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool showBounds = usesTile && constraints.maxWidth >= 310.0;
+            return Row(
+              children: <Widget>[
+                Expanded(
+                  child: PatternSectionTitle(
+                    label: _sectionTitle,
+                    trailingText: showBounds
+                        ? '${RandomPatternConfig.minTileSize}–${RandomPatternConfig.maxTileSize} boxes'
+                        : null,
                   ),
                 ),
-              ),
-            ],
-          ],
+                if (usesTile) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: config.linkTileDimensions
+                        ? 'Unlink width and height'
+                        : 'Link width and height',
+                    child: FilterChip(
+                      selected: config.linkTileDimensions,
+                      onSelected: onToggleLink,
+                      avatar: Icon(
+                        config.linkTileDimensions
+                            ? Icons.link_rounded
+                            : Icons.link_off_rounded,
+                        size: 15,
+                        color: config.linkTileDimensions
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        config.linkTileDimensions ? 'Linked' : 'Unlinked',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: config.linkTileDimensions
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurface,
+                        ),
+                      ),
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      selectedColor: colorScheme.primaryContainer,
+                      side: BorderSide(
+                        color: config.linkTileDimensions
+                            ? colorScheme.primary
+                            : colorScheme.outline,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 6),
         if (!usesTile)
@@ -467,6 +478,8 @@ class _TileDimensionControl extends StatelessWidget {
     final ColorScheme colorScheme = theme.colorScheme;
     final bool canDecrement = value > RandomPatternConfig.minTileSize;
     final bool canIncrement = value < RandomPatternConfig.maxTileSize;
+    final double stepperExtent =
+        ResponsiveLayout.useCompactTouchTargets(context) ? 34.0 : 28.0;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
@@ -483,6 +496,7 @@ class _TileDimensionControl extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
+                  maxLines: 2,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
@@ -494,7 +508,10 @@ class _TileDimensionControl extends StatelessWidget {
                 icon: const Icon(Icons.remove_rounded, size: 16),
                 tooltip: 'Decrease $label',
                 visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                constraints: BoxConstraints(
+                  minWidth: stepperExtent,
+                  minHeight: stepperExtent,
+                ),
                 padding: EdgeInsets.zero,
                 onPressed: canDecrement ? () => onChanged(value - 1) : null,
               ),
@@ -514,7 +531,10 @@ class _TileDimensionControl extends StatelessWidget {
                 icon: const Icon(Icons.add_rounded, size: 16),
                 tooltip: 'Increase $label',
                 visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                constraints: BoxConstraints(
+                  minWidth: stepperExtent,
+                  minHeight: stepperExtent,
+                ),
                 padding: EdgeInsets.zero,
                 onPressed: canIncrement ? () => onChanged(value + 1) : null,
               ),
@@ -669,6 +689,12 @@ class PatternPaletteSection extends StatelessWidget {
         SegmentedButton<RandomPatternPaletteMode>(
           key: const Key('random_pattern_palette_selector'),
           showSelectedIcon: false,
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+              EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            ),
+            visualDensity: VisualDensity.compact,
+          ),
           segments: RandomPatternPaletteMode.values
               .map((RandomPatternPaletteMode mode) {
                 return ButtonSegment<RandomPatternPaletteMode>(
@@ -934,10 +960,15 @@ class _CustomPaletteControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              Text(
                 '${selectedColors.length} selected',
                 style: AppTheme.tabularStyle(
                   fontSize: 12,
@@ -945,26 +976,31 @@ class _CustomPaletteControls extends StatelessWidget {
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
-            ),
-            TextButton(
-              onPressed: chartColors.isNotEmpty ? onUseChart : null,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TextButton(
+                    onPressed: chartColors.isNotEmpty ? onUseChart : null,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Use Chart'),
+                  ),
+                  TextButton(
+                    onPressed: selectedColors.isNotEmpty ? onClear : null,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Clear'),
+                  ),
+                ],
               ),
-              child: const Text('Use Chart'),
-            ),
-            TextButton(
-              onPressed: selectedColors.isNotEmpty ? onClear : null,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text('Clear'),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -1172,6 +1208,12 @@ class PatternPlacementSection extends StatelessWidget {
         SegmentedButton<bool>(
           key: const Key('random_pattern_placement_selector'),
           showSelectedIcon: false,
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+              EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            ),
+            visualDensity: VisualDensity.compact,
+          ),
           segments: const <ButtonSegment<bool>>[
             ButtonSegment<bool>(
               value: false,
@@ -1231,25 +1273,27 @@ class PatternSectionTitle extends StatelessWidget {
     final ColorScheme colorScheme = theme.colorScheme;
     return Row(
       children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (trailingText != null) ...<Widget>[
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              trailingText!,
-              textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.tabularStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: colorScheme.onSurfaceVariant,
-              ),
+          Text(
+            trailingText!,
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.tabularStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurfaceVariant,
             ),
           ),
         ],

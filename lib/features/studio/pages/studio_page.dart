@@ -66,6 +66,9 @@ class _StudioPageState extends State<StudioPage> {
   final FocusNode _shortcutFocusNode = FocusNode(
     debugLabel: 'studio_shortcuts',
   );
+  final GlobalKey _chartCanvasKey = GlobalKey(
+    debugLabel: 'studio_chart_canvas',
+  );
 
   Size? _canvasViewportSize;
   Timer? _autoSaveTimer;
@@ -179,6 +182,14 @@ class _StudioPageState extends State<StudioPage> {
     });
   }
 
+  Widget _buildChartCanvas() {
+    return ChartCanvas(
+      key: _chartCanvasKey,
+      repository: widget.chartRepository,
+      onViewportSizeChanged: _handleViewportSizeChanged,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
@@ -194,12 +205,15 @@ class _StudioPageState extends State<StudioPage> {
               final StudioViewportClass viewportClass =
                   ResponsiveLayout.classify(constraints);
               final double width = constraints.maxWidth;
+              final double height = constraints.maxHeight;
               final bool isCompactBar =
                   viewportClass == StudioViewportClass.compact ||
                   viewportClass == StudioViewportClass.shortLandscape;
               final bool embedToolbar =
                   viewportClass == StudioViewportClass.desktop &&
                   width >= ResponsiveLayout.inlineToolbarMinWidth;
+              final bool showToolbarRow = !embedToolbar && height >= 120.0;
+              final bool showStatsBar = height >= 170.0;
 
               final Widget toolbar = StudioToolbar(
                 chartRepository: widget.chartRepository,
@@ -240,20 +254,24 @@ class _StudioPageState extends State<StudioPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  StudioHeader(
-                    isDarkMode: widget.isDarkMode,
-                    onToggleTheme: widget.onToggleTheme,
-                    toolbar: embedToolbar ? toolbar : null,
-                    trailingActions: headerTrailing,
-                    isCompact: isCompactBar,
-                  ),
-                  if (!embedToolbar) toolbar,
+                  if (height >= 56.0)
+                    StudioHeader(
+                      isDarkMode: widget.isDarkMode,
+                      onToggleTheme: widget.onToggleTheme,
+                      toolbar: embedToolbar ? toolbar : null,
+                      trailingActions: headerTrailing,
+                      isCompact: isCompactBar,
+                    ),
+                  if (showToolbarRow) toolbar,
                   Expanded(
                     child: switch (viewportClass) {
                       StudioViewportClass.compact => _buildCompactLayout(),
                       StudioViewportClass.shortLandscape =>
                         _buildTabbedSideLayout(
-                          sidebarWidth: math.min(284.0, width * 0.42),
+                          sidebarWidth: math.min(
+                            284.0,
+                            math.max(220.0, width * 0.42),
+                          ),
                           isOpen: _showShortLandscapeSidebar,
                           onToggleOpen: () => setState(() {
                             _showShortLandscapeSidebar =
@@ -278,7 +296,8 @@ class _StudioPageState extends State<StudioPage> {
                       ),
                     },
                   ),
-                  StatsBar(chartRepository: widget.chartRepository),
+                  if (showStatsBar)
+                    StatsBar(chartRepository: widget.chartRepository),
                 ],
               );
             },
@@ -292,25 +311,15 @@ class _StudioPageState extends State<StudioPage> {
     required double leftWidth,
     required double rightWidth,
   }) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Row(
       key: StudioPage.desktopLayoutKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          width: _showDimensionsPanel ? leftWidth : 0,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: _showDimensionsPanel
-                ? Border(right: BorderSide(color: colorScheme.outline))
-                : null,
-          ),
-          child: _showDimensionsPanel
-              ? DimensionsPanel(repository: widget.chartRepository)
-              : const SizedBox.shrink(),
+        _AnimatedSidePanel(
+          isOpen: _showDimensionsPanel,
+          width: leftWidth,
+          isLeftSide: true,
+          child: DimensionsPanel(repository: widget.chartRepository),
         ),
         _PanelSlideToggle(
           isOpen: _showDimensionsPanel,
@@ -321,12 +330,7 @@ class _StudioPageState extends State<StudioPage> {
             _showDimensionsPanel = !_showDimensionsPanel;
           }),
         ),
-        Expanded(
-          child: ChartCanvas(
-            repository: widget.chartRepository,
-            onViewportSizeChanged: _handleViewportSizeChanged,
-          ),
-        ),
+        Expanded(child: _buildChartCanvas()),
         _PanelSlideToggle(
           isOpen: _showColorPanel,
           openTooltip: 'Hide Color Panel',
@@ -335,23 +339,14 @@ class _StudioPageState extends State<StudioPage> {
             _showColorPanel = !_showColorPanel;
           }),
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          width: _showColorPanel ? rightWidth : 0,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: _showColorPanel
-                ? Border(left: BorderSide(color: colorScheme.outline))
-                : null,
+        _AnimatedSidePanel(
+          isOpen: _showColorPanel,
+          width: rightWidth,
+          isLeftSide: false,
+          child: ColorPickerPanel(
+            paletteRepository: widget.paletteRepository,
+            usageProvider: widget.chartRepository,
           ),
-          child: _showColorPanel
-              ? ColorPickerPanel(
-                  paletteRepository: widget.paletteRepository,
-                  usageProvider: widget.chartRepository,
-                )
-              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -367,83 +362,67 @@ class _StudioPageState extends State<StudioPage> {
       key: StudioPage.desktopLayoutKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: ChartCanvas(
-            repository: widget.chartRepository,
-            onViewportSizeChanged: _handleViewportSizeChanged,
-          ),
-        ),
+        Expanded(child: _buildChartCanvas()),
         _PanelSlideToggle(
           isOpen: isOpen,
           openTooltip: 'Hide Studio Inspector',
           closedTooltip: 'Show Studio Inspector',
           onTap: onToggleOpen,
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          width: isOpen ? sidebarWidth : 0,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: isOpen
-                ? Border(left: BorderSide(color: colorScheme.outline))
-                : null,
-          ),
-          child: isOpen
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        _AnimatedSidePanel(
+          isOpen: isOpen,
+          width: sidebarWidth,
+          isLeftSide: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHigh,
+                  border: Border(
+                    bottom: BorderSide(color: colorScheme.outline),
+                  ),
+                ),
+                child: Row(
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHigh,
-                        border: Border(
-                          bottom: BorderSide(color: colorScheme.outline),
-                        ),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _InspectorTabButton(
-                              tabKey: StudioPage.compactTabDimensionsKey,
-                              icon: Icons.straighten_rounded,
-                              label: 'Dimensions',
-                              selected:
-                                  _activeInspectorTab ==
-                                  _InspectorTab.dimensions,
-                              onTap: () => setState(() {
-                                _activeInspectorTab = _InspectorTab.dimensions;
-                              }),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _InspectorTabButton(
-                              tabKey: StudioPage.compactTabColorsKey,
-                              icon: Icons.palette_outlined,
-                              label: 'Colors',
-                              selected:
-                                  _activeInspectorTab == _InspectorTab.colors,
-                              onTap: () => setState(() {
-                                _activeInspectorTab = _InspectorTab.colors;
-                              }),
-                            ),
-                          ),
-                        ],
+                    Expanded(
+                      child: _InspectorTabButton(
+                        tabKey: StudioPage.compactTabDimensionsKey,
+                        icon: Icons.straighten_rounded,
+                        label: 'Dimensions',
+                        selected:
+                            _activeInspectorTab == _InspectorTab.dimensions,
+                        onTap: () => setState(() {
+                          _activeInspectorTab = _InspectorTab.dimensions;
+                        }),
                       ),
                     ),
+                    const SizedBox(width: 6),
                     Expanded(
-                      child: _activeInspectorTab == _InspectorTab.dimensions
-                          ? DimensionsPanel(repository: widget.chartRepository)
-                          : ColorPickerPanel(
-                              paletteRepository: widget.paletteRepository,
-                              usageProvider: widget.chartRepository,
-                            ),
+                      child: _InspectorTabButton(
+                        tabKey: StudioPage.compactTabColorsKey,
+                        icon: Icons.palette_outlined,
+                        label: 'Colors',
+                        selected: _activeInspectorTab == _InspectorTab.colors,
+                        onTap: () => setState(() {
+                          _activeInspectorTab = _InspectorTab.colors;
+                        }),
+                      ),
                     ),
                   ],
-                )
-              : const SizedBox.shrink(),
+                ),
+              ),
+              Expanded(
+                child: _activeInspectorTab == _InspectorTab.dimensions
+                    ? DimensionsPanel(repository: widget.chartRepository)
+                    : ColorPickerPanel(
+                        paletteRepository: widget.paletteRepository,
+                        usageProvider: widget.chartRepository,
+                      ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -461,6 +440,11 @@ class _StudioPageState extends State<StudioPage> {
         final double workspaceHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight
             : 400.0;
+
+        if (workspaceHeight < 72.0) {
+          return _buildChartCanvas();
+        }
+
         final bool useShortTabLabels = workspaceWidth < 430.0;
         const double tabHeaderHeight = 52.0;
         final double bodySpace = math.max(
@@ -491,13 +475,10 @@ class _StudioPageState extends State<StudioPage> {
           key: StudioPage.compactLayoutKey,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (!hideCanvasForTyping)
-              Expanded(
-                child: ChartCanvas(
-                  repository: widget.chartRepository,
-                  onViewportSizeChanged: _handleViewportSizeChanged,
-                ),
-              ),
+            if (hideCanvasForTyping)
+              SizedBox.shrink(child: _buildChartCanvas())
+            else
+              Expanded(child: _buildChartCanvas()),
             GestureDetector(
               behavior: HitTestBehavior.translucent,
               onVerticalDragUpdate: _showCompactInspector && bodySpace > 240.0
@@ -646,6 +627,54 @@ class _StudioPageState extends State<StudioPage> {
   }
 }
 
+class _AnimatedSidePanel extends StatelessWidget {
+  const _AnimatedSidePanel({
+    required this.isOpen,
+    required this.width,
+    required this.isLeftSide,
+    required this.child,
+  });
+
+  final bool isOpen;
+  final double width;
+  final bool isLeftSide;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
+      width: isOpen ? width : 0.0,
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: isOpen
+            ? Border(
+                left: isLeftSide
+                    ? BorderSide.none
+                    : BorderSide(color: colorScheme.outline),
+                right: isLeftSide
+                    ? BorderSide(color: colorScheme.outline)
+                    : BorderSide.none,
+              )
+            : null,
+      ),
+      child: IgnorePointer(
+        ignoring: !isOpen,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: isLeftSide ? Alignment.topRight : Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            child: isOpen ? child : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HeaderQuickPanelChip extends StatelessWidget {
   const _HeaderQuickPanelChip({
     required this.icon,
@@ -670,7 +699,8 @@ class _HeaderQuickPanelChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
@@ -792,7 +822,9 @@ class _PanelSlideToggle extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Container(
-              width: 22,
+              width: ResponsiveLayout.useCompactTouchTargets(context)
+                  ? 26.0
+                  : 22.0,
               decoration: BoxDecoration(
                 border: Border(
                   left: isLeftSide

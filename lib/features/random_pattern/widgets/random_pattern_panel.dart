@@ -24,10 +24,7 @@ Future<void> showRandomPatternDialog(
     context: context,
     builder: (BuildContext dialogContext) {
       final ColorScheme colorScheme = Theme.of(dialogContext).colorScheme;
-      final double maxHeight = math.min(
-        760.0,
-        math.max(300.0, MediaQuery.sizeOf(dialogContext).height * 0.92),
-      );
+      final double maxHeight = ResponsiveLayout.dialogMaxHeight(dialogContext);
       return Dialog(
         backgroundColor: colorScheme.surface,
         clipBehavior: Clip.antiAlias,

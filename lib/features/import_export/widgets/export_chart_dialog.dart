@@ -48,6 +48,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   late final TextEditingController _fileNameController;
   final ExportSettings _settings = const ExportSettings();
   bool _isExporting = false;
+  String? _exportError;
 
   @override
   void initState() {
@@ -58,7 +59,10 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   }
 
   void _onFileNameChanged() {
-    widget.exportRepository.setExportFileName(_fileNameController.text);
+    final String text = _fileNameController.text;
+    if (_validateFileName(text) == null) {
+      widget.exportRepository.setExportFileName(text);
+    }
   }
 
   @override
@@ -72,12 +76,17 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   void _resetOptions() {
     widget.exportRepository.resetExportOptions();
     _fileNameController.text = widget.exportRepository.exportFileName;
-    setState(() {});
+    setState(() {
+      _exportError = null;
+    });
   }
 
   Future<void> _handleExport() async {
     if (_isExporting) return;
-    setState(() => _isExporting = true);
+    setState(() {
+      _isExporting = true;
+      _exportError = null;
+    });
 
     final ExportSettings effectiveSettings = _settings.copyWith(
       fileName: _fileNameController.text,
@@ -99,6 +108,11 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
           duration: const Duration(seconds: 2),
         ),
       );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _exportError = 'Failed to export chart: $e';
+      });
     } finally {
       if (mounted) {
         setState(() => _isExporting = false);
@@ -146,7 +160,9 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
                 inputFormatters: <TextInputFormatter>[
                   AppInputFormatters.fileName(),
                 ],
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => setState(() {
+                  _exportError = null;
+                }),
                 onSubmitted: (_) {
                   if (!_isExporting &&
                       _validateFileName(_fileNameController.text) == null) {
@@ -157,8 +173,6 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
                   labelText: 'File name',
                   hintText: 'crossly-chart',
                   suffixText: activeFormat.extension,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
                   errorText: fileNameError,
                   errorMaxLines: 2,
                 ),
@@ -189,6 +203,25 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colorScheme.onSurfaceVariant),
               ),
+              if (_exportError != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.error.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: colorScheme.error.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Text(
+                    _exportError!,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colorScheme.error),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

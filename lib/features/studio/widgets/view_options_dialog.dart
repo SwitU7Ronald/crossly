@@ -69,6 +69,12 @@ class _ViewOptionsDialog extends StatelessWidget {
                   const SizedBox(height: 8),
                   SegmentedButton<MajorGridInterval>(
                     showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                        EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
                     segments: MajorGridInterval.values
                         .map((MajorGridInterval interval) {
                           return ButtonSegment<MajorGridInterval>(
@@ -78,6 +84,7 @@ class _ViewOptionsDialog extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.5),
                             ),
                           );
                         })

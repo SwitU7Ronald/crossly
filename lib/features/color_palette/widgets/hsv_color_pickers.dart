@@ -59,6 +59,9 @@ class _InteractiveColorSurfaceState extends State<InteractiveColorSurface> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
+        if (!constraints.maxWidth.isFinite || constraints.maxWidth <= 0) {
+          return const SizedBox.shrink();
+        }
         final Size visualSize = Size(constraints.maxWidth, widget.height);
         final double effectiveHitHeight = math.max(
           widget.height,
@@ -218,6 +221,9 @@ class HueSliderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) {
+      return;
+    }
     final Rect rect = Offset.zero & size;
     final Paint trackPaint = Paint()
       ..shader = const LinearGradient(
@@ -227,11 +233,10 @@ class HueSliderPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRect(rect, trackPaint);
 
+    final double minX = math.min(6.0, size.width / 2);
+    final double maxX = math.max(minX, size.width - 6.0);
     final double thumbX = ((hue / 360.0).clamp(0.0, 1.0)) * size.width;
-    final Offset center = Offset(
-      thumbX.clamp(6.0, size.width - 6.0),
-      size.height / 2,
-    );
+    final Offset center = Offset(thumbX.clamp(minX, maxX), size.height / 2);
 
     final Paint fillPaint = Paint()..color = Colors.white;
     final Paint strokePaint = Paint()

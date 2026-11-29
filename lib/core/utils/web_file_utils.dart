@@ -105,7 +105,15 @@ abstract final class WebFileUtils {
       reader.readAsText(file);
     }
 
+    void onCancel(web.Event _) {
+      input.remove();
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
+    }
+
     input.onchange = onChange.toJS;
+    input.addEventListener('cancel', onCancel.toJS);
     input.click();
     return completer.future;
   }

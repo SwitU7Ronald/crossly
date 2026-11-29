@@ -180,14 +180,18 @@ class StatsBar extends StatelessWidget {
                       color: colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      coordText,
-                      style: AppTheme.tabularStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: hovered != null
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurfaceVariant,
+                    Flexible(
+                      child: Text(
+                        coordText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.tabularStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: hovered != null
+                              ? colorScheme.onSurface
+                              : colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     if (hoveredColor != null) ...<Widget>[
@@ -291,12 +295,16 @@ class _StatChip extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 15, color: colorScheme.primary),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppTheme.tabularStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.tabularStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
             ),
           ),
         ],

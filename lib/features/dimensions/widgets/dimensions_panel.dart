@@ -340,8 +340,13 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         _widthField.errorText = err;
         changed = true;
       }
-      if (err == null && w != null) {
-        _widthField.onValidApply(w);
+      _isApplyingFieldEdit = true;
+      try {
+        if (err == null && w != null) {
+          _widthField.onValidApply(w);
+        }
+      } finally {
+        _isApplyingFieldEdit = false;
       }
     }
 
@@ -360,8 +365,13 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         _heightField.errorText = err;
         changed = true;
       }
-      if (err == null && h != null) {
-        _heightField.onValidApply(h);
+      _isApplyingFieldEdit = true;
+      try {
+        if (err == null && h != null) {
+          _heightField.onValidApply(h);
+        }
+      } finally {
+        _isApplyingFieldEdit = false;
       }
     }
 
@@ -380,8 +390,13 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         _boxSizeField.errorText = err;
         changed = true;
       }
-      if (err == null && b != null) {
-        _boxSizeField.onValidApply(b);
+      _isApplyingFieldEdit = true;
+      try {
+        if (err == null && b != null) {
+          _boxSizeField.onValidApply(b);
+        }
+      } finally {
+        _isApplyingFieldEdit = false;
       }
     }
 
@@ -417,7 +432,7 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool stackLengths = constraints.maxWidth < 252.0;
+        final bool stackLengths = constraints.maxWidth < 286.0;
 
         final Widget heightField = _LengthField(
           field: _heightField,
@@ -437,6 +452,7 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         );
 
         return SingleChildScrollView(
+          key: const PageStorageKey<String>('dimensions_panel_scroll'),
           padding: const EdgeInsets.all(14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -460,6 +476,12 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
               SegmentedButton<MeasurementUnit>(
                 key: const Key('dimensions_unit_selector'),
                 showSelectedIcon: false,
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                    EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
                 segments: MeasurementUnit.values
                     .map((MeasurementUnit u) {
                       return ButtonSegment<MeasurementUnit>(
@@ -514,6 +536,12 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
               SegmentedButton<ChartOrientation>(
                 key: const Key('dimensions_orientation_selector'),
                 showSelectedIcon: false,
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                    EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
                 segments: ChartOrientation.values
                     .map((ChartOrientation o) {
                       return ButtonSegment<ChartOrientation>(
