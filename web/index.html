@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Crossly by Alephaz — Interactive cross-stitch and pixel weaving chart designer with inches and centimeters sizing, solid floss palette, and precision counting grids.">
+  <meta name="author" content="Kshitij Parmar (Alephaz)">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Crossly">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Crossly — Cross-Stitch &amp; Weaving Chart Designer</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #F6F2EA;
+      color: #1F242D;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    #studio-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #F6F2EA;
+      z-index: 9999;
+      transition: opacity 180ms ease-out;
+    }
+
+    #studio-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loom-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #FCF9F3;
+      border: 1.5px solid #D8D0C2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 3px;
+      padding: 7px;
+      box-sizing: border-box;
+      box-shadow: 0 4px 14px rgba(31, 36, 45, 0.06);
+    }
+
+    .loom-cell {
+      border-radius: 2px;
+      background: #E8E1D3;
+      animation: loomPulse 1.3s ease-in-out infinite;
+    }
+
+    .loom-cell:nth-child(1),
+    .loom-cell:nth-child(5),
+    .loom-cell:nth-child(9) {
+      background: #334E68;
+    }
+
+    .loom-cell:nth-child(3),
+    .loom-cell:nth-child(7) {
+      background: #C2593F;
+      animation-delay: 0.25s;
+    }
+
+    .loom-cell:nth-child(2),
+    .loom-cell:nth-child(4),
+    .loom-cell:nth-child(6),
+    .loom-cell:nth-child(8) {
+      animation-delay: 0.45s;
+    }
+
+    @keyframes loomPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    .loader-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #1F242D;
+    }
+
+    .loader-sub {
+      font-size: 12px;
+      color: #5A6270;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html, body, #studio-loader {
+        background-color: #16181D;
+        color: #E8E6E1;
+      }
+
+      .loom-mark {
+        background: #20232A;
+        border-color: #353942;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      }
+
+      .loom-cell {
+        background: #2B2F38;
+      }
+
+      .loom-cell:nth-child(1),
+      .loom-cell:nth-child(5),
+      .loom-cell:nth-child(9) {
+        background: #6B94BD;
+      }
+
+      .loom-cell:nth-child(3),
+      .loom-cell:nth-child(7) {
+        background: #D9775F;
+      }
+
+      .loader-title {
+        color: #E8E6E1;
+      }
+
+      .loader-sub {
+        color: #9CA3AF;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="studio-loader" aria-live="polite">
+    <div class="loom-mark" aria-hidden="true">
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+      <div class="loom-cell"></div>
+    </div>
+    <div class="loader-title">Crossly</div>
+    <div class="loader-sub">by Alephaz · Preparing craft chart workspace…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('studio-loader');
+      if (loader) {
+        loader.classList.add('hidden');
+        setTimeout(function () { loader.remove(); }, 220);
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
