@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../repositories/chart_canvas_repository.dart';
@@ -27,6 +28,10 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
   late int _lastColumns;
   late double _lastCellSize;
   late Offset _lastPan;
+
+  Axis? _hoveredAxis;
+  Axis? _activeAxis;
+  bool _preferTouchHitZone = false;
 
   @override
   void initState() {
@@ -83,12 +88,23 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
     }
   }
 
+  double _resolveHitThickness(double viewportWidth) {
+    if (_preferTouchHitZone || viewportWidth < 680.0) {
+      return 40.0;
+    }
+    if (viewportWidth < 1024.0) {
+      return 34.0;
+    }
+    return 26.0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ChartCanvasRepository repository = widget.repository;
     final Size viewportSize = widget.viewportSize;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final double barThickness = viewportSize.width < 680 ? 8.0 : 11.0;
+    final double baseBarThickness = viewportSize.width < 680 ? 8.0 : 10.5;
+    final double hitThickness = _resolveHitThickness(viewportSize.width);
 
     final double cellSize = repository.cellPixelSize;
     final double gridWidth = repository.columns * cellSize;
@@ -108,30 +124,28 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
       return const SizedBox.shrink();
     }
 
-    final double hTrackLength = math.max(
+    final double hHitLength = math.max(
       0.0,
-      viewportSize.width -
-          _barMargin * 2 -
-          (showVertical ? barThickness + _barMargin : 0.0),
+      viewportSize.width - (showVertical ? hitThickness : 0.0),
     );
-    final double vTrackLength = math.max(
+    final double vHitLength = math.max(
       0.0,
-      viewportSize.height -
-          _barMargin * 2 -
-          (showHorizontal ? barThickness + _barMargin : 0.0),
+      viewportSize.height - (showHorizontal ? hitThickness : 0.0),
     );
+    final double hTrackLength = math.max(0.0, hHitLength - _barMargin * 2);
+    final double vTrackLength = math.max(0.0, vHitLength - _barMargin * 2);
 
     return Stack(
       children: <Widget>[
         if (showHorizontal && hTrackLength > _minThumbLength)
           Positioned(
-            left: _barMargin,
-            bottom: _barMargin,
-            width: hTrackLength,
-            height: barThickness,
+            left: 0,
+            bottom: 0,
+            width: hHitLength,
+            height: math.min(hitThickness, viewportSize.height),
             child: _buildBar(
               axis: Axis.horizontal,
-              barThickness: barThickness,
+              baseBarThickness: baseBarThickness,
               trackLength: hTrackLength,
               viewportSpan: viewportSize.width,
               contentStart: pan.dx,
@@ -158,13 +172,13 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
           ),
         if (showVertical && vTrackLength > _minThumbLength)
           Positioned(
-            top: _barMargin,
-            right: _barMargin,
-            width: barThickness,
-            height: vTrackLength,
+            top: 0,
+            right: 0,
+            width: math.min(hitThickness, viewportSize.width),
+            height: vHitLength,
             child: _buildBar(
               axis: Axis.vertical,
-              barThickness: barThickness,
+              baseBarThickness: baseBarThickness,
               trackLength: vTrackLength,
               viewportSpan: viewportSize.height,
               contentStart: pan.dy,
@@ -195,7 +209,7 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
 
   Widget _buildBar({
     required Axis axis,
-    required double barThickness,
+    required double baseBarThickness,
     required double trackLength,
     required double viewportSpan,
     required double contentStart,
@@ -203,6 +217,12 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
     required ColorScheme colorScheme,
     required ValueChanged<double> onPanDelta,
   }) {
+    final bool isHovered = _hoveredAxis == axis;
+    final bool isActive = _activeAxis == axis;
+    final double barThickness = (isHovered || isActive)
+        ? baseBarThickness + 1.5
+        : baseBarThickness;
+
     final double totalStart = math.min(0.0, contentStart);
     final double totalEnd = math.max(viewportSpan, contentStart + contentSpan);
     final double totalSpan = math.max(viewportSpan, totalEnd - totalStart);
@@ -217,64 +237,163 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
         ? (-totalStart / maxScroll).clamp(0.0, 1.0)
         : 0.0;
     final double thumbOffset = scrollFraction * maxThumbTravel;
-    final double thumbInset = barThickness <= 8.0 ? 1.5 : 2.0;
+    final double thumbInset = barThickness <= 8.5 ? 1.5 : 2.0;
     final double thumbThickness = math.max(2.0, barThickness - thumbInset * 2);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragUpdate: axis == Axis.horizontal
-          ? (DragUpdateDetails details) {
-              if (maxThumbTravel <= 0 || maxScroll <= 0) {
-                return;
-              }
-              onPanDelta(-(details.delta.dx / maxThumbTravel) * maxScroll);
-            }
-          : null,
-      onVerticalDragUpdate: axis == Axis.vertical
-          ? (DragUpdateDetails details) {
-              if (maxThumbTravel <= 0 || maxScroll <= 0) {
-                return;
-              }
-              onPanDelta(-(details.delta.dy / maxThumbTravel) * maxScroll);
-            }
-          : null,
-      onTapDown: (TapDownDetails details) {
-        if (maxThumbTravel <= 0 || maxScroll <= 0) {
-          return;
+    final Color trackFill = isActive
+        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.94)
+        : (isHovered
+              ? colorScheme.surfaceContainerHigh.withValues(alpha: 0.90)
+              : colorScheme.surfaceContainerHigh.withValues(alpha: 0.72));
+    final Color trackBorder = isActive
+        ? colorScheme.primary.withValues(alpha: 0.65)
+        : (isHovered
+              ? colorScheme.outline.withValues(alpha: 0.85)
+              : colorScheme.outline.withValues(alpha: 0.35));
+    final Color thumbColor = isActive
+        ? colorScheme.primary
+        : (isHovered
+              ? colorScheme.onSurfaceVariant.withValues(alpha: 0.85)
+              : colorScheme.onSurfaceVariant.withValues(alpha: 0.55));
+
+    void setActive(Axis? next) {
+      if (_activeAxis == next) {
+        return;
+      }
+      setState(() => _activeAxis = next);
+    }
+
+    return MouseRegion(
+      opaque: true,
+      cursor: isActive ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+      onEnter: (_) {
+        widget.repository.setHoveredCell(null);
+        if (_hoveredAxis != axis) {
+          setState(() => _hoveredAxis = axis);
         }
-        final double tapPos = axis == Axis.horizontal
-            ? details.localPosition.dx
-            : details.localPosition.dy;
-        final double targetThumbOffset = (tapPos - thumbLength / 2).clamp(
-          0.0,
-          maxThumbTravel,
-        );
-        final double deltaThumb = targetThumbOffset - thumbOffset;
-        onPanDelta(-(deltaThumb / maxThumbTravel) * maxScroll);
       },
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(barThickness / 2),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.35),
-          ),
-        ),
-        child: Stack(
-          children: <Widget>[
-            Positioned(
-              left: axis == Axis.horizontal ? thumbOffset : thumbInset,
-              top: axis == Axis.vertical ? thumbOffset : thumbInset,
-              width: axis == Axis.horizontal ? thumbLength : thumbThickness,
-              height: axis == Axis.vertical ? thumbLength : thumbThickness,
-              child: DecoratedBox(
+      onHover: (_) {
+        widget.repository.setHoveredCell(null);
+      },
+      onExit: (_) {
+        if (_hoveredAxis == axis) {
+          setState(() => _hoveredAxis = null);
+        }
+      },
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (PointerDownEvent event) {
+          if (event.kind == PointerDeviceKind.touch && !_preferTouchHitZone) {
+            setState(() => _preferTouchHitZone = true);
+          }
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: axis == Axis.horizontal
+              ? (_) => setActive(Axis.horizontal)
+              : null,
+          onHorizontalDragUpdate: axis == Axis.horizontal
+              ? (DragUpdateDetails details) {
+                  if (maxThumbTravel <= 0 || maxScroll <= 0) {
+                    return;
+                  }
+                  onPanDelta(-(details.delta.dx / maxThumbTravel) * maxScroll);
+                }
+              : null,
+          onHorizontalDragEnd: axis == Axis.horizontal
+              ? (_) => setActive(null)
+              : null,
+          onHorizontalDragCancel: axis == Axis.horizontal
+              ? () => setActive(null)
+              : null,
+          onVerticalDragStart: axis == Axis.vertical
+              ? (_) => setActive(Axis.vertical)
+              : null,
+          onVerticalDragUpdate: axis == Axis.vertical
+              ? (DragUpdateDetails details) {
+                  if (maxThumbTravel <= 0 || maxScroll <= 0) {
+                    return;
+                  }
+                  onPanDelta(-(details.delta.dy / maxThumbTravel) * maxScroll);
+                }
+              : null,
+          onVerticalDragEnd: axis == Axis.vertical
+              ? (_) => setActive(null)
+              : null,
+          onVerticalDragCancel: axis == Axis.vertical
+              ? () => setActive(null)
+              : null,
+          onTapDown: (TapDownDetails details) {
+            setActive(axis);
+            if (maxThumbTravel <= 0 || maxScroll <= 0) {
+              return;
+            }
+            final double rawPos = axis == Axis.horizontal
+                ? details.localPosition.dx
+                : details.localPosition.dy;
+            final double tapPos = rawPos - _barMargin;
+            final double targetThumbOffset = (tapPos - thumbLength / 2).clamp(
+              0.0,
+              maxThumbTravel,
+            );
+            final double deltaThumb = targetThumbOffset - thumbOffset;
+            onPanDelta(-(deltaThumb / maxThumbTravel) * maxScroll);
+          },
+          onTapUp: (_) => setActive(null),
+          onTapCancel: () => setActive(null),
+          child: Align(
+            alignment: axis == Axis.horizontal
+                ? Alignment.bottomCenter
+                : Alignment.centerRight,
+            child: Padding(
+              padding: axis == Axis.horizontal
+                  ? const EdgeInsets.fromLTRB(
+                      _barMargin,
+                      0,
+                      _barMargin,
+                      _barMargin,
+                    )
+                  : const EdgeInsets.fromLTRB(
+                      0,
+                      _barMargin,
+                      _barMargin,
+                      _barMargin,
+                    ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 110),
+                curve: Curves.easeOut,
+                width: axis == Axis.horizontal ? trackLength : barThickness,
+                height: axis == Axis.vertical ? trackLength : barThickness,
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(thumbThickness / 2),
+                  color: trackFill,
+                  borderRadius: BorderRadius.circular(barThickness / 2),
+                  border: Border.all(color: trackBorder),
+                ),
+                child: Stack(
+                  children: <Widget>[
+                    Positioned(
+                      left: axis == Axis.horizontal ? thumbOffset : thumbInset,
+                      top: axis == Axis.vertical ? thumbOffset : thumbInset,
+                      width: axis == Axis.horizontal
+                          ? thumbLength
+                          : thumbThickness,
+                      height: axis == Axis.vertical
+                          ? thumbLength
+                          : thumbThickness,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: thumbColor,
+                          borderRadius: BorderRadius.circular(
+                            thumbThickness / 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
