@@ -5,7 +5,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta id="crossly-theme-color" name="theme-color" content="#F6F2EA">
   <meta name="description" content="Crossly by Alephaz — Interactive cross-stitch and pixel weaving chart designer with inches and centimeters sizing, solid floss palette, and precision counting grids.">
   <meta name="author" content="Kshitij Parmar (Alephaz)">
 
@@ -20,6 +21,21 @@
 
   <title>Crossly — Cross-Stitch &amp; Weaving Chart Designer</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        mode = window.localStorage.getItem('crossly_theme_mode_v1') || 'system';
+      } catch (_) {}
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var isDark = mode === 'dark' || (mode !== 'light' && prefersDark);
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      var themeMeta = document.getElementById('crossly-theme-color');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', isDark ? '#15181E' : '#F6F2EA');
+      }
+    })();
+  </script>
   <style>
     html, body {
       margin: 0;
@@ -36,6 +52,11 @@
       user-select: none;
     }
 
+    input, textarea, [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
     #studio-loader {
       position: fixed;
       inset: 0;
@@ -44,6 +65,8 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
+      padding: 16px;
+      box-sizing: border-box;
       background: #F6F2EA;
       z-index: 9999;
       transition: opacity 180ms ease-out;
@@ -104,51 +127,127 @@
       font-weight: 600;
       letter-spacing: -0.01em;
       color: #1F242D;
+      text-align: center;
     }
 
     .loader-sub {
       font-size: 12px;
+      line-height: 1.4;
+      color: #5A6270;
+      text-align: center;
+      padding: 0 16px;
+      max-width: 320px;
+    }
+
+    .noscript-card {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+      background: #F6F2EA;
+      color: #1F242D;
+      z-index: 10000;
+    }
+
+    .noscript-card p {
+      margin: 0;
+      max-width: 360px;
+      font-size: 14px;
+      line-height: 1.5;
       color: #5A6270;
     }
 
+    html[data-theme="dark"],
+    html[data-theme="dark"] body,
+    html[data-theme="dark"] #studio-loader,
+    html[data-theme="dark"] .noscript-card {
+      background-color: #15181E;
+      color: #E6E9EF;
+    }
+
+    html[data-theme="dark"] .loom-mark {
+      background: #1C2028;
+      border-color: #313846;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="dark"] .loom-cell {
+      background: #20252E;
+    }
+
+    html[data-theme="dark"] .loom-cell:nth-child(1),
+    html[data-theme="dark"] .loom-cell:nth-child(5),
+    html[data-theme="dark"] .loom-cell:nth-child(9) {
+      background: #6B8FB3;
+    }
+
+    html[data-theme="dark"] .loom-cell:nth-child(3),
+    html[data-theme="dark"] .loom-cell:nth-child(7) {
+      background: #D9775D;
+    }
+
+    html[data-theme="dark"] .loader-title {
+      color: #E6E9EF;
+    }
+
+    html[data-theme="dark"] .loader-sub,
+    html[data-theme="dark"] .noscript-card p {
+      color: #9AA3B2;
+    }
+
     @media (prefers-color-scheme: dark) {
-      html, body, #studio-loader {
-        background-color: #16181D;
-        color: #E8E6E1;
+      html:not([data-theme="light"]),
+      html:not([data-theme="light"]) body,
+      html:not([data-theme="light"]) #studio-loader,
+      html:not([data-theme="light"]) .noscript-card {
+        background-color: #15181E;
+        color: #E6E9EF;
       }
 
-      .loom-mark {
-        background: #20232A;
-        border-color: #353942;
+      html:not([data-theme="light"]) .loom-mark {
+        background: #1C2028;
+        border-color: #313846;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       }
 
-      .loom-cell {
-        background: #2B2F38;
+      html:not([data-theme="light"]) .loom-cell {
+        background: #20252E;
       }
 
-      .loom-cell:nth-child(1),
-      .loom-cell:nth-child(5),
-      .loom-cell:nth-child(9) {
-        background: #6B94BD;
+      html:not([data-theme="light"]) .loom-cell:nth-child(1),
+      html:not([data-theme="light"]) .loom-cell:nth-child(5),
+      html:not([data-theme="light"]) .loom-cell:nth-child(9) {
+        background: #6B8FB3;
       }
 
-      .loom-cell:nth-child(3),
-      .loom-cell:nth-child(7) {
-        background: #D9775F;
+      html:not([data-theme="light"]) .loom-cell:nth-child(3),
+      html:not([data-theme="light"]) .loom-cell:nth-child(7) {
+        background: #D9775D;
       }
 
-      .loader-title {
-        color: #E8E6E1;
+      html:not([data-theme="light"]) .loader-title {
+        color: #E6E9EF;
       }
 
-      .loader-sub {
-        color: #9CA3AF;
+      html:not([data-theme="light"]) .loader-sub,
+      html:not([data-theme="light"]) .noscript-card p {
+        color: #9AA3B2;
       }
     }
   </style>
 </head>
 <body>
+  <noscript>
+    <div class="noscript-card">
+      <strong>Crossly</strong>
+      <p>JavaScript is required to run the interactive cross-stitch and pixel weaving studio. Please enable JavaScript and reload this page.</p>
+    </div>
+  </noscript>
   <div id="studio-loader" aria-live="polite">
     <div class="loom-mark" aria-hidden="true">
       <div class="loom-cell"></div>

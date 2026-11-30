@@ -66,87 +66,106 @@ class _StatsBarState extends State<StatsBar> {
     final MeasurementUnit unit = dims.unit;
 
     final bool isPortrait = dims.orientation == ChartOrientation.portrait;
-    final int boxMinDec =
-        (unit == MeasurementUnit.inches || dims.boxSize < 1.0) ? 2 : 1;
+    final int boxMinDec = (unit == MeasurementUnit.inches || dims.boxSize < 1.0)
+        ? 2
+        : 1;
 
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final List<Widget> items = <Widget>[
-      _StatChip(
-        chipKey: const Key('stats_grid_dimensions'),
-        icon: Icons.grid_on_rounded,
-        label:
-            '${dims.rows} × ${dims.columns} (${MeasurementUtils.formatBoxCount(dims.totalBoxes)} boxes)',
-        tooltip: 'Grid dimensions (rows × columns) and total boxes',
-      ),
-      _PaintedCountChip(chartRepository: chartRepository),
-      _StatChip(
-        chipKey: const Key('stats_physical_dimensions'),
-        icon: Icons.straighten_rounded,
-        label:
-            '${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} H × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)} W • Box ${MeasurementUtils.formatWithUnit(dims.boxSize, unit, minDecimals: boxMinDec)}',
-        tooltip:
-            'Actual physical height × width and single grid box size (${unit.label})',
-      ),
-      Container(
-        key: const Key('stats_orientation_badge'),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: isPortrait
-              ? colorScheme.primaryContainer
-              : colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: (isPortrait ? colorScheme.primary : colorScheme.secondary)
-                .withValues(alpha: 0.35),
+    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final StudioBreakpoint bp = ResponsiveLayout.classifyWidth(constraints);
+        final bool isShortLandscape = ResponsiveLayout.isShortLandscape(
+          context,
+          constraints: constraints,
+        );
+        final bool isCompact = bp.isMobile || isShortLandscape;
+        final double textScale = MediaQuery.textScalerOf(context)
+            .scale(1.0)
+            .clamp(1.0, 1.5);
+
+        final List<Widget> summaryItems = <Widget>[
+          _StatChip(
+            chipKey: const Key('stats_grid_dimensions'),
+            icon: Icons.grid_on_rounded,
+            label: bp.isCompactMobile
+                ? '${dims.rows}×${dims.columns} (${MeasurementUtils.formatBoxCount(dims.totalBoxes)})'
+                : '${dims.rows} × ${dims.columns} (${MeasurementUtils.formatBoxCount(dims.totalBoxes)} boxes)',
+            tooltip: 'Grid dimensions (rows × columns) and total boxes',
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              isPortrait
-                  ? Icons.crop_portrait_rounded
-                  : Icons.crop_landscape_rounded,
-              size: 13,
-              color: isPortrait ? colorScheme.primary : colorScheme.secondary,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              dims.orientation.shortLabel,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: isPortrait ? colorScheme.primary : colorScheme.secondary,
+          _PaintedCountChip(
+            chartRepository: chartRepository,
+            concise: bp.isCompactMobile,
+          ),
+          _StatChip(
+            chipKey: const Key('stats_physical_dimensions'),
+            icon: Icons.straighten_rounded,
+            label: bp.isCompactMobile
+                ? '${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)}×${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)} • ${MeasurementUtils.formatWithUnit(dims.boxSize, unit, minDecimals: boxMinDec)}'
+                : '${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} H × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)} W • Box ${MeasurementUtils.formatWithUnit(dims.boxSize, unit, minDecimals: boxMinDec)}',
+            tooltip:
+                'Actual physical height × width and single grid box size (${unit.label})',
+          ),
+          Container(
+            key: const Key('stats_orientation_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isPortrait
+                  ? colorScheme.primaryContainer
+                  : colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color:
+                    (isPortrait ? colorScheme.primary : colorScheme.secondary)
+                        .withValues(alpha: 0.35),
               ),
             ),
-          ],
-        ),
-      ),
-      if (dims.wasClamped)
-        Builder(
-          builder: (BuildContext context) {
-            final bool isDark = Theme.of(context).brightness == Brightness.dark;
-            final Color warnBg = isDark
-                ? const Color(0xFF3A2C16)
-                : AppTheme.warningAmberLight;
-            final Color warnBorder = isDark
-                ? const Color(0xFFE09F4D)
-                : AppTheme.warningAmber;
-            final Color warnFg = isDark
-                ? const Color(0xFFF6D59B)
-                : AppTheme.warningAmber;
-            return Container(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  isPortrait
+                      ? Icons.crop_portrait_rounded
+                      : Icons.crop_landscape_rounded,
+                  size: 13,
+                  color: isPortrait
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSecondaryContainer,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  dims.orientation.shortLabel,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isPortrait
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (dims.wasClamped)
+            Container(
               key: const Key('stats_clamped_badge'),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: warnBg,
+                color: tokens.warningContainer,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: warnBorder.withValues(alpha: 0.45)),
+                border: Border.all(
+                  color: tokens.warningBorder.withValues(alpha: 0.55),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(Icons.warning_amber_rounded, size: 13, color: warnFg),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 13,
+                    color: tokens.onWarningContainer,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     dims.wasClampedHigh
@@ -155,95 +174,56 @@ class _StatsBarState extends State<StatsBar> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: warnFg,
+                      color: tokens.onWarningContainer,
                     ),
                   ),
                 ],
               ),
-            );
-          },
-        ),
-      ValueListenableBuilder<GridCoord?>(
-        valueListenable: chartRepository.hoveredCellNotifier,
-        builder: (BuildContext context, GridCoord? hovered, _) {
-          final Color? hoveredColor = hovered == null
-              ? null
-              : chartRepository.cellAt(hovered.row, hovered.col);
-          final String coordText;
-          if (hovered != null) {
-            final double xOffset = hovered.col * dims.boxSize;
-            final double yOffset = hovered.row * dims.boxSize;
-            coordText =
-                'Col ${hovered.col + 1}, Row ${hovered.row + 1} • ${MeasurementUtils.formatWithUnit(xOffset, unit, minDecimals: boxMinDec)} X, ${MeasurementUtils.formatWithUnit(yOffset, unit, minDecimals: boxMinDec)} Y';
-          } else {
-            coordText = 'Col —, Row — • —${unit.suffix} X, —${unit.suffix} Y';
-          }
-          return Container(
-            key: const Key('stats_hovered_cell'),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: colorScheme.outline),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.my_location_rounded,
-                  size: 13,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    coordText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.tabularStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: hovered != null
-                          ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                if (hoveredColor != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Container(
-                    width: 11,
-                    height: 11,
-                    decoration: BoxDecoration(
-                      color: hoveredColor,
-                      borderRadius: BorderRadius.circular(3),
-                      border: Border.all(
-                        color: colorScheme.onSurface.withValues(alpha: 0.35),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    ColorUtils.toHex(hoveredColor),
-                    style: AppTheme.tabularStyle(
-                      fontSize: 11,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    ];
+        ];
 
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final bool isCompact =
-            constraints.maxWidth < ResponsiveLayout.compactMaxWidth ||
-            MediaQuery.sizeOf(context).height <
-                ResponsiveLayout.shortViewportMaxHeight;
+        final Widget hoveredChip = _HoveredCellChip(
+          chartRepository: chartRepository,
+          dims: dims,
+          boxMinDec: boxMinDec,
+          pinnedWidth: isCompact
+              ? null
+              : (bp.isTablet ? 240.0 : 276.0) * textScale,
+        );
+
+        final Widget barBody;
+        if (isCompact) {
+          barBody = _ScrollableStatsStrip(
+            children: <Widget>[...summaryItems, hoveredChip],
+          );
+        } else {
+          final bool showRightScale = bp.isWide;
+          barBody = Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: summaryItems,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (showRightScale) ...<Widget>[
+                    _LiveScaleReadout(chartRepository: chartRepository),
+                    const SizedBox(width: 8),
+                  ],
+                  hoveredChip,
+                ],
+              ),
+            ],
+          );
+        }
+
         return Container(
           key: const Key('stats_bar'),
           width: double.infinity,
@@ -255,27 +235,300 @@ class _StatsBarState extends State<StatsBar> {
             color: colorScheme.surface,
             border: Border(top: BorderSide(color: colorScheme.outline)),
           ),
-          child: isCompact
-              ? ScrollConfiguration(
-                  behavior: const HorizontalStripScrollBehavior(),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        for (int i = 0; i < items.length; i++) ...<Widget>[
-                          if (i > 0) const SizedBox(width: 12),
-                          items[i],
-                        ],
-                      ],
+          child: barBody,
+        );
+      },
+    );
+  }
+}
+
+class _ScrollableStatsStrip extends StatefulWidget {
+  const _ScrollableStatsStrip({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_ScrollableStatsStrip> createState() => _ScrollableStatsStripState();
+}
+
+class _ScrollableStatsStripState extends State<_ScrollableStatsStrip> {
+  final ScrollController _controller = ScrollController();
+  bool _canScrollLeft = false;
+  bool _canScrollRight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateScrollIndicators);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _updateScrollIndicators();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScrollableStatsStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _updateScrollIndicators();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_updateScrollIndicators)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _updateScrollIndicators() {
+    if (!_controller.hasClients) {
+      return;
+    }
+    final ScrollPosition pos = _controller.position;
+    final bool left = pos.pixels > 2.0;
+    final bool right = pos.maxScrollExtent - pos.pixels > 2.0;
+    if (left != _canScrollLeft || right != _canScrollRight) {
+      setState(() {
+        _canScrollLeft = left;
+        _canScrollRight = right;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final Color surfaceColor = colorScheme.surface;
+
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            _updateScrollIndicators();
+            return false;
+          },
+          child: ScrollConfiguration(
+            behavior: const HorizontalStripScrollBehavior(),
+            child: SingleChildScrollView(
+              controller: _controller,
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.only(right: _canScrollRight ? 18 : 0),
+              child: Row(
+                children: <Widget>[
+                  for (int i = 0; i < widget.children.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: 12),
+                    widget.children[i],
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_canScrollLeft)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 18,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: <Color>[
+                      surfaceColor,
+                      surfaceColor.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (_canScrollRight)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                width: 26,
+                alignment: Alignment.centerRight,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: <Color>[
+                      surfaceColor.withValues(alpha: 0.0),
+                      surfaceColor.withValues(alpha: 0.92),
+                      surfaceColor,
+                    ],
+                  ),
+                ),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HoveredCellChip extends StatelessWidget {
+  const _HoveredCellChip({
+    required this.chartRepository,
+    required this.dims,
+    required this.boxMinDec,
+    this.pinnedWidth,
+  });
+
+  final ChartCanvasRepository chartRepository;
+  final ChartDimensions dims;
+  final int boxMinDec;
+  final double? pinnedWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final MeasurementUnit unit = dims.unit;
+
+    return ValueListenableBuilder<GridCoord?>(
+      valueListenable: chartRepository.hoveredCellNotifier,
+      builder: (BuildContext context, GridCoord? hovered, _) {
+        final Color? hoveredColor = hovered == null
+            ? null
+            : chartRepository.cellAt(hovered.row, hovered.col);
+        final String coordText;
+        if (hovered != null) {
+          final double xOffset = hovered.col * dims.boxSize;
+          final double yOffset = hovered.row * dims.boxSize;
+          coordText =
+              'Col ${hovered.col + 1}, Row ${hovered.row + 1} • ${MeasurementUtils.formatWithUnit(xOffset, unit, minDecimals: boxMinDec)} X, ${MeasurementUtils.formatWithUnit(yOffset, unit, minDecimals: boxMinDec)} Y';
+        } else {
+          coordText = 'Col —, Row — • —${unit.suffix} X, —${unit.suffix} Y';
+        }
+
+        final Widget chip = Container(
+          key: const Key('stats_hovered_cell'),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: colorScheme.outline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.my_location_rounded,
+                size: 13,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  coordText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.tabularStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: hovered != null
+                        ? colorScheme.onSurface
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (hoveredColor != null) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: hoveredColor,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: colorScheme.onSurface.withValues(alpha: 0.35),
                     ),
                   ),
-                )
-              : Wrap(
-                  spacing: 14,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: items,
                 ),
+                const SizedBox(width: 4),
+                Text(
+                  ColorUtils.toHex(hoveredColor),
+                  style: AppTheme.tabularStyle(
+                    fontSize: 11,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+
+        if (pinnedWidth == null) {
+          return chip;
+        }
+        return SizedBox(
+          width: pinnedWidth,
+          child: Align(alignment: Alignment.centerRight, child: chip),
+        );
+      },
+    );
+  }
+}
+
+class _LiveScaleReadout extends StatelessWidget {
+  const _LiveScaleReadout({required this.chartRepository});
+
+  final ChartCanvasRepository chartRepository;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: chartRepository.viewportNotifier,
+      builder: (BuildContext context, _) {
+        final int zoomPercent = (chartRepository.zoom * 100).round();
+        return Tooltip(
+          message: 'Active canvas zoom scale',
+          child: Container(
+            key: const Key('stats_zoom_scale'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.zoom_in_rounded,
+                  size: 13,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$zoomPercent%',
+                  style: AppTheme.tabularStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -283,9 +536,13 @@ class _StatsBarState extends State<StatsBar> {
 }
 
 class _PaintedCountChip extends StatefulWidget {
-  const _PaintedCountChip({required this.chartRepository});
+  const _PaintedCountChip({
+    required this.chartRepository,
+    this.concise = false,
+  });
 
   final ChartCanvasRepository chartRepository;
+  final bool concise;
 
   @override
   State<_PaintedCountChip> createState() => _PaintedCountChipState();
@@ -336,11 +593,16 @@ class _PaintedCountChipState extends State<_PaintedCountChip> {
   @override
   Widget build(BuildContext context) {
     final ChartCanvasRepository chartRepository = widget.chartRepository;
+    final String countStr = MeasurementUtils.formatBoxCount(
+      chartRepository.paintedCount,
+    );
+    final String pctStr = chartRepository.paintedPercentage.toStringAsFixed(1);
     return _StatChip(
       chipKey: const Key('stats_painted_count'),
       icon: Icons.brush_outlined,
-      label:
-          'Painted: ${MeasurementUtils.formatBoxCount(chartRepository.paintedCount)} (${chartRepository.paintedPercentage.toStringAsFixed(1)}%)',
+      label: widget.concise
+          ? '$countStr painted ($pctStr%)'
+          : 'Painted: $countStr ($pctStr%)',
       tooltip: 'Painted boxes and coverage percentage',
     );
   }
