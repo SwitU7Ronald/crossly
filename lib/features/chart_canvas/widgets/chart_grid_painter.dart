@@ -11,56 +11,75 @@ import '../repositories/chart_canvas_repository.dart';
 abstract final class ChartRulerMetrics {
   static const double topRulerHeight = 20.0;
 
-  static double leftStripWidthForRows(int rows) {
-    if (rows >= 1000) {
-      return 34.0;
+  /// Clamps accessibility text scaling for coordinate rulers so labels stay
+  /// crisp and legible without crowding the canvas.
+  static double clampTextScale(TextScaler scaler) {
+    final double scaled = scaler.scale(10.0) / 10.0;
+    if (!scaled.isFinite) {
+      return 1.0;
     }
-    if (rows >= 100) {
-      return 27.0;
-    }
-    return 22.0;
+    return scaled.clamp(0.9, 1.45).toDouble();
+  }
+
+  /// Dynamic top ruler strip height accounting for [textScale].
+  static double topStripHeight({double textScale = 1.0}) {
+    return ChartCanvasRepository.topRulerHeight(textScale: textScale);
+  }
+
+  /// Left row-ruler strip width sized for [rows] digits and [textScale].
+  static double leftStripWidthForRows(int rows, {double textScale = 1.0}) {
+    return ChartCanvasRepository.leftRulerWidthForRows(
+      rows,
+      textScale: textScale,
+    );
   }
 }
 
 class _RulerLabelCache {
-  static const int _maxEntriesPerMap = 600;
-  static final Map<int, TextPainter> _normalCache = <int, TextPainter>{};
-  static final Map<int, TextPainter> _activeCache = <int, TextPainter>{};
-  static final Map<int, TextPainter> _majorCache = <int, TextPainter>{};
-  static final Map<int, TextPainter> _majorActiveCache = <int, TextPainter>{};
+  static const int _maxEntries = 1800;
+  static final Map<(int, int, int, int), TextPainter> _cache =
+      <(int, int, int, int), TextPainter>{};
 
   static TextPainter getPainter(
     int number, {
     bool active = false,
     bool major = false,
     ColorScheme? colorScheme,
+    double textScale = 1.0,
   }) {
-    final bool isDark = colorScheme?.brightness == Brightness.dark;
-    final int cacheKey = (number << 1) | (isDark ? 1 : 0);
-    final Map<int, TextPainter> cache = major
-        ? (active ? _majorActiveCache : _majorCache)
-        : (active ? _activeCache : _normalCache);
-    final TextPainter? existing = cache[cacheKey];
+    final Color color = active
+        ? (colorScheme?.onPrimaryContainer ?? AppTheme.slateInk)
+        : (colorScheme?.onSurfaceVariant ?? AppTheme.slateMuted);
+    final FontWeight fontWeight = major
+        ? FontWeight.w800
+        : (active ? FontWeight.w700 : FontWeight.w500);
+    final int fontSizeTenths = (9.5 * textScale.clamp(0.9, 1.45) * 10).round();
+    final (int, int, int, int) cacheKey = (
+      number,
+      color.toARGB32(),
+      fontWeight.value,
+      fontSizeTenths,
+    );
+
+    final TextPainter? existing = _cache[cacheKey];
     if (existing != null) {
       return existing;
     }
-    if (cache.length >= _maxEntriesPerMap) {
-      cache.clear();
+    if (_cache.length >= _maxEntries) {
+      _cache.clear();
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: '$number',
         style: AppTheme.tabularStyle(
-          fontSize: 9.5,
-          fontWeight: major
-              ? FontWeight.w800
-              : (active ? FontWeight.w700 : FontWeight.w500),
-          color: colorScheme?.onSurfaceVariant ?? AppTheme.slateMuted,
+          fontSize: fontSizeTenths / 10.0,
+          fontWeight: fontWeight,
+          color: color,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    cache[cacheKey] = tp;
+    _cache[cacheKey] = tp;
     return tp;
   }
 }
@@ -68,30 +87,38 @@ class _RulerLabelCache {
 /// High-performance `CustomPainter` that draws the visible grid cells,
 /// minor/major lines, outer border, and dynamic border-adjacent rulers.
 class ChartGridPainter extends CustomPainter {
-  ChartGridPainter({required this.repository, required this.colorScheme})
-    : super(
-        repaint: Listenable.merge(<Listenable>[
-          repository,
-          repository.viewportNotifier,
-        ]),
-      );
+  ChartGridPainter({
+    required this.repository,
+    required this.colorScheme,
+    this.textScaler = TextScaler.noScaling,
+  }) : super(
+         repaint: Listenable.merge(<Listenable>[
+           repository,
+           repository.viewportNotifier,
+         ]),
+       );
 
   final ChartCanvasRepository repository;
   final ColorScheme colorScheme;
+  final TextScaler textScaler;
 
   final Paint _deskPaint = Paint()
     ..style = PaintingStyle.fill
     ..isAntiAlias = false;
-  final Paint _shadowPaint = Paint()
-    ..style = PaintingStyle.fill
-    ..color = const Color(0x18232A35);
+  final Paint _shadowPaint = Paint()..style = PaintingStyle.fill;
   final Paint _unpaintedPaint = Paint()
     ..style = PaintingStyle.fill
     ..isAntiAlias = false;
   final Paint _cellPaint = Paint()
     ..style = PaintingStyle.fill
     ..isAntiAlias = false;
+  final Paint _minorContrastPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..isAntiAlias = false;
   final Paint _minorPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..isAntiAlias = false;
+  final Paint _majorContrastPaint = Paint()
     ..style = PaintingStyle.stroke
     ..isAntiAlias = false;
   final Paint _majorPaint = Paint()
@@ -104,6 +131,8 @@ class ChartGridPainter extends CustomPainter {
 
   final Path _minorPath = Path();
   final Path _majorPath = Path();
+
+  double get _rulerTextScale => ChartRulerMetrics.clampTextScale(textScaler);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -177,6 +206,10 @@ class ChartGridPainter extends CustomPainter {
     required double gridHeight,
     required Rect gridRect,
   }) {
+    final bool isDark = colorScheme.brightness == Brightness.dark;
+    _shadowPaint.color = colorScheme.shadow.withValues(
+      alpha: isDark ? 0.38 : 0.12,
+    );
     canvas.drawRect(gridRect.shift(const Offset(2, 3)), _shadowPaint);
 
     _unpaintedPaint.color = colorScheme.surfaceContainerLowest;
@@ -283,9 +316,12 @@ class ChartGridPainter extends CustomPainter {
       final int endRowLine = math.min(rows, lastRow + 1);
 
       if (repository.showGridBorders && cellSize >= 2.5) {
+        final double minorWidth = cellSize < 6.0 ? 0.5 : 1.0;
         _minorPaint
-          ..strokeWidth = cellSize < 6.0 ? 0.5 : 1.0
-          ..color = colorScheme.outline;
+          ..strokeWidth = minorWidth
+          ..color = colorScheme.onSurface.withValues(
+            alpha: isDark ? 0.22 : 0.18,
+          );
         _minorPath.reset();
 
         for (int c = firstCol; c <= endColLine; c++) {
@@ -311,13 +347,27 @@ class ChartGridPainter extends CustomPainter {
           _minorPath.moveTo(visLeft, y);
           _minorPath.lineTo(visRight, y);
         }
+        if (cellSize >= 7.0 && repository.paintedCount > 0) {
+          _minorContrastPaint
+            ..strokeWidth = minorWidth + 0.8
+            ..color = isDark
+                ? const Color(0x33000000)
+                : const Color(0x47FFFFFF);
+          canvas.drawPath(_minorPath, _minorContrastPaint);
+        }
         canvas.drawPath(_minorPath, _minorPaint);
       }
 
       if (effectiveMajorStep > 0) {
+        final double majorWidth = cellSize < 6.0 ? 1.5 : 2.0;
+        _majorContrastPaint
+          ..strokeWidth = majorWidth + 1.0
+          ..color = isDark ? const Color(0x4D000000) : const Color(0x6BFFFFFF);
         _majorPaint
-          ..strokeWidth = cellSize < 6.0 ? 1.5 : 2.0
-          ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+          ..strokeWidth = majorWidth
+          ..color = colorScheme.onSurface.withValues(
+            alpha: isDark ? 0.55 : 0.50,
+          );
         _majorPath.reset();
 
         final int firstMajorCol = firstCol <= effectiveMajorStep
@@ -347,12 +397,46 @@ class ChartGridPainter extends CustomPainter {
           _majorPath.moveTo(visLeft, y);
           _majorPath.lineTo(visRight, y);
         }
+        canvas.drawPath(_majorPath, _majorContrastPaint);
         canvas.drawPath(_majorPath, _majorPaint);
       }
     }
 
-    _outerBorderPaint.color = colorScheme.onSurface.withValues(alpha: 0.75);
+    _outerBorderPaint.color = colorScheme.onSurface.withValues(alpha: 0.78);
     canvas.drawRect(gridRect, _outerBorderPaint);
+  }
+
+  int _computeLabelStep({
+    required int preferredStep,
+    required double cellSize,
+    required double minSpacing,
+  }) {
+    const List<int> craftSteps = <int>[
+      5,
+      10,
+      20,
+      25,
+      50,
+      100,
+      200,
+      250,
+      500,
+      1000,
+      2000,
+    ];
+    for (final int candidate in craftSteps) {
+      if (candidate < preferredStep) {
+        continue;
+      }
+      if (candidate * cellSize >= minSpacing) {
+        return candidate;
+      }
+    }
+    int step = math.max(preferredStep, 2000);
+    while (step * cellSize < minSpacing && step < 10000) {
+      step *= 2;
+    }
+    return step;
   }
 
   void _paintBorderRulers({
@@ -366,8 +450,14 @@ class ChartGridPainter extends CustomPainter {
     required double gridWidth,
     required double gridHeight,
   }) {
-    const double topStripHeight = ChartRulerMetrics.topRulerHeight;
-    final double leftStripWidth = ChartRulerMetrics.leftStripWidthForRows(rows);
+    final double textScale = _rulerTextScale;
+    final double topStripHeight = ChartRulerMetrics.topStripHeight(
+      textScale: textScale,
+    );
+    final double leftStripWidth = ChartRulerMetrics.leftStripWidthForRows(
+      rows,
+      textScale: textScale,
+    );
     final double gridRight = gridLeft + gridWidth;
     final double gridBottom = gridTop + gridHeight;
 
@@ -397,6 +487,7 @@ class ChartGridPainter extends CustomPainter {
         stripHeight: topStripHeight,
         clamped: topClamped,
         minClipX: (topClamped && leftClamped) ? leftStripWidth : 0.0,
+        textScale: textScale,
       );
     }
 
@@ -412,6 +503,7 @@ class ChartGridPainter extends CustomPainter {
         stripWidth: leftStripWidth,
         clamped: leftClamped,
         minClipY: (topClamped && leftClamped) ? topStripHeight : 0.0,
+        textScale: textScale,
       );
     }
 
@@ -456,17 +548,22 @@ class ChartGridPainter extends CustomPainter {
     required double stripHeight,
     required bool clamped,
     required double minClipX,
+    required double textScale,
   }) {
+    final TextPainter maxColPainter = _RulerLabelCache.getPainter(
+      columns,
+      major: true,
+      colorScheme: colorScheme,
+      textScale: textScale,
+    );
+    final double edgeSlack = clamped
+        ? 8.0
+        : math.max(14.0, maxColPainter.width * 0.65);
+
     final double stripBottom = clamped ? stripHeight : gridTop;
     final double stripTop = stripBottom - stripHeight;
-    final double clipLeft = math.max(
-      minClipX,
-      gridLeft - (clamped ? 8.0 : 14.0),
-    );
-    final double clipRight = math.min(
-      size.width,
-      gridRight + (clamped ? 8.0 : 14.0),
-    );
+    final double clipLeft = math.max(minClipX, gridLeft - edgeSlack);
+    final double clipRight = math.min(size.width, gridRight + edgeSlack);
     if (clipRight <= clipLeft) {
       return;
     }
@@ -524,10 +621,12 @@ class ChartGridPainter extends CustomPainter {
 
     final int preferredStep =
         repository.majorGridInterval == MajorGridInterval.every10 ? 10 : 5;
-    int labelStep = preferredStep;
-    while (labelStep * cellSize < 26.0 && labelStep < 1000) {
-      labelStep *= 2;
-    }
+    final double minMajorSpacing = math.max(28.0, maxColPainter.width + 8.0);
+    final int labelStep = _computeLabelStep(
+      preferredStep: preferredStep,
+      cellSize: cellSize,
+      minSpacing: minMajorSpacing,
+    );
 
     final Paint minorTickPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -538,7 +637,7 @@ class ChartGridPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..isAntiAlias = false
-      ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+      ..color = colorScheme.onSurface.withValues(alpha: 0.48);
 
     final int endColTick = math.min(columns, lastCol + 1);
     if (cellSize >= 6.0) {
@@ -593,44 +692,60 @@ class ChartGridPainter extends CustomPainter {
       }
     }
 
-    if (repository.showSingleNumbers) {
-      if (cellSize >= 14.0) {
-        for (int c = firstCol; c <= lastCol; c++) {
-          final int num = c + 1;
-          final bool active = hovered?.col == c;
-          final bool isMajor =
-              repository.showMajorNumbers &&
-              (num == 1 || num % preferredStep == 0);
-          final TextPainter tp = _RulerLabelCache.getPainter(
-            num,
-            active: active,
-            major: isMajor,
-            colorScheme: colorScheme,
-          );
-          final double centerX = gridLeft + (c + 0.5) * cellSize;
-          final double dx = centerX - tp.width / 2;
-          if (dx + tp.width < clipLeft || dx > clipRight) {
-            continue;
-          }
-          tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
+    final double minSingleCellSize = math.max(14.0, maxColPainter.width + 4.0);
+    final bool drawSingleNumbers =
+        repository.showSingleNumbers && cellSize >= minSingleCellSize;
+
+    if (drawSingleNumbers) {
+      for (int c = firstCol; c <= lastCol; c++) {
+        final int num = c + 1;
+        final bool active = hovered?.col == c;
+        final bool isMajor =
+            repository.showMajorNumbers &&
+            (num == 1 || num % preferredStep == 0);
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          num,
+          active: active,
+          major: isMajor,
+          colorScheme: colorScheme,
+          textScale: textScale,
+        );
+        final double centerX = gridLeft + (c + 0.5) * cellSize;
+        final double dx = centerX - tp.width / 2;
+        if (dx + tp.width < clipLeft || dx > clipRight) {
+          continue;
         }
+        tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
       }
     } else if (repository.showMajorNumbers) {
+      final TextPainter onePainter = _RulerLabelCache.getPainter(
+        1,
+        active: hovered?.col == 0,
+        major: true,
+        colorScheme: colorScheme,
+        textScale: textScale,
+      );
+      final TextPainter firstStepPainter = _RulerLabelCache.getPainter(
+        labelStep,
+        major: true,
+        colorScheme: colorScheme,
+        textScale: textScale,
+      );
+      final double minOneClearance =
+          onePainter.width / 2 + firstStepPainter.width / 2 + 6.0;
       final bool showOne =
-          firstCol <= 0 && lastCol >= 0 && (labelStep - 1) * cellSize >= 24.0;
+          firstCol <= 0 &&
+          lastCol >= 0 &&
+          (labelStep - 1) * cellSize >= minOneClearance;
       if (showOne) {
-        final bool active = hovered?.col == 0;
-        final TextPainter tp = _RulerLabelCache.getPainter(
-          1,
-          active: active,
-          major: true,
-          colorScheme: colorScheme,
-        );
         final double centerX = gridLeft + 0.5 * cellSize;
-        tp.paint(
-          canvas,
-          Offset(centerX - tp.width / 2, stripBottom - 5.5 - tp.height),
-        );
+        final double dx = centerX - onePainter.width / 2;
+        if (dx + onePainter.width >= clipLeft && dx <= clipRight) {
+          onePainter.paint(
+            canvas,
+            Offset(dx, stripBottom - 5.5 - onePainter.height),
+          );
+        }
       }
 
       for (int num = labelStep; num <= columns; num += labelStep) {
@@ -644,6 +759,7 @@ class ChartGridPainter extends CustomPainter {
           active: active,
           major: true,
           colorScheme: colorScheme,
+          textScale: textScale,
         );
         final double centerX = gridLeft + (colIdx + 0.5) * cellSize;
         final double dx = centerX - tp.width / 2;
@@ -681,14 +797,22 @@ class ChartGridPainter extends CustomPainter {
     required double stripWidth,
     required bool clamped,
     required double minClipY,
+    required double textScale,
   }) {
+    final TextPainter maxRowPainter = _RulerLabelCache.getPainter(
+      rows,
+      major: true,
+      colorScheme: colorScheme,
+      textScale: textScale,
+    );
+    final double edgeSlack = clamped
+        ? 6.0
+        : math.max(10.0, maxRowPainter.height * 0.65);
+
     final double stripRight = clamped ? stripWidth : gridLeft;
     final double stripLeft = stripRight - stripWidth;
-    final double clipTop = math.max(minClipY, gridTop - (clamped ? 6.0 : 10.0));
-    final double clipBottom = math.min(
-      size.height,
-      gridBottom + (clamped ? 6.0 : 10.0),
-    );
+    final double clipTop = math.max(minClipY, gridTop - edgeSlack);
+    final double clipBottom = math.min(size.height, gridBottom + edgeSlack);
     if (clipBottom <= clipTop) {
       return;
     }
@@ -696,7 +820,7 @@ class ChartGridPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(
       Rect.fromLTRB(
-        clamped ? 0.0 : math.max(0.0, stripLeft - 14.0),
+        clamped ? 0.0 : math.max(0.0, stripLeft - 4.0),
         clipTop,
         stripRight,
         clipBottom,
@@ -743,10 +867,12 @@ class ChartGridPainter extends CustomPainter {
 
     final int preferredStep =
         repository.majorGridInterval == MajorGridInterval.every10 ? 10 : 5;
-    int labelStep = preferredStep;
-    while (labelStep * cellSize < 18.0 && labelStep < 1000) {
-      labelStep *= 2;
-    }
+    final double minMajorSpacing = math.max(18.0, maxRowPainter.height + 6.0);
+    final int labelStep = _computeLabelStep(
+      preferredStep: preferredStep,
+      cellSize: cellSize,
+      minSpacing: minMajorSpacing,
+    );
 
     final Paint minorTickPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -757,7 +883,7 @@ class ChartGridPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..isAntiAlias = false
-      ..color = colorScheme.onSurface.withValues(alpha: 0.45);
+      ..color = colorScheme.onSurface.withValues(alpha: 0.48);
 
     final int endRowTick = math.min(rows, lastRow + 1);
     if (cellSize >= 6.0) {
@@ -812,44 +938,56 @@ class ChartGridPainter extends CustomPainter {
       }
     }
 
-    if (repository.showSingleNumbers) {
-      if (cellSize >= 12.0) {
-        for (int r = firstRow; r <= lastRow; r++) {
-          final int num = r + 1;
-          final bool active = hovered?.row == r;
-          final bool isMajor =
-              repository.showMajorNumbers &&
-              (num == 1 || num % preferredStep == 0);
-          final TextPainter tp = _RulerLabelCache.getPainter(
-            num,
-            active: active,
-            major: isMajor,
-            colorScheme: colorScheme,
-          );
-          final double centerY = gridTop + (r + 0.5) * cellSize;
-          final double dy = centerY - tp.height / 2;
-          if (dy + tp.height < clipTop || dy > clipBottom) {
-            continue;
-          }
-          tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
+    final double minSingleCellHeight = math.max(
+      12.0,
+      maxRowPainter.height + 3.0,
+    );
+    final bool drawSingleNumbers =
+        repository.showSingleNumbers && cellSize >= minSingleCellHeight;
+
+    if (drawSingleNumbers) {
+      for (int r = firstRow; r <= lastRow; r++) {
+        final int num = r + 1;
+        final bool active = hovered?.row == r;
+        final bool isMajor =
+            repository.showMajorNumbers &&
+            (num == 1 || num % preferredStep == 0);
+        final TextPainter tp = _RulerLabelCache.getPainter(
+          num,
+          active: active,
+          major: isMajor,
+          colorScheme: colorScheme,
+          textScale: textScale,
+        );
+        final double centerY = gridTop + (r + 0.5) * cellSize;
+        final double dy = centerY - tp.height / 2;
+        if (dy + tp.height < clipTop || dy > clipBottom) {
+          continue;
         }
+        tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
       }
     } else if (repository.showMajorNumbers) {
+      final TextPainter onePainter = _RulerLabelCache.getPainter(
+        1,
+        active: hovered?.row == 0,
+        major: true,
+        colorScheme: colorScheme,
+        textScale: textScale,
+      );
+      final double minOneClearance = onePainter.height + 4.0;
       final bool showOne =
-          firstRow <= 0 && lastRow >= 0 && (labelStep - 1) * cellSize >= 18.0;
+          firstRow <= 0 &&
+          lastRow >= 0 &&
+          (labelStep - 1) * cellSize >= minOneClearance;
       if (showOne) {
-        final bool active = hovered?.row == 0;
-        final TextPainter tp = _RulerLabelCache.getPainter(
-          1,
-          active: active,
-          major: true,
-          colorScheme: colorScheme,
-        );
         final double centerY = gridTop + 0.5 * cellSize;
-        tp.paint(
-          canvas,
-          Offset(stripRight - 6.5 - tp.width, centerY - tp.height / 2),
-        );
+        final double dy = centerY - onePainter.height / 2;
+        if (dy + onePainter.height >= clipTop && dy <= clipBottom) {
+          onePainter.paint(
+            canvas,
+            Offset(stripRight - 6.5 - onePainter.width, dy),
+          );
+        }
       }
 
       for (int num = labelStep; num <= rows; num += labelStep) {
@@ -863,6 +1001,7 @@ class ChartGridPainter extends CustomPainter {
           active: active,
           major: true,
           colorScheme: colorScheme,
+          textScale: textScale,
         );
         final double centerY = gridTop + (rowIdx + 0.5) * cellSize;
         final double dy = centerY - tp.height / 2;
@@ -892,6 +1031,7 @@ class ChartGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant ChartGridPainter oldDelegate) {
     return oldDelegate.repository != repository ||
-        oldDelegate.colorScheme != colorScheme;
+        oldDelegate.colorScheme != colorScheme ||
+        oldDelegate.textScaler != textScaler;
   }
 }

@@ -1,4 +1,8 @@
+import 'dart:js_interop';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:web/web.dart' as web;
 
 import '../constants/app_constants.dart';
 import '../utils/web_storage_utils.dart';
@@ -37,6 +41,42 @@ class ThemeRepository extends ChangeNotifier {
     _themeMode = mode;
     saveThemeMode(mode);
     notifyListeners();
+  }
+
+  /// Synchronizes browser `<meta name="theme-color">` and root document colors
+  /// with the effective [isDark] brightness.
+  static void syncBrowserTheme({required bool isDark}) {
+    if (!kIsWeb) {
+      return;
+    }
+    try {
+      final String themeColor = isDark ? '#15181E' : '#F6F2EA';
+      final String themeAttr = isDark ? 'dark' : 'light';
+      final web.Element? root = web.document.documentElement;
+      root?.setAttribute('data-theme', themeAttr);
+      if (root != null && root.isA<web.HTMLElement>()) {
+        (root as web.HTMLElement).style.backgroundColor = themeColor;
+      }
+      final web.HTMLElement? body = web.document.body;
+      if (body != null) {
+        body.style.backgroundColor = themeColor;
+      }
+      final web.Element? meta =
+          web.document.getElementById('crossly-theme-color') ??
+          web.document.querySelector('meta[name="theme-color"]');
+      if (meta != null) {
+        meta.setAttribute('content', themeColor);
+      } else if (web.document.head != null) {
+        final web.HTMLMetaElement created =
+            (web.document.createElement('meta') as web.HTMLMetaElement)
+              ..id = 'crossly-theme-color'
+              ..name = 'theme-color'
+              ..content = themeColor;
+        web.document.head!.appendChild(created);
+      }
+    } catch (_) {
+      // Ignore DOM sync failures in non-browser or restricted environments.
+    }
   }
 
   /// Loads the persisted [ThemeMode] from `localStorage`, defaulting to [ThemeMode.system].

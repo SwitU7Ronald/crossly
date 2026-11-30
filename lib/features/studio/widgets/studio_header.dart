@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/crossly_brand_mark.dart';
 
 /// Top studio header housing brand mark, app version, optional inline toolbar,
@@ -12,6 +13,7 @@ class StudioHeader extends StatelessWidget {
     this.trailingActions = const <Widget>[],
     required this.isDarkMode,
     this.onToggleTheme,
+    this.onReturnFocus,
     this.isCompact = false,
   });
 
@@ -19,6 +21,7 @@ class StudioHeader extends StatelessWidget {
   final List<Widget> trailingActions;
   final bool isDarkMode;
   final VoidCallback? onToggleTheme;
+  final VoidCallback? onReturnFocus;
   final bool isCompact;
 
   static const Key headerKey = Key('studio_header');
@@ -28,13 +31,18 @@ class StudioHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final double buttonExtent = isCompact ? 44.0 : 40.0;
+    final StudioBreakpoint bp = ResponsiveLayout.breakpointOf(context);
+    final double buttonExtent = ResponsiveLayout.interactiveTargetSize(
+      context,
+      desktopSize: 40.0,
+    );
+    final double markSize = isCompact ? 24.0 : 28.0;
 
     final Widget brandRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const ExcludeSemantics(child: CrosslyBrandMark()),
-        const SizedBox(width: 10),
+        CrosslyBrandMark(size: markSize),
+        SizedBox(width: isCompact ? 8 : 10),
         Flexible(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,7 +50,7 @@ class StudioHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 AppConstants.appName,
-                style: theme.textTheme.titleMedium?.copyWith(height: 1.1),
+                style: theme.textTheme.titleMedium?.copyWith(height: 1.15),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -50,8 +58,8 @@ class StudioHeader extends StatelessWidget {
                 AppConstants.appVersion,
                 key: const Key('header_app_version'),
                 style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  height: 1.1,
+                  fontSize: 11,
+                  height: 1.15,
                   color: colorScheme.onSurfaceVariant,
                 ),
                 maxLines: 1,
@@ -63,57 +71,84 @@ class StudioHeader extends StatelessWidget {
       ],
     );
 
-    return Container(
-      key: headerKey,
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 10 : 14,
-        vertical: isCompact ? 5 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(bottom: BorderSide(color: colorScheme.outline)),
-      ),
-      child: Row(
-        children: <Widget>[
-          if (toolbar != null) ...<Widget>[
-            brandRow,
-            const SizedBox(width: 14),
-            Expanded(
-              child: Align(alignment: Alignment.centerRight, child: toolbar!),
-            ),
-          ] else
-            Expanded(child: brandRow),
-          if (trailingActions.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 8),
-            ...trailingActions,
-          ],
-          if (onToggleTheme != null) ...<Widget>[
-            const SizedBox(width: 8),
-            IconButton(
-              key: themeToggleKey,
-              onPressed: onToggleTheme,
-              tooltip: isDarkMode
-                  ? 'Switch to light mode'
-                  : 'Switch to dark mode',
-              icon: Icon(
-                isDarkMode
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-                size: 20,
-              ),
-              style: IconButton.styleFrom(
-                foregroundColor: colorScheme.onSurface,
-                backgroundColor: colorScheme.surfaceContainerHigh,
-                side: BorderSide(color: colorScheme.outline),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+    return Semantics(
+      header: true,
+      container: true,
+      child: Container(
+        key: headerKey,
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 10 : 14,
+          vertical: isCompact ? 5 : 6,
+        ),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          border: Border(bottom: BorderSide(color: colorScheme.outline)),
+        ),
+        child: Row(
+          children: <Widget>[
+            if (toolbar != null) ...<Widget>[
+              Flexible(flex: 0, child: brandRow),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Align(
+                  alignment: bp.isUltrawide
+                      ? Alignment.center
+                      : Alignment.centerRight,
+                  child: toolbar!,
                 ),
-                minimumSize: Size(buttonExtent, buttonExtent),
-                padding: const EdgeInsets.all(6),
               ),
-            ),
+            ] else
+              Expanded(child: brandRow),
+            if (trailingActions.isNotEmpty) ...<Widget>[
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: ScrollConfiguration(
+                  behavior: const HorizontalStripScrollBehavior(),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: trailingActions,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (onToggleTheme != null) ...<Widget>[
+              const SizedBox(width: 8),
+              IconButton(
+                key: themeToggleKey,
+                onPressed: () {
+                  onToggleTheme!();
+                  if (FocusManager.instance.highlightMode ==
+                      FocusHighlightMode.touch) {
+                    onReturnFocus?.call();
+                  }
+                },
+                tooltip: isDarkMode
+                    ? 'Switch to light mode'
+                    : 'Switch to dark mode',
+                icon: Icon(
+                  isDarkMode
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  size: 20,
+                ),
+                style: IconButton.styleFrom(
+                  foregroundColor: colorScheme.onSurface,
+                  backgroundColor: colorScheme.surfaceContainerHigh,
+                  side: BorderSide(color: colorScheme.outline),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  minimumSize: Size(buttonExtent, buttonExtent),
+                  padding: const EdgeInsets.all(6),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

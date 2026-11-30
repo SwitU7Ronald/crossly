@@ -26,32 +26,34 @@ class CrosslyBrandMark extends StatelessWidget {
     final double cellSize = size * (5.0 / 28.0);
     final double cellRadius = (size * (1.0 / 28.0)).clamp(1.0, 4.0);
 
-    return Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colorScheme.outline),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List<Widget>.generate(3, (int r) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List<Widget>.generate(3, (int c) {
-              return Container(
-                width: cellSize,
-                height: cellSize,
-                decoration: BoxDecoration(
-                  color: cells[r * 3 + c],
-                  borderRadius: BorderRadius.circular(cellRadius),
-                ),
-              );
-            }),
-          );
-        }),
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(padding),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: colorScheme.outline),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List<Widget>.generate(3, (int r) {
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List<Widget>.generate(3, (int c) {
+                return Container(
+                  width: cellSize,
+                  height: cellSize,
+                  decoration: BoxDecoration(
+                    color: cells[r * 3 + c],
+                    borderRadius: BorderRadius.circular(cellRadius),
+                  ),
+                );
+              }),
+            );
+          }),
+        ),
       ),
     );
   }

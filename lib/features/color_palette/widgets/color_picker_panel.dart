@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
 import '../../../core/utils/responsive_layout.dart';
+import '../../../core/widgets/adaptive_scrollbar.dart';
 import '../models/craft_palette.dart';
 import '../repositories/color_palette_repository.dart';
 import 'color_swatch_button.dart';
@@ -35,9 +38,11 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
   late Color _lastActiveColor;
   late List<Color> _lastCustomColors;
   late Map<Color, int> _lastColorCounts;
+  late List<MapEntry<Color, int>> _sortedBreakdownEntries;
 
   String? _hexError;
   bool _isApplyingHex = false;
+  bool _managingCustomColors = false;
 
   @override
   void initState() {
@@ -45,6 +50,7 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     _lastActiveColor = widget.paletteRepository.activeColor;
     _lastCustomColors = List<Color>.of(widget.paletteRepository.customColors);
     _lastColorCounts = Map<Color, int>.of(widget.usageProvider.colorCounts);
+    _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     _hsv = HSVColor.fromColor(_lastActiveColor).withAlpha(1.0);
 
     _hexController = TextEditingController(
@@ -83,10 +89,29 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     super.dispose();
   }
 
+  static List<MapEntry<Color, int>> _computeSortedBreakdown(
+    Map<Color, int> counts,
+  ) {
+    if (counts.isEmpty) {
+      return const <MapEntry<Color, int>>[];
+    }
+    return counts.entries.toList()..sort((a, b) {
+      final int countCmp = b.value.compareTo(a.value);
+      if (countCmp != 0) {
+        return countCmp;
+      }
+      return a.key.toARGB32().compareTo(b.key.toARGB32());
+    });
+  }
+
   void _syncAllFromRepositories() {
     _lastActiveColor = widget.paletteRepository.activeColor;
     _lastCustomColors = List<Color>.of(widget.paletteRepository.customColors);
+    if (_lastCustomColors.isEmpty) {
+      _managingCustomColors = false;
+    }
     _lastColorCounts = Map<Color, int>.of(widget.usageProvider.colorCounts);
+    _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     _hsv = HSVColor.fromColor(_lastActiveColor).withAlpha(1.0);
     _setHexText(ChartPalette.toHex(_lastActiveColor));
     _hexError = null;
@@ -119,9 +144,13 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
 
     if (customChanged) {
       _lastCustomColors = List<Color>.of(nextCustom);
+      if (_lastCustomColors.isEmpty) {
+        _managingCustomColors = false;
+      }
     }
     if (countsChanged) {
       _lastColorCounts = Map<Color, int>.of(nextCounts);
+      _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     }
 
     if (mounted) {
@@ -182,6 +211,8 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     _setHexText(ChartPalette.toHex(parsed));
     setState(() => _hexError = null);
     widget.paletteRepository.setActiveColor(parsed, saveToCustom: true);
+    _hexFocusNode.unfocus();
+    FocusScope.of(context).unfocus();
   }
 
   void _applyHsvPick(HSVColor nextHsv, {required bool commit}) {
@@ -206,450 +237,779 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     widget.paletteRepository.setActiveColor(opaque);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color activeColor = widget.paletteRepository.activeColor;
-    final String activeHex = ChartPalette.toHex(activeColor);
-    final String? paletteName = ChartPalette.nameFor(activeColor);
-    final List<Color> customColors = widget.paletteRepository.customColors;
-    final List<MapEntry<Color, int>> breakdownEntries =
-        widget.usageProvider.colorCounts.entries.toList()..sort((a, b) {
-          final int countCmp = b.value.compareTo(a.value);
-          if (countCmp != 0) {
-            return countCmp;
-          }
-          return a.key.toARGB32().compareTo(b.key.toARGB32());
-        });
+  double _computeSvHeight({
+    required double columnWidth,
+    required double? availableHeight,
+  }) {
+    final double targetFromWidth = (columnWidth * 0.52).clamp(96.0, 152.0);
+    if (availableHeight == null) {
+      return targetFromWidth;
+    }
+    if (availableHeight < 220.0) {
+      return math.min(
+        targetFromWidth,
+        (availableHeight * 0.44).clamp(76.0, 100.0),
+      );
+    }
+    if (availableHeight < 340.0) {
+      return math.min(
+        targetFromWidth,
+        (availableHeight * 0.42).clamp(84.0, 128.0),
+      );
+    }
+    return targetFromWidth;
+  }
 
-    final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
-      context,
+  ButtonStyle _compactHeaderActionStyle(
+    ThemeData theme, {
+    required bool useCompactTouch,
+    Color? foregroundColor,
+    Color? backgroundColor,
+  }) {
+    return TextButton.styleFrom(
+      foregroundColor: foregroundColor,
+      backgroundColor: backgroundColor,
+      padding: EdgeInsets.symmetric(
+        horizontal: useCompactTouch ? 10 : 8,
+        vertical: useCompactTouch ? 8 : 4,
+      ),
+      minimumSize: Size(0, useCompactTouch ? 44 : 32),
+      tapTargetSize: useCompactTouch
+          ? MaterialTapTargetSize.padded
+          : MaterialTapTargetSize.shrinkWrap,
+      textStyle: theme.textTheme.labelSmall?.copyWith(
+        fontSize: useCompactTouch ? 12 : 11,
+      ),
     );
-    final double svHeight = useCompactTouch ? 132.0 : 148.0;
-    final double swatchSize = useCompactTouch ? 32.0 : 26.0;
-    final double customSwatchSize = useCompactTouch ? 30.0 : 24.0;
-    final double swatchSpacing = useCompactTouch ? 8.0 : 6.0;
+  }
 
-    return SingleChildScrollView(
-      key: const PageStorageKey<String>('color_picker_panel_scroll'),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
+  Widget _buildHeader(ThemeData theme) {
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: <Widget>[
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.palette_outlined,
+              size: 17,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Floss & Yarn Color',
+                style: theme.textTheme.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Text('Solid RGB', style: theme.textTheme.labelSmall),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActiveHexRow({
+    required ThemeData theme,
+    required Color activeColor,
+    required String activeHex,
+    required String? paletteName,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Tooltip(
+          message: paletteName != null
+              ? '$paletteName ($activeHex)'
+              : 'Active solid color ($activeHex)',
+          child: Container(
+            key: const Key('color_picker_active_swatch'),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: activeColor,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: theme.colorScheme.outline, width: 1.5),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Icon(
-                Icons.palette_outlined,
-                size: 17,
-                color: theme.colorScheme.primary,
+              Text(
+                paletteName ?? 'Custom Color',
+                style: theme.textTheme.labelLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Floss & Yarn Color',
-                  style: theme.textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 4),
+              TextField(
+                key: const Key('color_picker_hex_input'),
+                controller: _hexController,
+                focusNode: _hexFocusNode,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.done,
+                inputFormatters: <TextInputFormatter>[
+                  AppInputFormatters.hexColor(),
+                ],
+                style: AppTheme.tabularStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(5),
+                decoration: InputDecoration(
+                  labelText: 'Hex (#RRGGBB)',
+                  errorText: _hexError,
+                  errorMaxLines: 2,
                 ),
-                child: Text('Solid RGB', style: theme.textTheme.labelSmall),
+                onChanged: _onHexChanged,
+                onSubmitted: _onHexSubmitted,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Tooltip(
-                message: paletteName != null
-                    ? '$paletteName ($activeHex)'
-                    : 'Active solid color ($activeHex)',
-                child: Container(
-                  key: const Key('color_picker_active_swatch'),
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: activeColor,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: theme.colorScheme.outline,
-                      width: 1.5,
-                    ),
-                    boxShadow: const <BoxShadow>[
-                      BoxShadow(
-                        color: Color(0x14000000),
-                        blurRadius: 3,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHsvPickers({
+    required double svHeight,
+    required bool useCompactTouch,
+  }) {
+    final int satPct = (_hsv.saturation * 100).round();
+    final int valPct = (_hsv.value * 100).round();
+    final int hueDeg = _hsv.hue.round();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        InteractiveColorSurface(
+          surfaceKey: const Key('color_picker_sv_box'),
+          height: svHeight,
+          borderRadius: 8,
+          cursor: SystemMouseCursors.precise,
+          painter: SvBoxPainter(hsv: _hsv),
+          semanticLabel: 'Color saturation and brightness',
+          semanticValue: 'Saturation $satPct%, Brightness $valPct%',
+          semanticHint:
+              'Drag or use arrow keys to adjust saturation and brightness',
+          semanticIncreasedValue:
+              'Saturation $satPct%, Brightness ${math.min(100, valPct + 5)}%',
+          semanticDecreasedValue:
+              'Saturation $satPct%, Brightness ${math.max(0, valPct - 5)}%',
+          onIncrease: () => _applyHsvPick(
+            _hsv.withValue((_hsv.value + 0.05).clamp(0.0, 1.0)),
+            commit: true,
+          ),
+          onDecrease: () => _applyHsvPick(
+            _hsv.withValue((_hsv.value - 0.05).clamp(0.0, 1.0)),
+            commit: true,
+          ),
+          onKeyStep: (double dx, double dy) {
+            final double nextS = (_hsv.saturation + dx * 0.02).clamp(0.0, 1.0);
+            final double nextV = (_hsv.value + dy * 0.02).clamp(0.0, 1.0);
+            _applyHsvPick(
+              _hsv.withSaturation(nextS).withValue(nextV),
+              commit: false,
+            );
+          },
+          onPosition: (Offset pos, Size size, bool commit) {
+            final double s = (pos.dx / size.width).clamp(0.0, 1.0);
+            final double v = 1.0 - (pos.dy / size.height).clamp(0.0, 1.0);
+            _applyHsvPick(_hsv.withSaturation(s).withValue(v), commit: commit);
+          },
+          onCommit: () => _applyHsvPick(_hsv, commit: true),
+        ),
+        const SizedBox(height: 6),
+        InteractiveColorSurface(
+          surfaceKey: const Key('color_picker_hue_slider'),
+          height: 20,
+          hitHeight: useCompactTouch ? 44 : 28,
+          horizontalOnly: true,
+          borderRadius: 10,
+          cursor: SystemMouseCursors.click,
+          painter: HueSliderPainter(hue: _hsv.hue),
+          semanticLabel: 'Hue',
+          semanticValue: '$hueDeg°',
+          semanticHint: 'Drag or use left and right arrow keys to change hue',
+          semanticIncreasedValue: '${math.min(360, hueDeg + 10)}°',
+          semanticDecreasedValue: '${math.max(0, hueDeg - 10)}°',
+          onIncrease: () => _applyHsvPick(
+            _hsv.withHue((_hsv.hue + 10.0).clamp(0.0, 360.0)),
+            commit: true,
+          ),
+          onDecrease: () => _applyHsvPick(
+            _hsv.withHue((_hsv.hue - 10.0).clamp(0.0, 360.0)),
+            commit: true,
+          ),
+          onKeyStep: (double dx, double _) {
+            final double nextHue = dx.abs() >= 1000.0
+                ? (dx > 0 ? 360.0 : 0.0)
+                : (_hsv.hue + dx * 2.0).clamp(0.0, 360.0);
+            _applyHsvPick(_hsv.withHue(nextHue), commit: false);
+          },
+          onPosition: (Offset pos, Size size, bool commit) {
+            final double hue = ((pos.dx / size.width).clamp(0.0, 1.0)) * 360.0;
+            _applyHsvPick(_hsv.withHue(hue), commit: commit);
+          },
+          onCommit: () => _applyHsvPick(_hsv, commit: true),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCraftPaletteSection({
+    required ThemeData theme,
+    required Color activeColor,
+    required double swatchSize,
+    required double? swatchHitSize,
+    required double swatchSpacing,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'Craft Palette',
+                style: theme.textTheme.labelMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '${ChartPalette.colors.length} shades',
+              style: theme.textTheme.labelSmall,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          key: const Key('color_picker_palette_grid'),
+          spacing: swatchSpacing,
+          runSpacing: swatchSpacing,
+          children: ChartPalette.colors
+              .map((NamedCraftColor item) {
+                final bool isSelected =
+                    activeColor.toARGB32() == item.color.toARGB32();
+                return ColorSwatchButton(
+                  swatchKey: ValueKey<String>(
+                    'palette_swatch_${ChartPalette.toHex(item.color)}',
+                  ),
+                  color: item.color,
+                  tooltip: '${item.name} (${ChartPalette.toHex(item.color)})',
+                  semanticLabel: item.name,
+                  selected: isSelected,
+                  size: swatchSize,
+                  hitSize: swatchHitSize,
+                  onTap: () => _selectColor(item.color),
+                );
+              })
+              .toList(growable: false),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCustomColorsSection({
+    required ThemeData theme,
+    required Color activeColor,
+    required List<Color> customColors,
+    required bool useCompactTouch,
+    required double swatchSize,
+    required double? swatchHitSize,
+    required double swatchSpacing,
+  }) {
+    final bool isSaved = widget.paletteRepository.containsCustomColor(
+      activeColor,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: <Widget>[
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text('Custom Colors', style: theme.textTheme.labelMedium),
+                const SizedBox(width: 6),
+                Text(
+                  '${customColors.length}/${ColorPaletteRepository.maxCustomColors}',
+                  style: AppTheme.tabularStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      paletteName ?? 'Custom Color',
-                      style: theme.textTheme.labelLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      key: const Key('color_picker_hex_input'),
-                      controller: _hexController,
-                      focusNode: _hexFocusNode,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      textCapitalization: TextCapitalization.characters,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: <TextInputFormatter>[
-                        AppInputFormatters.hexColor(),
-                      ],
-                      style: AppTheme.tabularStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Hex (#RRGGBB)',
-                        errorText: _hexError,
-                        errorMaxLines: 2,
-                      ),
-                      onChanged: _onHexChanged,
-                      onSubmitted: _onHexSubmitted,
-                    ),
-                  ],
+              ],
+            ),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                TextButton.icon(
+                  key: const Key('color_picker_save_custom_color'),
+                  onPressed: isSaved
+                      ? null
+                      : () => widget.paletteRepository.addCustomColor(
+                          activeColor,
+                        ),
+                  style: _compactHeaderActionStyle(
+                    theme,
+                    useCompactTouch: useCompactTouch,
+                  ),
+                  icon: Icon(
+                    isSaved ? Icons.check_rounded : Icons.add_rounded,
+                    size: 14,
+                  ),
+                  label: Text(isSaved ? 'Saved' : 'Save'),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // 2D Saturation / Value Picker
-          InteractiveColorSurface(
-            surfaceKey: const Key('color_picker_sv_box'),
-            height: svHeight,
-            borderRadius: 8,
-            cursor: SystemMouseCursors.precise,
-            painter: SvBoxPainter(hsv: _hsv),
-            onPosition: (Offset pos, Size size, bool commit) {
-              final double s = (pos.dx / size.width).clamp(0.0, 1.0);
-              final double v = 1.0 - (pos.dy / size.height).clamp(0.0, 1.0);
-              _applyHsvPick(
-                _hsv.withSaturation(s).withValue(v),
-                commit: commit,
-              );
-            },
-            onCommit: () => _applyHsvPick(_hsv, commit: true),
-          ),
-          const SizedBox(height: 6),
-          // Hue Slider (expanded touch target around visual track)
-          InteractiveColorSurface(
-            surfaceKey: const Key('color_picker_hue_slider'),
-            height: 20,
-            hitHeight: useCompactTouch ? 38 : 28,
-            horizontalOnly: true,
-            borderRadius: 10,
-            cursor: SystemMouseCursors.click,
-            painter: HueSliderPainter(hue: _hsv.hue),
-            onPosition: (Offset pos, Size size, bool commit) {
-              final double hue =
-                  ((pos.dx / size.width).clamp(0.0, 1.0)) * 360.0;
-              _applyHsvPick(_hsv.withHue(hue), commit: commit);
-            },
-            onCommit: () => _applyHsvPick(_hsv, commit: true),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'Craft Palette',
-                  style: theme.textTheme.labelMedium,
-                ),
-              ),
-              Text(
-                '${ChartPalette.colors.length} shades',
-                style: theme.textTheme.labelSmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
+                if (customColors.isNotEmpty) ...<Widget>[
+                  TextButton.icon(
+                    key: const Key('color_picker_manage_custom_colors'),
+                    onPressed: () => setState(() {
+                      _managingCustomColors = !_managingCustomColors;
+                    }),
+                    style: _compactHeaderActionStyle(
+                      theme,
+                      useCompactTouch: useCompactTouch,
+                      foregroundColor: _managingCustomColors
+                          ? theme.colorScheme.onPrimaryContainer
+                          : null,
+                      backgroundColor: _managingCustomColors
+                          ? theme.colorScheme.primaryContainer
+                          : null,
+                    ),
+                    icon: Icon(
+                      _managingCustomColors
+                          ? Icons.check_rounded
+                          : Icons.tune_rounded,
+                      size: 14,
+                    ),
+                    label: Text(_managingCustomColors ? 'Done' : 'Manage'),
+                  ),
+                  Tooltip(
+                    message: 'Clear all custom colors',
+                    child: TextButton(
+                      key: const Key('color_picker_clear_custom_colors'),
+                      onPressed: widget.paletteRepository.clearCustomColors,
+                      style: _compactHeaderActionStyle(
+                        theme,
+                        useCompactTouch: useCompactTouch,
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                      child: const Text('Clear'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (customColors.isEmpty)
+          Text(
+            'Picked or saved custom colors appear here.',
+            style: theme.textTheme.bodySmall,
+          )
+        else if (_managingCustomColors)
           Wrap(
-            key: const Key('color_picker_palette_grid'),
-            spacing: swatchSpacing,
-            runSpacing: swatchSpacing,
-            children: ChartPalette.colors
-                .map((NamedCraftColor item) {
+            key: const Key('color_picker_custom_colors'),
+            spacing: 6,
+            runSpacing: 6,
+            children: customColors
+                .map((Color color) {
+                  final String hex = ChartPalette.toHex(color);
                   final bool isSelected =
-                      activeColor.toARGB32() == item.color.toARGB32();
-                  return ColorSwatchButton(
-                    swatchKey: ValueKey<String>(
-                      'palette_swatch_${ChartPalette.toHex(item.color)}',
-                    ),
-                    color: item.color,
-                    tooltip: '${item.name} (${ChartPalette.toHex(item.color)})',
-                    semanticLabel: item.name,
+                      activeColor.toARGB32() == color.toARGB32();
+                  return _ManagedCustomColorPill(
+                    swatchKey: ValueKey<String>('custom_swatch_$hex'),
+                    removeKey: ValueKey<String>('custom_swatch_remove_$hex'),
+                    color: color,
+                    hex: hex,
+                    selected: isSelected,
+                    useCompactTouch: useCompactTouch,
+                    onSelect: () => _selectColor(color),
+                    onRemove: () =>
+                        widget.paletteRepository.removeCustomColor(color),
+                  );
+                })
+                .toList(growable: false),
+          )
+        else
+          Wrap(
+            key: const Key('color_picker_custom_colors'),
+            spacing: useCompactTouch ? swatchSpacing : 2.0,
+            runSpacing: useCompactTouch ? swatchSpacing : 2.0,
+            children: customColors
+                .map((Color color) {
+                  final String hex = ChartPalette.toHex(color);
+                  final bool isSelected =
+                      activeColor.toARGB32() == color.toARGB32();
+                  if (useCompactTouch) {
+                    return ColorSwatchButton(
+                      swatchKey: ValueKey<String>('custom_swatch_$hex'),
+                      color: color,
+                      tooltip: 'Custom $hex (use Manage to remove)',
+                      semanticLabel: 'Custom $hex',
+                      selected: isSelected,
+                      size: swatchSize,
+                      hitSize: swatchHitSize,
+                      onTap: () => _selectColor(color),
+                    );
+                  }
+                  return _DesktopCustomColorSwatch(
+                    swatchKey: ValueKey<String>('custom_swatch_$hex'),
+                    removeKey: ValueKey<String>('custom_swatch_remove_$hex'),
+                    color: color,
+                    hex: hex,
                     selected: isSelected,
                     size: swatchSize,
-                    onTap: () => _selectColor(item.color),
+                    onSelect: () => _selectColor(color),
+                    onRemove: () =>
+                        widget.paletteRepository.removeCustomColor(color),
                   );
                 })
                 .toList(growable: false),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'Custom Colors',
-                  style: theme.textTheme.labelMedium,
-                ),
-              ),
-              TextButton.icon(
-                key: const Key('color_picker_save_custom_color'),
-                onPressed: widget.paletteRepository.containsCustomColor(
-                  activeColor,
-                )
-                    ? null
-                    : () => widget.paletteRepository.addCustomColor(activeColor),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  minimumSize: const Size(0, 26),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: theme.textTheme.labelSmall,
-                ),
-                icon: Icon(
-                  widget.paletteRepository.containsCustomColor(activeColor)
-                      ? Icons.check_rounded
-                      : Icons.add_rounded,
-                  size: 14,
-                ),
-                label: Text(
-                  widget.paletteRepository.containsCustomColor(activeColor)
-                      ? 'Saved'
-                      : 'Save',
-                ),
-              ),
-              if (customColors.isNotEmpty) ...<Widget>[
-                const SizedBox(width: 2),
-                Tooltip(
-                  message: 'Clear all custom colors',
-                  child: TextButton(
-                    key: const Key('color_picker_clear_custom_colors'),
-                    onPressed: widget.paletteRepository.clearCustomColors,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      minimumSize: const Size(0, 26),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: theme.colorScheme.error,
-                      textStyle: theme.textTheme.labelSmall,
-                    ),
-                    child: const Text('Clear'),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 4),
-              Text(
-                '${customColors.length}/${ColorPaletteRepository.maxCustomColors}',
-                style: AppTheme.tabularStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (customColors.isEmpty)
-            Text(
-              'Picked or saved custom colors appear here.',
-              style: theme.textTheme.bodySmall,
-            )
-          else
-            Wrap(
-              key: const Key('color_picker_custom_colors'),
-              spacing: swatchSpacing,
-              runSpacing: swatchSpacing,
-              children: customColors
-                  .map((Color color) {
-                    final String hex = ChartPalette.toHex(color);
-                    final bool isSelected =
-                        activeColor.toARGB32() == color.toARGB32();
-                    return _CustomColorSwatch(
-                      swatchKey: ValueKey<String>('custom_swatch_$hex'),
-                      removeKey: ValueKey<String>('custom_swatch_remove_$hex'),
-                      color: color,
-                      hex: hex,
-                      selected: isSelected,
-                      size: customSwatchSize,
-                      alwaysShowRemove: useCompactTouch,
-                      onSelect: () => _selectColor(color),
-                      onRemove: () =>
-                          widget.paletteRepository.removeCustomColor(color),
-                    );
-                  })
-                  .toList(growable: false),
-            ),
-          const SizedBox(height: 14),
-          const Divider(),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text('Used Colors', style: theme.textTheme.labelMedium),
-              ),
-              Text(
-                '${breakdownEntries.length} used',
-                style: AppTheme.tabularStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (breakdownEntries.isEmpty)
-            Container(
-              key: const Key('color_picker_stitch_breakdown'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh.withValues(
-                  alpha: 0.5,
-                ),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outline,
-                ),
-              ),
-              child: Text(
-                'No stitches painted yet. Select a color and paint on the grid.',
-                style: theme.textTheme.bodySmall,
-              ),
-            )
-          else
-            Column(
-              key: const Key('color_picker_stitch_breakdown'),
-              mainAxisSize: MainAxisSize.min,
-              children: breakdownEntries
-                  .map((MapEntry<Color, int> entry) {
-                    final Color color = entry.key;
-                    final int count = entry.value;
-                    final String hex = ChartPalette.toHex(color);
-                    final String label = ChartPalette.nameFor(color) ?? hex;
-                    final bool isSelected =
-                        activeColor.toARGB32() == color.toARGB32();
-                    final int paintedTotal = widget.usageProvider.paintedCount;
-                    final double sharePct = paintedTotal > 0
-                        ? (count / paintedTotal) * 100.0
-                        : 0.0;
+      ],
+    );
+  }
 
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Material(
-                        color: isSelected
-                            ? theme.colorScheme.primaryContainer
-                            : theme.colorScheme.surfaceContainerLowest,
+  Widget _buildUsedColorsSection({
+    required ThemeData theme,
+    required CrosslyThemeExtension tokens,
+    required Color activeColor,
+    required bool useCompactTouch,
+  }) {
+    final List<MapEntry<Color, int>> breakdownEntries = _sortedBreakdownEntries;
+    final int paintedTotal = widget.usageProvider.paintedCount;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text('Used Colors', style: theme.textTheme.labelMedium),
+            ),
+            Text(
+              '${breakdownEntries.length} used',
+              style: AppTheme.tabularStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (breakdownEntries.isEmpty)
+          Container(
+            key: const Key('color_picker_stitch_breakdown'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.panelCardFill,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: tokens.panelCardBorder),
+            ),
+            child: Text(
+              'No stitches painted yet. Select a color and paint on the grid.',
+              style: theme.textTheme.bodySmall,
+            ),
+          )
+        else
+          Column(
+            key: const Key('color_picker_stitch_breakdown'),
+            mainAxisSize: MainAxisSize.min,
+            children: breakdownEntries
+                .map((MapEntry<Color, int> entry) {
+                  final Color color = entry.key;
+                  final int count = entry.value;
+                  final String hex = ChartPalette.toHex(color);
+                  final String label = ChartPalette.nameFor(color) ?? hex;
+                  final bool isSelected =
+                      activeColor.toARGB32() == color.toARGB32();
+                  final double sharePct = paintedTotal > 0
+                      ? (count / paintedTotal) * 100.0
+                      : 0.0;
+                  final Color primaryTextColor = isSelected
+                      ? theme.colorScheme.onPrimaryContainer
+                      : theme.colorScheme.onSurface;
+                  final Color secondaryTextColor = isSelected
+                      ? theme.colorScheme.onPrimaryContainer.withValues(
+                          alpha: 0.85,
+                        )
+                      : theme.colorScheme.onSurfaceVariant;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Material(
+                      color: isSelected
+                          ? theme.colorScheme.primaryContainer
+                          : theme.colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(7),
+                      child: InkWell(
+                        key: ValueKey<String>('breakdown_color_$hex'),
                         borderRadius: BorderRadius.circular(7),
-                        child: InkWell(
-                          key: ValueKey<String>('breakdown_color_$hex'),
-                          borderRadius: BorderRadius.circular(7),
-                          onTap: () => _selectColor(color),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
+                        onTap: () => _selectColor(color),
+                        child: Container(
+                          constraints: BoxConstraints(
+                            minHeight: useCompactTouch ? 44.0 : 36.0,
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: useCompactTouch ? 8 : 6,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: isSelected
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.outline,
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: isSelected
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.outline,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.35),
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 16,
-                                  height: 16,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.35),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        label,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: theme.colorScheme.onSurface,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      label,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: primaryTextColor,
                                       ),
-                                      if (label != hex)
-                                        Text(
-                                          hex,
-                                          style: AppTheme.tabularStyle(
-                                            fontSize: 10.5,
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (label != hex)
+                                      Text(
+                                        hex,
+                                        style: AppTheme.tabularStyle(
+                                          fontSize: 10.5,
+                                          color: secondaryTextColor,
                                         ),
-                                    ],
-                                  ),
+                                      ),
+                                  ],
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${MeasurementUtils.formatBoxCount(count)} (${sharePct.toStringAsFixed(0)}%)',
-                                  style: AppTheme.tabularStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSelected
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurface,
-                                  ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${MeasurementUtils.formatBoxCount(count)} (${sharePct.toStringAsFixed(0)}%)',
+                                style: AppTheme.tabularStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: primaryTextColor,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    );
-                  })
-                  .toList(growable: false),
-            ),
-        ],
-      ),
+                    ),
+                  );
+                })
+                .toList(growable: false),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
+    final Color activeColor = widget.paletteRepository.activeColor;
+    final String activeHex = ChartPalette.toHex(activeColor);
+    final String? paletteName = ChartPalette.nameFor(activeColor);
+    final List<Color> customColors = widget.paletteRepository.customColors;
+
+    final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
+      context,
+    );
+    final double swatchSize = useCompactTouch ? 34.0 : 26.0;
+    final double? swatchHitSize = useCompactTouch ? 44.0 : null;
+    final double swatchSpacing = useCompactTouch ? 4.0 : 6.0;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final EdgeInsets panelPadding = ResponsiveLayout.panelPadding(
+          context,
+          containerWidth: constraints.maxWidth,
+        );
+        final double sectionSpacing = ResponsiveLayout.sectionSpacing(
+          context,
+          containerWidth: constraints.maxWidth,
+        );
+        final double innerWidth = math.max(
+          0.0,
+          constraints.maxWidth - panelPadding.horizontal,
+        );
+        final double textScale = math.max(
+          1.0,
+          MediaQuery.textScalerOf(context).scale(12.0) / 12.0,
+        );
+        final double? availHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : null;
+        final bool isTwoColumn =
+            constraints.maxWidth >= 440.0 && (innerWidth / textScale) >= 380.0;
+        const double colGap = 14.0;
+        final double svColumnWidth = isTwoColumn
+            ? (innerWidth - colGap) * 0.46
+            : innerWidth;
+        final double svHeight = _computeSvHeight(
+          columnWidth: svColumnWidth,
+          availableHeight: availHeight,
+        );
+
+        final Widget activeHexRow = _buildActiveHexRow(
+          theme: theme,
+          activeColor: activeColor,
+          activeHex: activeHex,
+          paletteName: paletteName,
+        );
+        final Widget hsvPickers = _buildHsvPickers(
+          svHeight: svHeight,
+          useCompactTouch: useCompactTouch,
+        );
+        final Widget craftPaletteSection = _buildCraftPaletteSection(
+          theme: theme,
+          activeColor: activeColor,
+          swatchSize: swatchSize,
+          swatchHitSize: swatchHitSize,
+          swatchSpacing: swatchSpacing,
+        );
+        final Widget customColorsSection = _buildCustomColorsSection(
+          theme: theme,
+          activeColor: activeColor,
+          customColors: customColors,
+          useCompactTouch: useCompactTouch,
+          swatchSize: swatchSize,
+          swatchHitSize: swatchHitSize,
+          swatchSpacing: swatchSpacing,
+        );
+        final Widget usedColorsSection = _buildUsedColorsSection(
+          theme: theme,
+          tokens: tokens,
+          activeColor: activeColor,
+          useCompactTouch: useCompactTouch,
+        );
+
+        return AdaptiveScrollView(
+          key: const PageStorageKey<String>('color_picker_panel_scroll'),
+          padding: panelPadding,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _buildHeader(theme),
+              SizedBox(height: isTwoColumn ? 10 : sectionSpacing),
+              if (isTwoColumn) ...<Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      flex: 10,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          activeHexRow,
+                          const SizedBox(height: 10),
+                          hsvPickers,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: colGap),
+                    Expanded(
+                      flex: 11,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          craftPaletteSection,
+                          SizedBox(height: sectionSpacing),
+                          customColorsSection,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: sectionSpacing),
+                const Divider(),
+                SizedBox(height: sectionSpacing),
+                usedColorsSection,
+              ] else ...<Widget>[
+                activeHexRow,
+                SizedBox(height: sectionSpacing),
+                hsvPickers,
+                SizedBox(height: sectionSpacing),
+                craftPaletteSection,
+                SizedBox(height: sectionSpacing),
+                customColorsSection,
+                SizedBox(height: sectionSpacing),
+                const Divider(),
+                SizedBox(height: sectionSpacing),
+                usedColorsSection,
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -678,16 +1038,100 @@ bool _mapsEqual(Map<Color, int> a, Map<Color, int> b) {
   return true;
 }
 
-/// Custom color swatch with hover/touch remove button and secondary-click removal.
-class _CustomColorSwatch extends StatefulWidget {
-  const _CustomColorSwatch({
+/// Non-overlapping custom color tile paired with an explicit accessible delete
+/// button for touch-friendly and keyboard-friendly Manage mode.
+class _ManagedCustomColorPill extends StatelessWidget {
+  const _ManagedCustomColorPill({
+    required this.swatchKey,
+    required this.removeKey,
+    required this.color,
+    required this.hex,
+    required this.selected,
+    required this.useCompactTouch,
+    required this.onSelect,
+    required this.onRemove,
+  });
+
+  final Key swatchKey;
+  final Key removeKey;
+  final Color color;
+  final String hex;
+  final bool selected;
+  final bool useCompactTouch;
+  final VoidCallback onSelect;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final double actionExtent = useCompactTouch ? 44.0 : 32.0;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: selected
+              ? theme.colorScheme.primary
+              : theme.colorScheme.outline,
+          width: selected ? 1.5 : 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ColorSwatchButton(
+            swatchKey: swatchKey,
+            color: color,
+            tooltip: 'Select custom $hex',
+            semanticLabel: 'Select custom $hex',
+            selected: selected,
+            size: useCompactTouch ? 30.0 : 22.0,
+            hitSize: actionExtent,
+            onTap: onSelect,
+          ),
+          Container(
+            width: 1,
+            height: actionExtent - 12,
+            color: theme.colorScheme.outlineVariant,
+          ),
+          Semantics(
+            button: true,
+            label: 'Remove custom color $hex',
+            child: IconButton(
+              key: removeKey,
+              tooltip: 'Remove $hex',
+              onPressed: onRemove,
+              icon: Icon(Icons.close_rounded, size: useCompactTouch ? 18 : 15),
+              constraints: BoxConstraints.tightFor(
+                width: actionExtent,
+                height: actionExtent,
+              ),
+              padding: EdgeInsets.zero,
+              style: IconButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+                tapTargetSize: useCompactTouch
+                    ? MaterialTapTargetSize.padded
+                    : MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Desktop-only custom color swatch with hover/focus corner remove button,
+/// keyboard Delete/Backspace removal, and secondary-click removal.
+class _DesktopCustomColorSwatch extends StatefulWidget {
+  const _DesktopCustomColorSwatch({
     required this.swatchKey,
     required this.removeKey,
     required this.color,
     required this.hex,
     required this.selected,
     required this.size,
-    required this.alwaysShowRemove,
     required this.onSelect,
     required this.onRemove,
   });
@@ -698,71 +1142,123 @@ class _CustomColorSwatch extends StatefulWidget {
   final String hex;
   final bool selected;
   final double size;
-  final bool alwaysShowRemove;
   final VoidCallback onSelect;
   final VoidCallback onRemove;
 
   @override
-  State<_CustomColorSwatch> createState() => _CustomColorSwatchState();
+  State<_DesktopCustomColorSwatch> createState() =>
+      _DesktopCustomColorSwatchState();
 }
 
-class _CustomColorSwatchState extends State<_CustomColorSwatch> {
+class _DesktopCustomColorSwatchState extends State<_DesktopCustomColorSwatch> {
+  late final FocusNode _listenerFocusNode;
   bool _hovered = false;
+  bool _swatchFocused = false;
+  bool _removeFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenerFocusNode = FocusNode(skipTraversal: true);
+  }
+
+  @override
+  void dispose() {
+    _listenerFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.delete ||
+            event.logicalKey == LogicalKeyboardKey.backspace)) {
+      widget.onRemove();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool showRemove = widget.alwaysShowRemove || _hovered;
+    final bool showRemove = _hovered || _swatchFocused || _removeFocused;
+    final double outerExtent = widget.size + 8.0;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onSecondaryTap: widget.onRemove,
-        onLongPress: widget.onRemove,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            ColorSwatchButton(
-              swatchKey: widget.swatchKey,
-              color: widget.color,
-              tooltip: 'Custom ${widget.hex} (right-click or × to remove)',
-              semanticLabel: 'Custom ${widget.hex}',
-              selected: widget.selected,
-              size: widget.size,
-              onTap: widget.onSelect,
-            ),
-            if (showRemove)
-              Positioned(
-                top: -5,
-                right: -5,
-                child: Tooltip(
-                  message: 'Remove ${widget.hex}',
-                  child: Material(
-                    color: theme.colorScheme.surface,
-                    shape: CircleBorder(
-                      side: BorderSide(
-                        color: theme.colorScheme.outlineVariant,
-                      ),
-                    ),
-                    elevation: 1,
-                    child: InkWell(
-                      key: widget.removeKey,
-                      onTap: widget.onRemove,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 15,
-                        height: 15,
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 10,
-                          color: theme.colorScheme.onSurface,
+      child: KeyboardListener(
+        focusNode: _listenerFocusNode,
+        onKeyEvent: _handleKeyEvent,
+        child: GestureDetector(
+          onSecondaryTap: widget.onRemove,
+          child: SizedBox(
+            width: outerExtent,
+            height: outerExtent,
+            child: Stack(
+              children: <Widget>[
+                Positioned(
+                  left: 2,
+                  bottom: 2,
+                  child: ColorSwatchButton(
+                    swatchKey: widget.swatchKey,
+                    color: widget.color,
+                    tooltip:
+                        'Custom ${widget.hex} (right-click, Delete, or × to remove)',
+                    semanticLabel: 'Custom ${widget.hex}',
+                    selected: widget.selected,
+                    size: widget.size,
+                    onFocusChange: (bool focused) {
+                      if (_swatchFocused != focused) {
+                        setState(() => _swatchFocused = focused);
+                      }
+                    },
+                    onTap: widget.onSelect,
+                  ),
+                ),
+                if (showRemove)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Semantics(
+                      button: true,
+                      label: 'Remove custom color ${widget.hex}',
+                      child: Tooltip(
+                        message: 'Remove ${widget.hex}',
+                        child: Material(
+                          color: theme.colorScheme.surface,
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: _removeFocused
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.outline,
+                            ),
+                          ),
+                          elevation: 1,
+                          child: InkWell(
+                            key: widget.removeKey,
+                            onTap: widget.onRemove,
+                            onFocusChange: (bool focused) {
+                              if (_removeFocused != focused) {
+                                setState(() => _removeFocused = focused);
+                              }
+                            },
+                            customBorder: const CircleBorder(),
+                            child: SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 11,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

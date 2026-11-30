@@ -42,6 +42,9 @@ abstract final class WebFileUtils {
   }
 
   /// Opens a browser file picker and reads the chosen file as text.
+  ///
+  /// Uses both the standard `cancel` event and a window `focus` fallback timer
+  /// so Safari and older WebKit browsers resolve cleanly without leaking DOM nodes.
   static Future<({String name, String content})?> pickTextFile({
     String accept = '.json,.sws,.sws.json,application/json',
   }) {
@@ -56,28 +59,47 @@ abstract final class WebFileUtils {
 
     web.document.body?.appendChild(input);
 
+    Timer? focusCancelTimer;
+    late final JSFunction jsOnCancel;
+    late final JSFunction jsOnWindowFocus;
+
+    void cleanup() {
+      focusCancelTimer?.cancel();
+      focusCancelTimer = null;
+      input.onchange = null;
+      input.removeEventListener('cancel', jsOnCancel);
+      web.window.removeEventListener('focus', jsOnWindowFocus);
+      input.remove();
+    }
+
+    void completeWithNull() {
+      cleanup();
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
+    }
+
     void onChange(web.Event _) {
+      focusCancelTimer?.cancel();
+      focusCancelTimer = null;
+      input.removeEventListener('cancel', jsOnCancel);
+      web.window.removeEventListener('focus', jsOnWindowFocus);
+
       final web.FileList? files = input.files;
       if (files == null || files.length == 0) {
-        input.remove();
-        if (!completer.isCompleted) {
-          completer.complete(null);
-        }
+        completeWithNull();
         return;
       }
 
       final web.File? file = files.item(0);
       if (file == null) {
-        input.remove();
-        if (!completer.isCompleted) {
-          completer.complete(null);
-        }
+        completeWithNull();
         return;
       }
 
       final web.FileReader reader = web.FileReader();
       reader.onloadend = (web.ProgressEvent _) {
-        input.remove();
+        cleanup();
         final JSAny? result = reader.result;
         if (result != null && result.isA<JSString>()) {
           if (!completer.isCompleted) {
@@ -95,25 +117,39 @@ abstract final class WebFileUtils {
         }
       }.toJS;
       reader.onerror = (web.ProgressEvent _) {
-        input.remove();
+        cleanup();
         if (!completer.isCompleted) {
           completer.completeError(
             const FormatException('Failed to read the selected file.'),
           );
         }
       }.toJS;
+      reader.onabort = (web.ProgressEvent _) {
+        completeWithNull();
+      }.toJS;
       reader.readAsText(file);
     }
 
     void onCancel(web.Event _) {
-      input.remove();
-      if (!completer.isCompleted) {
-        completer.complete(null);
-      }
+      completeWithNull();
     }
 
+    void onWindowFocus(web.Event _) {
+      focusCancelTimer?.cancel();
+      focusCancelTimer = Timer(const Duration(milliseconds: 400), () {
+        final web.FileList? files = input.files;
+        if ((files == null || files.length == 0) && !completer.isCompleted) {
+          completeWithNull();
+        }
+      });
+    }
+
+    jsOnCancel = onCancel.toJS;
+    jsOnWindowFocus = onWindowFocus.toJS;
+
     input.onchange = onChange.toJS;
-    input.addEventListener('cancel', onCancel.toJS);
+    input.addEventListener('cancel', jsOnCancel);
+    web.window.addEventListener('focus', jsOnWindowFocus);
     input.click();
     return completer.future;
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive_layout.dart';
+import '../../../core/widgets/adaptive_dialog.dart';
 import '../../chart_canvas/models/chart_tool.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -12,6 +13,18 @@ import '../../import_export/widgets/import_chart_dialog.dart';
 import '../../random_pattern/repositories/random_pattern_repository.dart';
 import '../../random_pattern/widgets/random_pattern_panel.dart';
 import 'view_options_dialog.dart';
+
+enum _OverflowMenuAction {
+  generate,
+  clearGrid,
+  importChart,
+  exportChart,
+  zoomOut,
+  zoomReset,
+  zoomFit,
+  zoomIn,
+  viewOptions,
+}
 
 /// Top studio action bar containing drawing tools, undo/redo, pattern generator,
 /// clear grid, import/export, zoom controls, and view options.
@@ -24,6 +37,7 @@ class StudioToolbar extends StatefulWidget {
     required this.exportRepository,
     required this.fileRepository,
     this.onFitToViewport,
+    this.onReturnFocus,
     this.isCompact = false,
     this.isEmbedded = false,
   });
@@ -37,7 +51,11 @@ class StudioToolbar extends StatefulWidget {
   /// Callback invoked when the user clicks `Fit` to center the chart in the viewport.
   final VoidCallback? onFitToViewport;
 
-  /// Whether to render as a single horizontally scrollable row for narrow/short viewports.
+  /// Callback invoked after pointer-driven toolbar interactions to restore
+  /// workspace keyboard focus so Space-pan does not activate the last button.
+  final VoidCallback? onReturnFocus;
+
+  /// Whether to favor compact density on narrow/short viewports.
   final bool isCompact;
 
   /// Whether the toolbar is rendered inline inside [StudioHeader] (suppressing
@@ -53,6 +71,8 @@ class StudioToolbar extends StatefulWidget {
   static const Key zoomPercentKey = Key('toolbar_zoom_percent');
   static const Key zoomFitKey = Key('toolbar_zoom_fit');
   static const Key zoomInKey = Key('toolbar_zoom_in');
+  static const Key viewOptionsKey = Key('toolbar_view_options');
+  static const Key moreActionsKey = Key('toolbar_more_actions');
 
   static Key toolKey(ChartTool tool) => ValueKey<String>('tool_${tool.name}');
 
@@ -125,317 +145,842 @@ class _StudioToolbarState extends State<StudioToolbar> {
     }
   }
 
+  void _restoreFocusIfPointer() {
+    if (FocusManager.instance.highlightMode == FocusHighlightMode.touch) {
+      widget.onReturnFocus?.call();
+    }
+  }
+
+  void _fitToViewport() {
+    if (widget.onFitToViewport != null) {
+      widget.onFitToViewport!();
+    } else {
+      widget.chartRepository.fitToViewport(
+        widget.chartRepository.viewportSize ?? const Size(720, 560),
+      );
+    }
+  }
+
+  String _tooltipWithShortcut(
+    BuildContext context,
+    String description,
+    String shortcut,
+  ) {
+    if (ResponsiveLayout.isTouchPlatform()) {
+      return description;
+    }
+    return '$description ($shortcut)';
+  }
+
+  Future<void> _openDialogAndRestoreFocus(Future<void> Function() open) async {
+    final bool restoreTouchFocus =
+        FocusManager.instance.highlightMode == FocusHighlightMode.touch;
+    if (restoreTouchFocus) {
+      widget.onReturnFocus?.call();
+    }
+    await open();
+    if (restoreTouchFocus && mounted) {
+      widget.onReturnFocus?.call();
+    }
+  }
+
   Future<void> _handleClearPressed(BuildContext context) async {
     final int paintedCount = widget.chartRepository.paintedCount;
     if (paintedCount <= 0) {
       return;
     }
 
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        final String boxWord = paintedCount == 1 ? 'box' : 'boxes';
-        return AlertDialog(
-          insetPadding: ResponsiveLayout.dialogInsetPadding(context),
-          title: const Text('Clear Chart Grid?'),
-          content: Text(
-            'This will remove $paintedCount painted $boxWord from the grid. '
-            'You can still restore them with Undo.',
-          ),
-          actions: <Widget>[
-            TextButton(
+    await _openDialogAndRestoreFocus(() async {
+      final bool? confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          final ColorScheme dialogColors = Theme.of(dialogContext).colorScheme;
+          final String boxWord = paintedCount == 1 ? 'box' : 'boxes';
+          return AdaptiveDialog(
+            title: 'Clear Chart Grid?',
+            leadingIcon: Icons.delete_sweep_rounded,
+            leadingIconColor: dialogColors.error,
+            maxWidth: 420.0,
+            body: Text(
+              'This will remove $paintedCount painted $boxWord from the grid. '
+              'You can still restore them with Undo.',
+            ),
+            secondaryAction: TextButton(
               key: StudioToolbar.clearDialogCancelKey,
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Cancel'),
             ),
-            FilledButton(
+            primaryAction: FilledButton(
               key: StudioToolbar.clearDialogConfirmKey,
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(dialogContext).colorScheme.error,
-                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                backgroundColor: dialogColors.error,
+                foregroundColor: dialogColors.onError,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Clear'),
             ),
+          );
+        },
+      );
+
+      if (confirmed == true) {
+        widget.chartRepository.clearGrid();
+      }
+    });
+  }
+
+  void _handleOverflowAction(BuildContext context, _OverflowMenuAction action) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    switch (action) {
+      case _OverflowMenuAction.generate:
+        if (_lastHasBoxes) {
+          _openDialogAndRestoreFocus(
+            () => showRandomPatternDialog(
+              context,
+              patternRepository: widget.patternRepository,
+              chartRepository: chart,
+              paletteRepository: widget.paletteRepository,
+            ),
+          );
+        }
+      case _OverflowMenuAction.clearGrid:
+        if (_lastHasPaintedCells) {
+          _handleClearPressed(context);
+        }
+      case _OverflowMenuAction.importChart:
+        _openDialogAndRestoreFocus(
+          () => showImportChartDialog(
+            context,
+            fileRepository: widget.fileRepository,
+            chartRepository: chart,
+          ),
+        );
+      case _OverflowMenuAction.exportChart:
+        _openDialogAndRestoreFocus(
+          () => showExportChartDialog(
+            context,
+            exportRepository: widget.exportRepository,
+            chartRepository: chart,
+            paletteRepository: widget.paletteRepository,
+          ),
+        );
+      case _OverflowMenuAction.zoomOut:
+        chart.zoomBy(1 / 1.25);
+      case _OverflowMenuAction.zoomReset:
+        chart.resetView();
+      case _OverflowMenuAction.zoomFit:
+        _fitToViewport();
+      case _OverflowMenuAction.zoomIn:
+        chart.zoomBy(1.25);
+      case _OverflowMenuAction.viewOptions:
+        _openDialogAndRestoreFocus(
+          () => showViewOptionsDialog(context, chartRepository: chart),
+        );
+    }
+    _restoreFocusIfPointer();
+  }
+
+  Widget _buildToolsGroup({
+    required BuildContext context,
+    required bool showLabels,
+    required double targetSize,
+  }) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    return _ToolbarGroup(
+      children: <Widget>[
+        for (final ChartTool tool in ChartTool.values)
+          _ToolbarActionButton(
+            key: StudioToolbar.toolKey(tool),
+            icon: StudioToolbar._iconForTool(tool),
+            label: showLabels ? tool.label : null,
+            semanticLabel: tool.label,
+            tooltip: _tooltipWithShortcut(context, tool.label, tool.shortcut),
+            selected: chart.activeTool == tool,
+            targetSize: targetSize,
+            onPressed: () {
+              chart.setTool(tool);
+              _restoreFocusIfPointer();
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildUndoRedoButtons({
+    required BuildContext context,
+    required bool showLabels,
+    required double targetSize,
+  }) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _ToolbarActionButton(
+          key: StudioToolbar.undoKey,
+          icon: Icons.undo,
+          label: showLabels ? 'Undo' : null,
+          semanticLabel: 'Undo',
+          tooltip: _tooltipWithShortcut(context, 'Undo', 'Ctrl/Cmd+Z'),
+          targetSize: targetSize,
+          onPressed: chart.canUndo
+              ? () {
+                  chart.undo();
+                  _restoreFocusIfPointer();
+                }
+              : null,
+        ),
+        _ToolbarActionButton(
+          key: StudioToolbar.redoKey,
+          icon: Icons.redo,
+          label: showLabels ? 'Redo' : null,
+          semanticLabel: 'Redo',
+          tooltip: _tooltipWithShortcut(context, 'Redo', 'Ctrl/Cmd+Shift+Z'),
+          targetSize: targetSize,
+          onPressed: chart.canRedo
+              ? () {
+                  chart.redo();
+                  _restoreFocusIfPointer();
+                }
+              : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGenerateButton({
+    required BuildContext context,
+    required bool showLabels,
+    required double targetSize,
+  }) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    return _ToolbarActionButton(
+      icon: Icons.auto_awesome_rounded,
+      label: showLabels ? 'Generate' : null,
+      semanticLabel: 'Generate Pattern',
+      tooltip: _lastHasBoxes
+          ? 'Open Pattern Generator'
+          : 'Enter valid dimensions first',
+      targetSize: targetSize,
+      onPressed: _lastHasBoxes
+          ? () => _openDialogAndRestoreFocus(
+              () => showRandomPatternDialog(
+                context,
+                patternRepository: widget.patternRepository,
+                chartRepository: chart,
+                paletteRepository: widget.paletteRepository,
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildClearGridButton({
+    required BuildContext context,
+    required bool showLabels,
+    required double targetSize,
+  }) {
+    return _ToolbarActionButton(
+      key: StudioToolbar.clearGridKey,
+      icon: Icons.delete_sweep,
+      label: showLabels ? 'Clear Grid' : null,
+      semanticLabel: 'Clear Grid',
+      tooltip: _lastHasPaintedCells
+          ? 'Clear all painted boxes'
+          : 'Grid is already empty',
+      destructive: true,
+      targetSize: targetSize,
+      onPressed: _lastHasPaintedCells
+          ? () => _handleClearPressed(context)
+          : null,
+    );
+  }
+
+  Widget _buildImportExportGroup({
+    required BuildContext context,
+    required double targetSize,
+  }) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    return _ToolbarGroup(
+      children: <Widget>[
+        _ToolbarActionButton(
+          icon: Icons.file_upload_outlined,
+          label: 'Import',
+          semanticLabel: 'Import chart',
+          tooltip: 'Import chart (.sws.json)',
+          targetSize: targetSize,
+          onPressed: () => _openDialogAndRestoreFocus(
+            () => showImportChartDialog(
+              context,
+              fileRepository: widget.fileRepository,
+              chartRepository: chart,
+            ),
+          ),
+        ),
+        _ToolbarActionButton(
+          icon: Icons.file_download_outlined,
+          label: 'Export',
+          semanticLabel: 'Export chart',
+          tooltip: 'Export chart',
+          targetSize: targetSize,
+          onPressed: () => _openDialogAndRestoreFocus(
+            () => showExportChartDialog(
+              context,
+              exportRepository: widget.exportRepository,
+              chartRepository: chart,
+              paletteRepository: widget.paletteRepository,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildZoomGroup({
+    required BuildContext context,
+    required double targetSize,
+    required bool showStepButtons,
+    required bool showFitButton,
+  }) {
+    final ChartCanvasRepository chart = widget.chartRepository;
+    return ListenableBuilder(
+      listenable: chart.viewportNotifier,
+      builder: (BuildContext context, _) {
+        final int zoomPercent = (chart.zoom * 100).round();
+        final bool canZoomOut =
+            chart.zoom > ChartCanvasRepository.minZoom + 1e-4;
+        final bool canZoomIn =
+            chart.zoom < ChartCanvasRepository.maxZoom - 1e-4;
+        return _ToolbarGroup(
+          children: <Widget>[
+            if (showStepButtons)
+              _ToolbarActionButton(
+                key: StudioToolbar.zoomOutKey,
+                icon: Icons.remove,
+                semanticLabel: 'Zoom Out',
+                tooltip: _tooltipWithShortcut(context, 'Zoom Out', '-'),
+                targetSize: targetSize,
+                onPressed: canZoomOut
+                    ? () {
+                        chart.zoomBy(1 / 1.25);
+                        _restoreFocusIfPointer();
+                      }
+                    : null,
+              ),
+            _ZoomPercentButton(
+              buttonKey: StudioToolbar.zoomPercentKey,
+              zoomPercent: zoomPercent,
+              targetSize: targetSize,
+              onPressed: () {
+                chart.resetView();
+                _restoreFocusIfPointer();
+              },
+            ),
+            if (showFitButton)
+              _ToolbarActionButton(
+                key: StudioToolbar.zoomFitKey,
+                icon: Icons.fit_screen,
+                label: 'Fit',
+                semanticLabel: 'Fit chart to viewport',
+                tooltip: _tooltipWithShortcut(
+                  context,
+                  'Fit chart to viewport',
+                  '0',
+                ),
+                targetSize: targetSize,
+                onPressed: () {
+                  _fitToViewport();
+                  _restoreFocusIfPointer();
+                },
+              ),
+            if (showStepButtons)
+              _ToolbarActionButton(
+                key: StudioToolbar.zoomInKey,
+                icon: Icons.add,
+                semanticLabel: 'Zoom In',
+                tooltip: _tooltipWithShortcut(context, 'Zoom In', '+'),
+                targetSize: targetSize,
+                onPressed: canZoomIn
+                    ? () {
+                        chart.zoomBy(1.25);
+                        _restoreFocusIfPointer();
+                      }
+                    : null,
+              ),
           ],
         );
       },
     );
+  }
 
-    if (confirmed == true) {
-      widget.chartRepository.clearGrid();
-    }
+  Widget _buildViewButton({
+    required BuildContext context,
+    required double targetSize,
+  }) {
+    return _ToolbarGroup(
+      children: <Widget>[
+        _ToolbarActionButton(
+          key: StudioToolbar.viewOptionsKey,
+          icon: Icons.tune,
+          label: 'View',
+          semanticLabel: 'View options',
+          tooltip: 'Configure view options',
+          targetSize: targetSize,
+          onPressed: () => _openDialogAndRestoreFocus(
+            () => showViewOptionsDialog(
+              context,
+              chartRepository: widget.chartRepository,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOverflowMenuButton({
+    required BuildContext context,
+    required double targetSize,
+    required bool showLabel,
+    required bool includeGenerateAndClear,
+    required bool includeZoomStepsAndFit,
+    required bool includeViewOptions,
+  }) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ChartCanvasRepository chart = widget.chartRepository;
+    final bool canZoomOut = chart.zoom > ChartCanvasRepository.minZoom + 1e-4;
+    final bool canZoomIn = chart.zoom < ChartCanvasRepository.maxZoom - 1e-4;
+
+    return _ToolbarGroup(
+      children: <Widget>[
+        PopupMenuButton<_OverflowMenuAction>(
+          key: StudioToolbar.moreActionsKey,
+          tooltip: 'More studio actions',
+          position: PopupMenuPosition.under,
+          onOpened: _restoreFocusIfPointer,
+          onCanceled: _restoreFocusIfPointer,
+          onSelected: (_OverflowMenuAction action) =>
+              _handleOverflowAction(context, action),
+          itemBuilder: (BuildContext menuContext) {
+            final ThemeData menuTheme = Theme.of(menuContext);
+            final ColorScheme menuColors = menuTheme.colorScheme;
+            final List<PopupMenuEntry<_OverflowMenuAction>> entries =
+                <PopupMenuEntry<_OverflowMenuAction>>[];
+
+            if (includeGenerateAndClear) {
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.generate,
+                  enabled: _lastHasBoxes,
+                  child: _OverflowMenuRow(
+                    icon: Icons.auto_awesome_rounded,
+                    label: 'Generate Pattern',
+                    enabled: _lastHasBoxes,
+                  ),
+                ),
+              );
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
+                  key: StudioToolbar.clearGridKey,
+                  value: _OverflowMenuAction.clearGrid,
+                  enabled: _lastHasPaintedCells,
+                  child: _OverflowMenuRow(
+                    icon: Icons.delete_sweep,
+                    label: 'Clear Grid',
+                    enabled: _lastHasPaintedCells,
+                    color: _lastHasPaintedCells ? menuColors.error : null,
+                  ),
+                ),
+              );
+              entries.add(const PopupMenuDivider());
+            }
+
+            entries.add(
+              const PopupMenuItem<_OverflowMenuAction>(
+                value: _OverflowMenuAction.importChart,
+                child: _OverflowMenuRow(
+                  icon: Icons.file_upload_outlined,
+                  label: 'Import Chart (.sws.json)',
+                ),
+              ),
+            );
+            entries.add(
+              const PopupMenuItem<_OverflowMenuAction>(
+                value: _OverflowMenuAction.exportChart,
+                child: _OverflowMenuRow(
+                  icon: Icons.file_download_outlined,
+                  label: 'Export Chart',
+                ),
+              ),
+            );
+
+            if (includeZoomStepsAndFit) {
+              entries.add(const PopupMenuDivider());
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.zoomIn,
+                  enabled: canZoomIn,
+                  child: _OverflowMenuRow(
+                    icon: Icons.add,
+                    label: 'Zoom In',
+                    enabled: canZoomIn,
+                  ),
+                ),
+              );
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.zoomOut,
+                  enabled: canZoomOut,
+                  child: _OverflowMenuRow(
+                    icon: Icons.remove,
+                    label: 'Zoom Out',
+                    enabled: canZoomOut,
+                  ),
+                ),
+              );
+              entries.add(
+                const PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.zoomFit,
+                  child: _OverflowMenuRow(
+                    icon: Icons.fit_screen,
+                    label: 'Fit to Viewport',
+                  ),
+                ),
+              );
+              entries.add(
+                const PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.zoomReset,
+                  child: _OverflowMenuRow(
+                    icon: Icons.center_focus_strong_outlined,
+                    label: 'Reset Zoom (100%)',
+                  ),
+                ),
+              );
+            }
+
+            if (includeViewOptions) {
+              entries.add(const PopupMenuDivider());
+              entries.add(
+                const PopupMenuItem<_OverflowMenuAction>(
+                  key: StudioToolbar.viewOptionsKey,
+                  value: _OverflowMenuAction.viewOptions,
+                  child: _OverflowMenuRow(
+                    icon: Icons.tune,
+                    label: 'View Options',
+                  ),
+                ),
+              );
+            }
+
+            return entries;
+          },
+          child: Container(
+            constraints: BoxConstraints(
+              minWidth: targetSize,
+              minHeight: targetSize,
+            ),
+            padding: EdgeInsets.symmetric(horizontal: showLabel ? 10 : 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(
+                  Icons.more_horiz_rounded,
+                  size: 18,
+                  color: colorScheme.onSurface,
+                ),
+                if (showLabel) ...<Widget>[
+                  const SizedBox(width: 5),
+                  Text(
+                    'More',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final ChartCanvasRepository chartRepository = widget.chartRepository;
-    final bool hasPaintedCells = _lastHasPaintedCells;
-    final bool isCompact = widget.isCompact;
     final bool isEmbedded = widget.isEmbedded;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final bool useTouch = ResponsiveLayout.useCompactTouchTargets(context);
+    final double targetSize = ResponsiveLayout.interactiveTargetSize(
+      context,
+      desktopSize: 34.0,
+    );
 
-    final List<Widget> groups = <Widget>[
-      _ToolbarGroup(
-        children: <Widget>[
-          for (final ChartTool tool in ChartTool.values)
-            _ToolButton(
-              key: StudioToolbar.toolKey(tool),
-              icon: StudioToolbar._iconForTool(tool),
-              label: tool.label,
-              tooltip: '${tool.label} (${tool.shortcut})',
-              selected: chartRepository.activeTool == tool,
-              compact: isCompact,
-              onPressed: () => chartRepository.setTool(tool),
-            ),
-        ],
-      ),
-      _ToolbarGroup(
-        children: <Widget>[
-          _ActionButton(
-            key: StudioToolbar.undoKey,
-            icon: Icons.undo,
-            label: 'Undo',
-            tooltip: 'Undo (Ctrl/Cmd+Z)',
-            compact: isCompact,
-            onPressed: chartRepository.canUndo ? chartRepository.undo : null,
-          ),
-          _ActionButton(
-            key: StudioToolbar.redoKey,
-            icon: Icons.redo,
-            label: 'Redo',
-            tooltip: 'Redo (Ctrl/Cmd+Shift+Z)',
-            compact: isCompact,
-            onPressed: chartRepository.canRedo ? chartRepository.redo : null,
-          ),
-          const _VerticalRule(),
-          _ActionButton(
-            icon: Icons.auto_awesome_rounded,
-            label: 'Generate',
-            tooltip: _lastHasBoxes
-                ? 'Open Pattern Generator'
-                : 'Enter valid dimensions first',
-            compact: isCompact,
-            onPressed: _lastHasBoxes
-                ? () => showRandomPatternDialog(
-                    context,
-                    patternRepository: widget.patternRepository,
-                    chartRepository: chartRepository,
-                    paletteRepository: widget.paletteRepository,
-                  )
-                : null,
-          ),
-          _ActionButton(
-            key: StudioToolbar.clearGridKey,
-            icon: Icons.delete_sweep,
-            label: 'Clear Grid',
-            tooltip: hasPaintedCells
-                ? 'Clear all painted boxes'
-                : 'Grid is already empty',
-            destructive: true,
-            compact: isCompact,
-            onPressed: hasPaintedCells
-                ? () => _handleClearPressed(context)
-                : null,
-          ),
-        ],
-      ),
-      _ToolbarGroup(
-        children: <Widget>[
-          _ActionButton(
-            icon: Icons.file_upload_outlined,
-            label: 'Import',
-            tooltip: 'Import chart (.sws.json)',
-            compact: isCompact,
-            onPressed: () => showImportChartDialog(
-              context,
-              fileRepository: widget.fileRepository,
-              chartRepository: chartRepository,
-            ),
-          ),
-          _ActionButton(
-            icon: Icons.file_download_outlined,
-            label: 'Export',
-            tooltip: 'Export chart',
-            compact: isCompact,
-            onPressed: () => showExportChartDialog(
-              context,
-              exportRepository: widget.exportRepository,
-              chartRepository: chartRepository,
-              paletteRepository: widget.paletteRepository,
-            ),
-          ),
-        ],
-      ),
-      ListenableBuilder(
-        listenable: chartRepository.viewportNotifier,
-        builder: (BuildContext context, _) {
-          final int zoomPercent = (chartRepository.zoom * 100).round();
-          final bool canZoomOut =
-              chartRepository.zoom > ChartCanvasRepository.minZoom + 1e-4;
-          final bool canZoomIn =
-              chartRepository.zoom < ChartCanvasRepository.maxZoom - 1e-4;
-          return _ToolbarGroup(
-            children: <Widget>[
-              _IconOnlyButton(
-                key: StudioToolbar.zoomOutKey,
-                icon: Icons.remove,
-                semanticLabel: 'Zoom Out',
-                tooltip: 'Zoom Out (-)',
-                compact: isCompact,
-                onPressed: canZoomOut
-                    ? () => chartRepository.zoomBy(1 / 1.25)
-                    : null,
-              ),
-              Tooltip(
-                message: 'Reset zoom to 100% (centered)',
-                child: Semantics(
-                  button: true,
-                  label: 'Zoom $zoomPercent percent, reset to 100%',
-                  child: ExcludeSemantics(
-                    child: InkWell(
-                      key: StudioToolbar.zoomPercentKey,
-                      onTap: chartRepository.resetView,
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        constraints: BoxConstraints(
-                          minWidth: 58,
-                          minHeight: isCompact ? 40 : 32,
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: isCompact ? 8 : 6,
-                        ),
-                        child: Center(
-                          widthFactor: 1.0,
-                          heightFactor: 1.0,
-                          child: Text(
-                            '$zoomPercent%',
-                            textAlign: TextAlign.center,
-                            style: AppTheme.tabularStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _ActionButton(
-                key: StudioToolbar.zoomFitKey,
-                icon: Icons.fit_screen,
-                label: 'Fit',
-                tooltip: 'Fit chart to viewport (0)',
-                compact: isCompact,
-                onPressed:
-                    widget.onFitToViewport ??
-                    () => chartRepository.fitToViewport(
-                      chartRepository.viewportSize ?? const Size(720, 560),
-                    ),
-              ),
-              _IconOnlyButton(
-                key: StudioToolbar.zoomInKey,
-                icon: Icons.add,
-                semanticLabel: 'Zoom In',
-                tooltip: 'Zoom In (+)',
-                compact: isCompact,
-                onPressed: canZoomIn
-                    ? () => chartRepository.zoomBy(1.25)
-                    : null,
-              ),
-            ],
-          );
-        },
-      ),
-      _ToolbarGroup(
-        children: <Widget>[
-          Tooltip(
-            message: 'Configure view options',
-            child: Semantics(
-              button: true,
-              label: 'View options',
-              child: ExcludeSemantics(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => showViewOptionsDialog(
-                    context,
-                    chartRepository: chartRepository,
-                  ),
-                  child: Container(
-                    constraints: BoxConstraints(minHeight: isCompact ? 40 : 32),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: isCompact ? 8 : 5,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.tune,
-                          size: 16,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'View',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ];
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double rawWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final double horizontalPad = widget.isCompact ? 10.0 : 14.0;
+        final double innerWidth = isEmbedded
+            ? rawWidth
+            : (rawWidth - horizontalPad * 2).clamp(0.0, rawWidth);
+        final double textScale = MediaQuery.textScalerOf(context)
+            .scale(1.0)
+            .clamp(1.0, 2.0);
+        final double effectiveWidth =
+            innerWidth / (1.0 + (textScale - 1.0) * 0.65);
 
-    final Widget content = isCompact
-        ? ScrollConfiguration(
-            behavior: const HorizontalStripScrollBehavior(),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: <Widget>[
-                  for (int i = 0; i < groups.length; i++) ...<Widget>[
-                    if (i > 0) const SizedBox(width: 8),
-                    groups[i],
-                  ],
-                ],
-              ),
-            ),
-          )
-        : Wrap(
+        final Widget content;
+
+        if (effectiveWidth >= (useTouch ? 1140.0 : 1060.0)) {
+          // Tier A: Desktop / Wide — full single-row grouped toolbar.
+          content = Wrap(
             spacing: 8,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: isEmbedded ? WrapAlignment.end : WrapAlignment.start,
-            children: groups,
+            children: <Widget>[
+              _buildToolsGroup(
+                context: context,
+                showLabels: true,
+                targetSize: targetSize,
+              ),
+              _ToolbarGroup(
+                children: <Widget>[
+                  _buildUndoRedoButtons(
+                    context: context,
+                    showLabels: true,
+                    targetSize: targetSize,
+                  ),
+                  const _VerticalRule(),
+                  _buildGenerateButton(
+                    context: context,
+                    showLabels: true,
+                    targetSize: targetSize,
+                  ),
+                  _buildClearGridButton(
+                    context: context,
+                    showLabels: true,
+                    targetSize: targetSize,
+                  ),
+                ],
+              ),
+              _buildImportExportGroup(context: context, targetSize: targetSize),
+              _buildZoomGroup(
+                context: context,
+                targetSize: targetSize,
+                showStepButtons: true,
+                showFitButton: true,
+              ),
+              _buildViewButton(context: context, targetSize: targetSize),
+            ],
           );
+        } else if (effectiveWidth >= 870.0) {
+          // Tier B: Compact Desktop (e.g. 1024x768) — single crisp row without
+          // orphan View wrapping.
+          content = Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: isEmbedded ? WrapAlignment.end : WrapAlignment.start,
+            children: <Widget>[
+              _buildToolsGroup(
+                context: context,
+                showLabels: true,
+                targetSize: targetSize,
+              ),
+              _ToolbarGroup(
+                children: <Widget>[
+                  _buildUndoRedoButtons(
+                    context: context,
+                    showLabels: false,
+                    targetSize: targetSize,
+                  ),
+                  const _VerticalRule(),
+                  _buildGenerateButton(
+                    context: context,
+                    showLabels: true,
+                    targetSize: targetSize,
+                  ),
+                  _buildClearGridButton(
+                    context: context,
+                    showLabels: true,
+                    targetSize: targetSize,
+                  ),
+                ],
+              ),
+              _buildZoomGroup(
+                context: context,
+                targetSize: targetSize,
+                showStepButtons: true,
+                showFitButton: true,
+              ),
+              _buildViewButton(context: context, targetSize: targetSize),
+              _buildOverflowMenuButton(
+                context: context,
+                targetSize: targetSize,
+                showLabel: true,
+                includeGenerateAndClear: false,
+                includeZoomStepsAndFit: false,
+                includeViewOptions: false,
+              ),
+            ],
+          );
+        } else if (effectiveWidth >= 560.0) {
+          // Tier C: Tablet (e.g. 768x1024) & Short Landscape (e.g. 667x375) —
+          // 1 clean row with >=44px touch targets and More overflow menu.
+          final bool showSeparateView = effectiveWidth >= 685.0;
+          content = Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.start,
+            children: <Widget>[
+              _buildToolsGroup(
+                context: context,
+                showLabels: false,
+                targetSize: targetSize,
+              ),
+              _ToolbarGroup(
+                children: <Widget>[
+                  _buildUndoRedoButtons(
+                    context: context,
+                    showLabels: false,
+                    targetSize: targetSize,
+                  ),
+                ],
+              ),
+              _buildZoomGroup(
+                context: context,
+                targetSize: targetSize,
+                showStepButtons: true,
+                showFitButton: true,
+              ),
+              if (showSeparateView)
+                _buildViewButton(context: context, targetSize: targetSize),
+              _buildOverflowMenuButton(
+                context: context,
+                targetSize: targetSize,
+                showLabel: effectiveWidth >= 620.0,
+                includeGenerateAndClear: true,
+                includeZoomStepsAndFit: false,
+                includeViewOptions: !showSeparateView,
+              ),
+            ],
+          );
+        } else if (effectiveWidth >= 400.0) {
+          // Tier D: Expanded Mobile (e.g. 430x932) — single row with core tools,
+          // Undo/Redo, Zoom %, and More menu.
+          content = Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: <Widget>[
+              _buildToolsGroup(
+                context: context,
+                showLabels: false,
+                targetSize: targetSize,
+              ),
+              _ToolbarGroup(
+                children: <Widget>[
+                  _buildUndoRedoButtons(
+                    context: context,
+                    showLabels: false,
+                    targetSize: targetSize,
+                  ),
+                ],
+              ),
+              _buildZoomGroup(
+                context: context,
+                targetSize: targetSize,
+                showStepButtons: false,
+                showFitButton: false,
+              ),
+              _buildOverflowMenuButton(
+                context: context,
+                targetSize: targetSize,
+                showLabel: false,
+                includeGenerateAndClear: true,
+                includeZoomStepsAndFit: true,
+                includeViewOptions: true,
+              ),
+            ],
+          );
+        } else {
+          // Tier E: Compact Mobile (e.g. 320x568, 390x844) — clean 2-row
+          // zero-overflow layout exposing all tools, Undo/Redo, Zoom, and More.
+          content = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  _buildToolsGroup(
+                    context: context,
+                    showLabels: false,
+                    targetSize: targetSize,
+                  ),
+                  _ToolbarGroup(
+                    children: <Widget>[
+                      _buildUndoRedoButtons(
+                        context: context,
+                        showLabels: false,
+                        targetSize: targetSize,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  _buildZoomGroup(
+                    context: context,
+                    targetSize: targetSize,
+                    showStepButtons: true,
+                    showFitButton: true,
+                  ),
+                  _buildOverflowMenuButton(
+                    context: context,
+                    targetSize: targetSize,
+                    showLabel: innerWidth >= 300.0 && textScale <= 1.25,
+                    includeGenerateAndClear: true,
+                    includeZoomStepsAndFit: false,
+                    includeViewOptions: true,
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
 
-    if (isEmbedded) {
-      return content;
-    }
+        if (isEmbedded) {
+          return content;
+        }
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 10 : 14,
-        vertical: isCompact ? 6 : 7,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(bottom: BorderSide(color: colorScheme.outline)),
-      ),
-      child: content,
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontalPad,
+            vertical: widget.isCompact ? 6 : 7,
+          ),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            border: Border(bottom: BorderSide(color: colorScheme.outline)),
+          ),
+          child: content,
+        );
+      },
     );
   }
 }
@@ -481,65 +1026,123 @@ class _VerticalRule extends StatelessWidget {
   }
 }
 
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({
+class _ToolbarActionButton extends StatefulWidget {
+  const _ToolbarActionButton({
     super.key,
     required this.icon,
-    required this.label,
+    this.label,
+    required this.semanticLabel,
     required this.tooltip,
-    required this.selected,
     required this.onPressed,
-    this.compact = false,
+    required this.targetSize,
+    this.selected = false,
+    this.destructive = false,
   });
 
   final IconData icon;
-  final String label;
+  final String? label;
+  final String semanticLabel;
   final String tooltip;
+  final VoidCallback? onPressed;
+  final double targetSize;
   final bool selected;
-  final VoidCallback onPressed;
-  final bool compact;
+  final bool destructive;
+
+  @override
+  State<_ToolbarActionButton> createState() => _ToolbarActionButtonState();
+}
+
+class _ToolbarActionButtonState extends State<_ToolbarActionButton> {
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final Color foreground = selected
-        ? colorScheme.onPrimary
-        : colorScheme.onSurface;
+    final bool enabled = widget.onPressed != null;
+    final bool hasLabel = widget.label != null && widget.label!.isNotEmpty;
 
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        child: ExcludeSemantics(
-          child: Ink(
-            decoration: BoxDecoration(
-              color: selected ? colorScheme.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.circular(7),
+    final Color backgroundColor = widget.selected
+        ? colorScheme.primary
+        : Colors.transparent;
+    final Color foregroundColor;
+    if (!enabled) {
+      foregroundColor = colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
+    } else if (widget.selected) {
+      foregroundColor = colorScheme.onPrimary;
+    } else if (widget.destructive) {
+      foregroundColor = colorScheme.error;
+    } else {
+      foregroundColor = colorScheme.onSurface;
+    }
+
+    final BorderSide focusSide = _focused
+        ? BorderSide(
+            color: widget.selected
+                ? colorScheme.onPrimary
+                : colorScheme.primary,
+            width: 1.8,
+          )
+        : BorderSide.none;
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      selected: widget.selected,
+      label: widget.semanticLabel,
+      onTap: enabled ? widget.onPressed : null,
+      child: Tooltip(
+        message: widget.tooltip,
+        excludeFromSemantics: true,
+        child: Material(
+          color: backgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(7),
+            side: focusSide,
+          ),
+          child: InkWell(
+            onTap: widget.onPressed,
+            excludeFromSemantics: true,
+            onFocusChange: (bool focused) {
+              if (_focused != focused) {
+                setState(() => _focused = focused);
+              }
+            },
+            borderRadius: BorderRadius.circular(7),
+            focusColor: colorScheme.primary.withValues(alpha: 0.14),
+            hoverColor: widget.selected
+                ? colorScheme.onPrimary.withValues(alpha: 0.08)
+                : colorScheme.onSurface.withValues(alpha: 0.06),
+            child: ExcludeSemantics(
               child: Container(
-                constraints: BoxConstraints(minHeight: compact ? 40 : 32),
+                constraints: BoxConstraints(
+                  minWidth: widget.targetSize,
+                  minHeight: widget.targetSize,
+                ),
                 padding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: compact ? 8 : 6,
+                  horizontal: hasLabel ? 9 : 8,
+                  vertical: 4,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    Icon(icon, size: 16, color: foreground),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: foreground,
-                      ),
+                    Icon(
+                      widget.icon,
+                      size: hasLabel ? 16 : 18,
+                      color: foregroundColor,
                     ),
+                    if (hasLabel) ...<Widget>[
+                      const SizedBox(width: 5),
+                      Text(
+                        widget.label!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: foregroundColor,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -551,62 +1154,77 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.tooltip,
+class _ZoomPercentButton extends StatefulWidget {
+  const _ZoomPercentButton({
+    required this.buttonKey,
+    required this.zoomPercent,
+    required this.targetSize,
     required this.onPressed,
-    this.destructive = false,
-    this.compact = false,
   });
 
-  final IconData icon;
-  final String label;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final bool destructive;
-  final bool compact;
+  final Key buttonKey;
+  final int zoomPercent;
+  final double targetSize;
+  final VoidCallback onPressed;
+
+  @override
+  State<_ZoomPercentButton> createState() => _ZoomPercentButtonState();
+}
+
+class _ZoomPercentButtonState extends State<_ZoomPercentButton> {
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool enabled = onPressed != null;
-    final Color foreground = !enabled
-        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
-        : (destructive ? colorScheme.error : colorScheme.onSurface);
-
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: label,
-        child: ExcludeSemantics(
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: true,
+      label: 'Zoom ${widget.zoomPercent} percent, reset to 100%',
+      onTap: widget.onPressed,
+      child: Tooltip(
+        message: 'Reset zoom to 100% (centered)',
+        excludeFromSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: _focused
+                ? BorderSide(color: colorScheme.primary, width: 1.8)
+                : BorderSide.none,
+          ),
           child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(7),
-            child: Container(
-              constraints: BoxConstraints(minHeight: compact ? 40 : 32),
-              padding: EdgeInsets.symmetric(
-                horizontal: 9,
-                vertical: compact ? 8 : 6,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(icon, size: 16, color: foreground),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: TextStyle(
+            key: widget.buttonKey,
+            onTap: widget.onPressed,
+            excludeFromSemantics: true,
+            onFocusChange: (bool focused) {
+              if (_focused != focused) {
+                setState(() => _focused = focused);
+              }
+            },
+            borderRadius: BorderRadius.circular(6),
+            focusColor: colorScheme.primary.withValues(alpha: 0.14),
+            child: ExcludeSemantics(
+              child: Container(
+                constraints: BoxConstraints(
+                  minWidth: 54,
+                  minHeight: widget.targetSize,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Center(
+                  widthFactor: 1.0,
+                  heightFactor: 1.0,
+                  child: Text(
+                    '${widget.zoomPercent}%',
+                    textAlign: TextAlign.center,
+                    style: AppTheme.tabularStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: foreground,
+                      color: colorScheme.onSurface,
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -616,51 +1234,43 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-class _IconOnlyButton extends StatelessWidget {
-  const _IconOnlyButton({
-    super.key,
+class _OverflowMenuRow extends StatelessWidget {
+  const _OverflowMenuRow({
     required this.icon,
-    required this.semanticLabel,
-    required this.tooltip,
-    required this.onPressed,
-    this.compact = false,
+    required this.label,
+    this.enabled = true,
+    this.color,
   });
 
   final IconData icon;
-  final String semanticLabel;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final bool compact;
+  final String label;
+  final bool enabled;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final bool enabled = onPressed != null;
-    final Color foreground = enabled
-        ? colorScheme.onSurface
-        : colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
-
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: semanticLabel,
-        child: ExcludeSemantics(
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(7),
-            child: Container(
-              constraints: BoxConstraints(
-                minWidth: compact ? 40 : 32,
-                minHeight: compact ? 40 : 32,
-              ),
-              padding: EdgeInsets.all(compact ? 8 : 6),
-              child: Icon(icon, size: 17, color: foreground),
+    final Color fg =
+        color ??
+        (enabled
+            ? colorScheme.onSurface
+            : colorScheme.onSurfaceVariant.withValues(alpha: 0.45));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(icon, size: 18, color: fg),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: fg,
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

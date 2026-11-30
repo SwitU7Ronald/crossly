@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/utils/color_utils.dart';
 import '../models/chart_tool.dart';
 import '../models/grid_coord.dart';
 import '../repositories/chart_canvas_repository.dart';
@@ -21,11 +22,13 @@ class HoverOverlayPainter extends CustomPainter {
 
   final Paint _haloPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..isAntiAlias = false
-    ..color = Colors.white;
+    ..isAntiAlias = false;
   final Paint _accentPaint = Paint()
     ..style = PaintingStyle.stroke
     ..isAntiAlias = false;
+
+  static const Color _darkRing = Color(0xFF0E1117);
+  static const Color _lightRing = Color(0xFFFDFBF6);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -51,12 +54,42 @@ class HoverOverlayPainter extends CustomPainter {
     final double inset = cellSize >= 10.0 ? 1.0 : 0.0;
     final Rect outlineRect = inset > 0 ? cellRect.deflate(inset) : cellRect;
 
-    _haloPaint.strokeWidth = cellSize >= 10.0 ? 3.0 : 2.0;
+    final Color? paintedColor = repository.cellAt(hovered.row, hovered.col);
+    final Color cellFill = paintedColor ?? colorScheme.surfaceContainerLowest;
+    final Color toolAccent = repository.activeTool == ChartTool.erase
+        ? colorScheme.secondary
+        : colorScheme.primary;
+
+    final Color opposingAnchor =
+        ColorUtils.contrastRatio(_darkRing, cellFill) >=
+            ColorUtils.contrastRatio(_lightRing, cellFill)
+        ? _darkRing
+        : _lightRing;
+
+    final Color haloColor;
+    final Color innerColor;
+    if (paintedColor == null) {
+      final bool isDark = colorScheme.brightness == Brightness.dark;
+      haloColor =
+          (isDark ? colorScheme.surfaceContainerHighest : colorScheme.surface)
+              .withValues(alpha: 0.92);
+      innerColor = toolAccent;
+    } else {
+      haloColor = opposingAnchor;
+      if (ColorUtils.contrastRatio(toolAccent, paintedColor) >= 3.0 &&
+          ColorUtils.contrastRatio(toolAccent, opposingAnchor) >= 2.0) {
+        innerColor = toolAccent;
+      } else {
+        innerColor = opposingAnchor == _darkRing ? _lightRing : _darkRing;
+      }
+    }
+
+    _haloPaint
+      ..strokeWidth = cellSize >= 10.0 ? 3.2 : 2.2
+      ..color = haloColor;
     _accentPaint
       ..strokeWidth = cellSize >= 10.0 ? 1.6 : 1.2
-      ..color = repository.activeTool == ChartTool.erase
-          ? colorScheme.secondary
-          : colorScheme.primary;
+      ..color = innerColor;
 
     canvas.drawRect(outlineRect, _haloPaint);
     canvas.drawRect(outlineRect, _accentPaint);

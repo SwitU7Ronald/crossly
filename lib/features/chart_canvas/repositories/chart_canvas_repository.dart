@@ -51,6 +51,8 @@ class ChartCanvasRepository extends ChangeNotifier
   double _zoom = 1.0;
   Offset _panOffset = Offset.zero;
   Size? _viewportSize;
+  double _rulerTextScale = 1.0;
+  bool _isAutoFitted = true;
 
   /// Granular notifier for the currently hovered cell so hover updates
   /// do not trigger full-grid repaints or unrelated panel rebuilds.
@@ -113,8 +115,77 @@ class ChartCanvasRepository extends ChangeNotifier
   /// Whether individual grid box borders (minor grid lines) are drawn.
   bool get showGridBorders => _showGridBorders;
 
-  /// Current canvas zoom multiplier clamped to `[minZoom, maxZoom]`.
+  /// Current canvas zoom multiplier clamped to `[effectiveMinZoom, effectiveMaxZoom]`.
   double get zoom => _zoom;
+
+  /// Dynamic minimum zoom allowing even huge charts to fit narrow mobile viewports.
+  double get effectiveMinZoom {
+    final double unscaledW =
+        _dimensions.actualWidthInches * MeasurementUtils.basePixelsPerInch;
+    final double unscaledH =
+        _dimensions.actualHeightInches * MeasurementUtils.basePixelsPerInch;
+    final double maxUnscaledSide = math.max(unscaledW, unscaledH);
+    if (!maxUnscaledSide.isFinite || maxUnscaledSide <= 0) {
+      return minZoom;
+    }
+    final double floorByPixels = math.max(0.0005, 24.0 / maxUnscaledSide);
+    final Size? vp = _viewportSize;
+    if (vp == null || !_isValidSize(vp)) {
+      return math.min(
+        minZoom,
+        math.max(floorByPixels, 120.0 / maxUnscaledSide),
+      );
+    }
+    final double fitZoom = _computeRawFitZoom(vp, _responsiveFitPadding(vp));
+    return math.min(minZoom, math.max(floorByPixels, fitZoom * 0.75));
+  }
+
+  /// Dynamic maximum zoom ensuring fine physical box sizes can zoom comfortably
+  /// past single-number readability.
+  double get effectiveMaxZoom {
+    final double unscaledCell = _unscaledCellSize;
+    if (!unscaledCell.isFinite || unscaledCell <= 0) {
+      return maxZoom;
+    }
+    final double fineBoxZoom = (240.0 / unscaledCell).clamp(maxZoom, 1024.0);
+    return math.max(maxZoom, fineBoxZoom);
+  }
+
+  /// Whether the chart can be zoomed out further from the current [zoom].
+  bool get canZoomOut => _zoom > effectiveMinZoom + 1e-6;
+
+  /// Whether the chart can be zoomed in further from the current [zoom].
+  bool get canZoomIn => _zoom < effectiveMaxZoom - 1e-6;
+
+  /// Whether the current viewport transform is in automatic fit mode (no manual
+  /// pan/zoom overrides since the last fit/dimension reset).
+  bool get isAutoFitted => _isAutoFitted;
+
+  /// Clamped text scale factor currently used to size canvas coordinate rulers.
+  double get rulerTextScale => _rulerTextScale;
+
+  /// Height of the top column-ruler strip in logical pixels for [textScale].
+  static double topRulerHeight({double textScale = 1.0}) {
+    final double clamped = textScale.clamp(0.9, 1.45);
+    return (20.0 + (clamped - 1.0) * 14.0).clamp(18.0, 28.0).ceilToDouble();
+  }
+
+  /// Width of the left row-ruler strip in logical pixels for [rows] and [textScale].
+  static double leftRulerWidthForRows(int rows, {double textScale = 1.0}) {
+    final double baseWidth;
+    if (rows >= 1000) {
+      baseWidth = 34.0;
+    } else if (rows >= 100) {
+      baseWidth = 27.0;
+    } else {
+      baseWidth = 22.0;
+    }
+    final double clamped = textScale.clamp(0.9, 1.45);
+    if (clamped <= 1.0) {
+      return baseWidth;
+    }
+    return ((baseWidth - 6.5) * clamped + 7.5).ceilToDouble();
+  }
 
   double get _unscaledCellSize =>
       _dimensions.boxSizeInches * MeasurementUtils.basePixelsPerInch;
@@ -199,9 +270,31 @@ class ChartCanvasRepository extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Updates the known inner grid viewport [size] and keeps centered/fitted views
-  /// smoothly centered on resize without firing redundant notifications.
-  void setViewportSize(Size size) {
+  /// Updates the clamped ruler text scale factor so fit clearance matches active
+  /// accessibility text scaling without clipping ruler labels.
+  void setRulerTextScale(double textScale) {
+    if (!textScale.isFinite) {
+      return;
+    }
+    final double next = textScale.clamp(0.9, 1.45).toDouble();
+    if ((next - _rulerTextScale).abs() < 1e-3) {
+      return;
+    }
+    _rulerTextScale = next;
+    if (_isAutoFitted &&
+        _viewportSize != null &&
+        _isValidSize(_viewportSize!)) {
+      final bool changed = _applyAutoFit(_viewportSize!);
+      if (changed) {
+        viewportNotifier.notifyListeners();
+      }
+    }
+  }
+
+  /// Updates the known inner grid viewport [size]. In auto-fit mode, re-fits
+  /// smoothly (optionally deferring intermediate small animation steps via
+  /// [deferAutoFit]); in manual pan/zoom mode, preserves the viewport focal center.
+  void setViewportSize(Size size, {bool deferAutoFit = false}) {
     if (!_isValidSize(size) || _viewportSize == size) {
       return;
     }
@@ -211,36 +304,81 @@ class ChartCanvasRepository extends ChangeNotifier
       return;
     }
 
-    final double gridWidth = columns * cellPixelSize;
-    final double gridHeight = rows * cellPixelSize;
-    final bool fitsX = gridWidth <= size.width + 1e-3;
-    final bool fitsY = gridHeight <= size.height + 1e-3;
-    final bool wasCenteredX =
-        (_panOffset.dx - (oldSize.width - gridWidth) / 2).abs() < 2.0;
-    final bool wasCenteredY =
-        (_panOffset.dy - (oldSize.height - gridHeight) / 2).abs() < 2.0;
+    if (_isAutoFitted) {
+      final bool stillFitsInside = _gridFitsComfortablyIn(size);
+      if (deferAutoFit && stillFitsInside) {
+        final double gridWidth = columns * cellPixelSize;
+        final double gridHeight = rows * cellPixelSize;
+        final EdgeInsets pad = _responsiveFitPadding(size);
+        final double availW = math.max(40.0, size.width - pad.horizontal);
+        final double availH = math.max(40.0, size.height - pad.vertical);
+        final Offset nextPan = Offset(
+          pad.left + (availW - gridWidth) / 2,
+          pad.top + (availH - gridHeight) / 2,
+        );
+        if ((nextPan - _panOffset).distance > 1e-4) {
+          _panOffset = nextPan;
+          viewportNotifier.notifyListeners();
+        }
+        return;
+      }
 
-    double nextDx = _panOffset.dx;
-    double nextDy = _panOffset.dy;
-
-    if (fitsX || wasCenteredX) {
-      nextDx = (size.width - gridWidth) / 2;
-    } else {
-      nextDx += (size.width - oldSize.width) / 2;
-      nextDx = nextDx.clamp(size.width - gridWidth, 0.0);
+      if (_applyAutoFit(size)) {
+        viewportNotifier.notifyListeners();
+      }
+      return;
     }
 
-    if (fitsY || wasCenteredY) {
-      nextDy = (size.height - gridHeight) / 2;
+    final double gridWidth = columns * cellPixelSize;
+    final double gridHeight = rows * cellPixelSize;
+    double nextDx = _panOffset.dx + (size.width - oldSize.width) / 2;
+    double nextDy = _panOffset.dy + (size.height - oldSize.height) / 2;
+
+    final double leftGuard = showLayoutNumbers
+        ? leftRulerWidthForRows(rows, textScale: _rulerTextScale)
+        : 0.0;
+    final double topGuard = showLayoutNumbers
+        ? topRulerHeight(textScale: _rulerTextScale)
+        : 0.0;
+
+    if (gridWidth > size.width) {
+      final double minDx = size.width - gridWidth - 16.0;
+      final double maxDx = math.max(minDx, leftGuard + 16.0);
+      nextDx = nextDx.clamp(minDx, maxDx);
     } else {
-      nextDy += (size.height - oldSize.height) / 2;
-      nextDy = nextDy.clamp(size.height - gridHeight, 0.0);
+      final double minDx = math.min(0.0, 40.0 - gridWidth);
+      final double maxDx = math.max(minDx, size.width - 40.0);
+      nextDx = nextDx.clamp(minDx, maxDx);
+    }
+
+    if (gridHeight > size.height) {
+      final double minDy = size.height - gridHeight - 16.0;
+      final double maxDy = math.max(minDy, topGuard + 16.0);
+      nextDy = nextDy.clamp(minDy, maxDy);
+    } else {
+      final double minDy = math.min(0.0, 40.0 - gridHeight);
+      final double maxDy = math.max(minDy, size.height - 40.0);
+      nextDy = nextDy.clamp(minDy, maxDy);
     }
 
     final Offset nextPan = Offset(nextDx, nextDy);
     if ((nextPan - _panOffset).distance > 1e-4) {
       _panOffset = nextPan;
       viewportNotifier.notifyListeners();
+    }
+  }
+
+  /// Re-applies automatic fit using current viewport dimensions if [isAutoFitted]
+  /// is active (for example after a sidebar slide animation settles).
+  void reapplyAutoFit() {
+    if (!_isAutoFitted ||
+        _viewportSize == null ||
+        !_isValidSize(_viewportSize!)) {
+      return;
+    }
+    if (_applyAutoFit(_viewportSize!)) {
+      viewportNotifier.notifyListeners();
+      notifyListeners();
     }
   }
 
@@ -251,6 +389,7 @@ class ChartCanvasRepository extends ChangeNotifier
       return;
     }
     _viewportSize ??= targetSize;
+    _isAutoFitted = false;
     final double gridWidth = columns * cellPixelSize;
     final double gridHeight = rows * cellPixelSize;
     final Offset centered = Offset(
@@ -363,12 +502,12 @@ class ChartCanvasRepository extends ChangeNotifier
         (oldDimensions.actualHeightInches - nextDimensions.actualHeightInches)
                 .abs() >
             1e-9;
+    bool viewportChanged = false;
     if (layoutChanged && _viewportSize != null) {
-      _applyFitToViewport(
-        _viewportSize!,
-        const EdgeInsets.all(24),
-        maxAutoZoom: 1.0,
-      );
+      viewportChanged = _applyAutoFit(_viewportSize!);
+    }
+    if (viewportChanged) {
+      viewportNotifier.notifyListeners();
     }
     notifyListeners();
   }
@@ -434,12 +573,12 @@ class ChartCanvasRepository extends ChangeNotifier
     _cells = rotatedCells;
     _recomputeStats();
     _clampHoveredCell();
+    bool viewportChanged = false;
     if ((oldRows != newRows || oldCols != newCols) && _viewportSize != null) {
-      _applyFitToViewport(
-        _viewportSize!,
-        const EdgeInsets.all(24),
-        maxAutoZoom: 1.0,
-      );
+      viewportChanged = _applyAutoFit(_viewportSize!);
+    }
+    if (viewportChanged) {
+      viewportNotifier.notifyListeners();
     }
     notifyListeners();
   }
@@ -717,12 +856,12 @@ class ChartCanvasRepository extends ChangeNotifier
         (previousDims.actualHeightInches - _dimensions.actualHeightInches)
                 .abs() >
             1e-9;
+    bool viewportChanged = false;
     if (dimensionsChanged && _viewportSize != null) {
-      _applyFitToViewport(
-        _viewportSize!,
-        const EdgeInsets.all(24),
-        maxAutoZoom: 1.0,
-      );
+      viewportChanged = _applyAutoFit(_viewportSize!);
+    }
+    if (viewportChanged) {
+      viewportNotifier.notifyListeners();
     }
     notifyListeners();
   }
@@ -737,12 +876,12 @@ class ChartCanvasRepository extends ChangeNotifier
     _redoStack.add(_captureSnapshot());
     final ChartSnapshot previous = _undoStack.removeLast();
     _restoreSnapshot(previous);
+    bool viewportChanged = false;
     if (prevDims != _dimensions && _viewportSize != null) {
-      _applyFitToViewport(
-        _viewportSize!,
-        const EdgeInsets.all(24),
-        maxAutoZoom: 1.0,
-      );
+      viewportChanged = _applyAutoFit(_viewportSize!);
+    }
+    if (viewportChanged) {
+      viewportNotifier.notifyListeners();
     }
     notifyListeners();
   }
@@ -757,24 +896,27 @@ class ChartCanvasRepository extends ChangeNotifier
     _pushUndoSnapshot(_captureSnapshot());
     final ChartSnapshot next = _redoStack.removeLast();
     _restoreSnapshot(next);
+    bool viewportChanged = false;
     if (prevDims != _dimensions && _viewportSize != null) {
-      _applyFitToViewport(
-        _viewportSize!,
-        const EdgeInsets.all(24),
-        maxAutoZoom: 1.0,
-      );
+      viewportChanged = _applyAutoFit(_viewportSize!);
+    }
+    if (viewportChanged) {
+      viewportNotifier.notifyListeners();
     }
     notifyListeners();
   }
 
-  /// Sets absolute zoom level clamped to `[minZoom, maxZoom]`, anchored at
-  /// [focalPoint] or the viewport center when [focalPoint] is omitted.
+  /// Sets absolute zoom level clamped to `[effectiveMinZoom, effectiveMaxZoom]`,
+  /// anchored at [focalPoint] or the viewport center when [focalPoint] is omitted.
   void setZoom(double newZoom, {Offset? focalPoint}) {
     if (!newZoom.isFinite) {
       return;
     }
     final double oldZoom = _zoom;
-    final double clampedZoom = newZoom.clamp(minZoom, maxZoom).toDouble();
+    final double clampedZoom = newZoom
+        .clamp(effectiveMinZoom, effectiveMaxZoom)
+        .toDouble();
+    _isAutoFitted = false;
     if ((clampedZoom - oldZoom).abs() < 1e-6) {
       return;
     }
@@ -808,7 +950,11 @@ class ChartCanvasRepository extends ChangeNotifier
 
   /// Sets the canvas grid top-left offset.
   void setPanOffset(Offset offset) {
-    if (!offset.dx.isFinite || !offset.dy.isFinite || offset == _panOffset) {
+    if (!offset.dx.isFinite || !offset.dy.isFinite) {
+      return;
+    }
+    _isAutoFitted = false;
+    if (offset == _panOffset) {
       return;
     }
     _panOffset = offset;
@@ -821,31 +967,45 @@ class ChartCanvasRepository extends ChangeNotifier
   }
 
   /// Fits and centers the full grid inside [viewportSize] (or [this.viewportSize]),
-  /// scaling up to [maxAutoZoom] (defaults to [maxZoom]).
+  /// scaling up to [maxAutoZoom] (or an adaptive ceiling when omitted).
   void fitToViewport([
     Size? viewportSize,
-    EdgeInsets padding = const EdgeInsets.all(24),
-    double maxAutoZoom = maxZoom,
+    EdgeInsets? padding,
+    double? maxAutoZoom,
   ]) {
     final Size? targetSize = viewportSize ?? _viewportSize;
     if (targetSize == null || !_isValidSize(targetSize)) {
       return;
     }
     _viewportSize ??= targetSize;
-    _applyFitToViewport(targetSize, padding, maxAutoZoom: maxAutoZoom);
-    notifyListeners();
+    final EdgeInsets resolvedPadding =
+        padding ?? _responsiveFitPadding(targetSize);
+    final double resolvedMaxAutoZoom =
+        maxAutoZoom ?? _adaptiveAutoFitMaxZoom(cellCeilingPixels: 240.0);
+    final bool changed = _applyFitToViewport(
+      targetSize,
+      resolvedPadding,
+      maxAutoZoom: resolvedMaxAutoZoom,
+    );
+    if (changed) {
+      viewportNotifier.notifyListeners();
+      notifyListeners();
+    }
   }
 
-  /// Renders the canvas at true `100%` (`1.0x`) physical layout size when it fits inside
-  /// [viewportSize], or scales down (`< 1.0x`) to fit cleanly when larger than the viewport.
+  /// Scales and centers the canvas to fit [viewportSize] cleanly without
+  /// capping small/fine-box charts to `1.0x` when pixels fit comfortably.
   void applyPhysicalLayoutSize([Size? viewportSize]) {
     final Size? targetSize = viewportSize ?? _viewportSize;
     if (targetSize == null || !_isValidSize(targetSize)) {
       return;
     }
     _viewportSize ??= targetSize;
-    _applyFitToViewport(targetSize, const EdgeInsets.all(24), maxAutoZoom: 1.0);
-    notifyListeners();
+    final bool changed = _applyAutoFit(targetSize);
+    if (changed) {
+      viewportNotifier.notifyListeners();
+      notifyListeners();
+    }
   }
 
   /// Resets view to `100%` (`1.0x`) true physical layout size centered in
@@ -857,6 +1017,7 @@ class ChartCanvasRepository extends ChangeNotifier
       _viewportSize ??= targetSize;
     }
 
+    _isAutoFitted = false;
     const double nextZoom = 1.0;
     final double gridWidth =
         _dimensions.actualWidthInches * MeasurementUtils.basePixelsPerInch;
@@ -875,6 +1036,7 @@ class ChartCanvasRepository extends ChangeNotifier
     }
     _zoom = nextZoom;
     _panOffset = nextPan;
+    viewportNotifier.notifyListeners();
     notifyListeners();
   }
 
@@ -885,20 +1047,76 @@ class ChartCanvasRepository extends ChangeNotifier
         size.height > 0;
   }
 
-  void _applyFitToViewport(
-    Size viewportSize,
-    EdgeInsets padding, {
-    double maxAutoZoom = maxZoom,
-  }) {
+  double _adaptiveAutoFitMaxZoom({double cellCeilingPixels = 200.0}) {
+    final double unscaledCell = _unscaledCellSize;
+    if (!unscaledCell.isFinite || unscaledCell <= 0) {
+      return effectiveMaxZoom;
+    }
+    return math
+        .max(1.0, cellCeilingPixels / unscaledCell)
+        .clamp(effectiveMinZoom, effectiveMaxZoom);
+  }
+
+  EdgeInsets _responsiveFitPadding(Size viewportSize) {
+    final double w = viewportSize.width;
+    final double h = viewportSize.height;
+    final double minSide = math.min(w, h);
+
+    final double baseMargin;
+    if (w < 380.0 || minSide < 280.0) {
+      baseMargin = 8.0;
+    } else if (w < 680.0 || minSide < 460.0) {
+      baseMargin = 12.0;
+    } else if (w < 1200.0) {
+      baseMargin = 18.0;
+    } else if (w < 1700.0) {
+      baseMargin = 24.0;
+    } else {
+      baseMargin = 32.0;
+    }
+
+    final double leftRuler = showLayoutNumbers
+        ? leftRulerWidthForRows(rows, textScale: _rulerTextScale)
+        : 0.0;
+    final double topRuler = showLayoutNumbers
+        ? topRulerHeight(textScale: _rulerTextScale)
+        : 0.0;
+
+    double left = showLayoutNumbers
+        ? leftRuler + math.max(4.0, baseMargin * 0.65)
+        : baseMargin;
+    double top = showLayoutNumbers
+        ? topRuler + math.max(4.0, baseMargin * 0.65)
+        : baseMargin;
+    double right = baseMargin;
+    double bottom = baseMargin;
+
+    final double maxHorizontalPad = math.max(0.0, w - 40.0);
+    if (left + right > maxHorizontalPad) {
+      final double scale = maxHorizontalPad / (left + right);
+      left = math.min(maxHorizontalPad, math.max(leftRuler, left * scale));
+      right = math.max(0.0, maxHorizontalPad - left);
+    }
+
+    final double maxVerticalPad = math.max(0.0, h - 40.0);
+    if (top + bottom > maxVerticalPad) {
+      final double scale = maxVerticalPad / (top + bottom);
+      top = math.min(maxVerticalPad, math.max(topRuler, top * scale));
+      bottom = math.max(0.0, maxVerticalPad - top);
+    }
+
+    return EdgeInsets.fromLTRB(left, top, right, bottom);
+  }
+
+  double _computeRawFitZoom(Size viewportSize, EdgeInsets padding) {
     final double availableWidth = math.max(
-      40.0,
+      24.0,
       viewportSize.width - padding.horizontal,
     );
     final double availableHeight = math.max(
-      40.0,
+      24.0,
       viewportSize.height - padding.vertical,
     );
-
     final double unscaledWidth =
         _dimensions.actualWidthInches * MeasurementUtils.basePixelsPerInch;
     final double unscaledHeight =
@@ -909,20 +1127,74 @@ class ChartCanvasRepository extends ChangeNotifier
     final double fitH = unscaledHeight > 0
         ? availableHeight / unscaledHeight
         : 1.0;
-    final double effectiveMax = math.max(
-      minZoom,
-      math.min(maxZoom, maxAutoZoom),
+    return math.min(fitW, fitH);
+  }
+
+  bool _gridFitsComfortablyIn(Size viewportSize) {
+    final EdgeInsets pad = _responsiveFitPadding(viewportSize);
+    final double availableWidth = math.max(
+      24.0,
+      viewportSize.width - pad.horizontal,
     );
-    final double targetZoom = math.min(fitW, fitH).clamp(minZoom, effectiveMax);
+    final double availableHeight = math.max(
+      24.0,
+      viewportSize.height - pad.vertical,
+    );
+    final double gridWidth = columns * cellPixelSize;
+    final double gridHeight = rows * cellPixelSize;
+    return gridWidth <= availableWidth + 1.0 &&
+        gridHeight <= availableHeight + 1.0;
+  }
+
+  bool _applyAutoFit(Size viewportSize) {
+    return _applyFitToViewport(
+      viewportSize,
+      _responsiveFitPadding(viewportSize),
+      maxAutoZoom: _adaptiveAutoFitMaxZoom(),
+    );
+  }
+
+  bool _applyFitToViewport(
+    Size viewportSize,
+    EdgeInsets padding, {
+    double? maxAutoZoom,
+  }) {
+    final double availableWidth = math.max(
+      24.0,
+      viewportSize.width - padding.horizontal,
+    );
+    final double availableHeight = math.max(
+      24.0,
+      viewportSize.height - padding.vertical,
+    );
+
+    final double unscaledWidth =
+        _dimensions.actualWidthInches * MeasurementUtils.basePixelsPerInch;
+    final double unscaledHeight =
+        _dimensions.actualHeightInches * MeasurementUtils.basePixelsPerInch;
+    final double rawFit = _computeRawFitZoom(viewportSize, padding);
+    final double minAllowed = effectiveMinZoom;
+    final double maxAllowed = effectiveMaxZoom;
+    final double effectiveMax = math.max(
+      minAllowed,
+      math.min(maxAllowed, maxAutoZoom ?? maxAllowed),
+    );
+    final double targetZoom = rawFit.clamp(minAllowed, effectiveMax).toDouble();
 
     final double fittedWidth = unscaledWidth * targetZoom;
     final double fittedHeight = unscaledHeight * targetZoom;
-
-    _zoom = targetZoom;
-    _panOffset = Offset(
+    final Offset nextPan = Offset(
       padding.left + (availableWidth - fittedWidth) / 2,
       padding.top + (availableHeight - fittedHeight) / 2,
     );
+
+    _isAutoFitted = true;
+    final bool changed =
+        (targetZoom - _zoom).abs() > 1e-6 ||
+        (nextPan - _panOffset).distance > 1e-4;
+    _zoom = targetZoom;
+    _panOffset = nextPan;
+    return changed;
   }
 
   void _applyLine(int r0, int c0, int r1, int c1, Color? targetColor) {
