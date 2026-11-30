@@ -9,29 +9,61 @@ enum RandomPatternAlgorithm {
     'Auto Craft',
     'Composes a procedural craft design from your settings',
   ),
-  starLattice(
-    'Star & Lattice',
-    'Crisp 8-point Nordic stars and interlocking diamond trellises',
+  diamondLattice(
+    'Diamond Lattice',
+    'Classic interlocking diamonds and crisp geometric trellis',
   ),
-  medallion(
-    'Framed Medallion',
-    'Concentric stepped diamond medallion with corner anchors',
+  chevronZigzag(
+    'Chevron & Zigzag',
+    'Bold directional chevrons and herringbone weave bands',
   ),
-  folkRunner(
-    'Folk Runner',
-    'Orientation-aware sash of hooked diamonds, chevrons, and stars',
+  mandalaMedallion(
+    'Mandala Medallion',
+    'Centered radial medallion with concentric stepped rings',
   ),
-  bandedTapestry(
-    'Banded Tapestry',
-    'Horizontal chevron, checker, and stepped diamond bands',
+  floralBotanical(
+    'Floral & Leaves',
+    'Symmetrical botanical petals, vines, and folk blossoms',
   ),
-  floralRosette(
-    'Floral & Scroll',
-    'Symmetrical petal rosettes, leaves, and scrolled folk hooks',
+  nordicStar(
+    'Nordic Star',
+    'Traditional 8-point Scandinavian stars and winter motifs',
   ),
-  weaveDraft(
-    'Warp & Weft',
-    'Procedural woven draft from warp, weft, and tie-up rules',
+  ginghamPlaid(
+    'Gingham & Plaid',
+    'Crisp intersecting tartan checks and woven stripes',
+  ),
+  basketWeave(
+    'Basketweave',
+    'Over-under woven blocks with textured warp and weft',
+  ),
+  mosaicTile(
+    'Mosaic Tile',
+    'Repeating stepped tile medallions with crisp framing',
+  ),
+  tribalKilim(
+    'Kilim & Folk',
+    'Hooked kilim diamonds, stepped triangles, and runner bands',
+  ),
+  polkaScatter(
+    'Polka & Confetti',
+    'Playful scattered micro-motifs and rhythmic dot repeats',
+  ),
+  heartSampler(
+    'Hearts & Sampler',
+    'Classic cross-stitch hearts and heirloom sampler motifs',
+  ),
+  christmasTree(
+    'Christmas Tree',
+    'Evergreen pine trees with star toppers and ornaments',
+  ),
+  sacredCross(
+    'Sacred Cross',
+    'Classic Christian crosses with sanctuary accents',
+  ),
+  stainedGlass(
+    'Stained Glass',
+    'Cathedral rose window and gothic arch leadwork',
   ),
   textPattern(
     'Text',
@@ -51,8 +83,13 @@ enum RandomPatternAlgorithm {
 
   /// Whether this algorithm supports brick/half-drop column shifting.
   bool get supportsHalfDrop =>
-      this == RandomPatternAlgorithm.starLattice ||
-      this == RandomPatternAlgorithm.floralRosette ||
+      this == RandomPatternAlgorithm.diamondLattice ||
+      this == RandomPatternAlgorithm.nordicStar ||
+      this == RandomPatternAlgorithm.floralBotanical ||
+      this == RandomPatternAlgorithm.polkaScatter ||
+      this == RandomPatternAlgorithm.heartSampler ||
+      this == RandomPatternAlgorithm.christmasTree ||
+      this == RandomPatternAlgorithm.sacredCross ||
       this == RandomPatternAlgorithm.autoMix;
 }
 
@@ -124,7 +161,6 @@ enum PatternGroundMode {
 /// Source strategy used to resolve the active palette for pattern generation.
 enum RandomPatternPaletteMode {
   auto('Auto Palette'),
-  chart('Chart Colors'),
   custom('Custom');
 
   const RandomPatternPaletteMode(this.label);
@@ -133,15 +169,26 @@ enum RandomPatternPaletteMode {
   final String label;
 }
 
+enum PatternTextAlign {
+  left('Left'),
+  center('Center'),
+  right('Right');
+
+  const PatternTextAlign(this.label);
+
+  /// User-facing alignment label.
+  final String label;
+}
+
 /// Immutable configuration for the deterministic craft-parametric `RandomPatternGenerator`.
 @immutable
 class RandomPatternConfig {
   const RandomPatternConfig({
     this.algorithm = RandomPatternAlgorithm.autoMix,
-    this.symmetry = PatternSymmetry.fourWay,
-    this.borderStyle = PatternBorderStyle.zigzag,
+    this.symmetry = PatternSymmetry.radial,
+    this.borderStyle = PatternBorderStyle.none,
     this.borderThickness = defaultBorderWidth,
-    this.complexity = PatternComplexity.balanced,
+    this.complexity = PatternComplexity.intricate,
     this.groundMode = PatternGroundMode.unpainted,
     this.tileWidth = defaultTileSize,
     this.tileHeight = defaultTileSize,
@@ -155,6 +202,10 @@ class RandomPatternConfig {
     this.seed = defaultSeed,
     this.lockSeed = false,
     this.customText = 'CROSSLY',
+    this.textAlign = PatternTextAlign.center,
+    this.textScale = defaultTextScale,
+    this.textLetterSpacing = defaultTextLetterSpacing,
+    this.textLineSpacing = defaultTextLineSpacing,
   }) : // Named parameters cannot start with '_' (`this._customColors`), while the
        // `customColors` getter enforces unmodifiable opaque invariants on const instances.
        // ignore: prefer_initializing_formals
@@ -170,7 +221,19 @@ class RandomPatternConfig {
 
   static const int minBorderWidth = 1;
   static const int maxBorderWidth = 4;
-  static const int defaultBorderWidth = 2;
+  static const int defaultBorderWidth = 1;
+
+  static const int minTextScale = 1;
+  static const int maxTextScale = 8;
+  static const int defaultTextScale = 1;
+
+  static const int minTextLetterSpacing = 0;
+  static const int maxTextLetterSpacing = 10;
+  static const int defaultTextLetterSpacing = 1;
+
+  static const int minTextLineSpacing = 1;
+  static const int maxTextLineSpacing = 12;
+  static const int defaultTextLineSpacing = 2;
 
   static const double minDensity = 0.10;
   static const double maxDensity = 1.0;
@@ -178,7 +241,7 @@ class RandomPatternConfig {
 
   static const int minColorCount = 2;
   static const int maxColorCount = 8;
-  static const int defaultColorCount = 3;
+  static const int defaultColorCount = 2;
 
   static const int minSeed = 0;
   static const int maxSeed = 999999;
@@ -245,6 +308,18 @@ class RandomPatternConfig {
   /// Multi-line text rendered when [algorithm] is [RandomPatternAlgorithm.textPattern].
   final String customText;
 
+  /// Horizontal alignment for multi-line text patterns.
+  final PatternTextAlign textAlign;
+
+  /// Pixel scale multiplier (1–8) for text glyphs.
+  final int textScale;
+
+  /// Horizontal gap in boxes between characters.
+  final int textLetterSpacing;
+
+  /// Vertical gap in boxes between lines of text.
+  final int textLineSpacing;
+
   /// Returns a copy with specified fields updated, syncing linked tile dimensions
   /// and normalizing [customColors] as unmodifiable opaque colors.
   RandomPatternConfig copyWith({
@@ -266,6 +341,10 @@ class RandomPatternConfig {
     int? seed,
     bool? lockSeed,
     String? customText,
+    PatternTextAlign? textAlign,
+    int? textScale,
+    int? textLetterSpacing,
+    int? textLineSpacing,
   }) {
     final bool nextLinked = linkTileDimensions ?? this.linkTileDimensions;
     int nextWidth = tileWidth ?? this.tileWidth;
@@ -302,6 +381,10 @@ class RandomPatternConfig {
       seed: seed ?? this.seed,
       lockSeed: lockSeed ?? this.lockSeed,
       customText: customText ?? this.customText,
+      textAlign: textAlign ?? this.textAlign,
+      textScale: textScale ?? this.textScale,
+      textLetterSpacing: textLetterSpacing ?? this.textLetterSpacing,
+      textLineSpacing: textLineSpacing ?? this.textLineSpacing,
     );
   }
 
@@ -334,11 +417,22 @@ class RandomPatternConfig {
       fillEmptyOnly: fillEmptyOnly,
       seed: seed.clamp(minSeed, maxSeed),
       lockSeed: lockSeed,
+      customText: customText,
+      textAlign: textAlign,
+      textScale: textScale.clamp(minTextScale, maxTextScale),
+      textLetterSpacing: textLetterSpacing.clamp(
+        minTextLetterSpacing,
+        maxTextLetterSpacing,
+      ),
+      textLineSpacing: textLineSpacing.clamp(
+        minTextLineSpacing,
+        maxTextLineSpacing,
+      ),
     );
   }
 
   /// Resolves the physical width/height context hint for algorithms that adapt to
-  /// chart orientation (such as [RandomPatternAlgorithm.folkRunner]).
+  /// chart orientation (such as [RandomPatternAlgorithm.tribalKilim]).
   static ChartOrientation inferOrientation(int rows, int columns) {
     return columns > rows
         ? ChartOrientation.landscape
@@ -388,11 +482,15 @@ class RandomPatternConfig {
         other.fillEmptyOnly == fillEmptyOnly &&
         other.seed == seed &&
         other.lockSeed == lockSeed &&
-        other.customText == customText;
+        other.customText == customText &&
+        other.textAlign == textAlign &&
+        other.textScale == textScale &&
+        other.textLetterSpacing == textLetterSpacing &&
+        other.textLineSpacing == textLineSpacing;
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll(<Object?>[
     algorithm,
     symmetry,
     borderStyle,
@@ -413,7 +511,11 @@ class RandomPatternConfig {
     seed,
     lockSeed,
     customText,
-  );
+    textAlign,
+    textScale,
+    textLetterSpacing,
+    textLineSpacing,
+  ]);
 
   @override
   String toString() {

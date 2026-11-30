@@ -71,10 +71,19 @@ class RandomPatternPanel extends StatefulWidget {
   State<RandomPatternPanel> createState() => _RandomPatternPanelState();
 }
 
+enum _GeneratorMode {
+  pattern('Pattern', 'Create procedural motifs & weaves'),
+  text('Text', 'Create multi-line pixel & cross-stitch lettering');
+
+  const _GeneratorMode(this.label, this.description);
+  final String label;
+  final String description;
+}
+
 enum _GeneratorTab {
-  style('Style', 'Style', Icons.style_rounded),
-  layout('Layout', 'Layout', Icons.grid_view_rounded),
-  colors('Colors & Seed', 'Colors', Icons.palette_rounded);
+  style('Design', 'Design', Icons.style_rounded),
+  layout('Layout & Border', 'Layout', Icons.grid_view_rounded),
+  colors('Colors', 'Colors', Icons.palette_rounded);
 
   const _GeneratorTab(this.label, this.shortLabel, this.icon);
   final String label;
@@ -83,9 +92,8 @@ enum _GeneratorTab {
 }
 
 class _RandomPatternPanelState extends State<RandomPatternPanel> {
-  static const List<int> _densityPresets = <int>[25, 50, 75, 100];
-
   _GeneratorTab _selectedTab = _GeneratorTab.style;
+  RandomPatternAlgorithm _lastPatternAlgorithm = RandomPatternAlgorithm.autoMix;
 
   late final TextEditingController _seedController;
   late final FocusNode _seedFocusNode;
@@ -108,7 +116,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
   late Map<Color, int> _lastColorCounts;
 
   String? _seedError;
-  bool _isApplyingSeedEdit = false;
+  final bool _isApplyingSeedEdit = false;
   bool _isApplyingCustomTextEdit = false;
 
   late List<int> _seedHistory;
@@ -317,57 +325,6 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     _clearSeedError();
   }
 
-  void _onSeedChanged(String raw) {
-    final String trimmed = raw.trim();
-    if (trimmed.isEmpty) {
-      setState(() {
-        _seedError =
-            'Enter ${RandomPatternConfig.minSeed}–${RandomPatternConfig.maxSeed}';
-      });
-      return;
-    }
-    final int? parsed = int.tryParse(trimmed);
-    if (parsed == null ||
-        parsed < RandomPatternConfig.minSeed ||
-        parsed > RandomPatternConfig.maxSeed) {
-      setState(() {
-        _seedError =
-            'Must be ${RandomPatternConfig.minSeed}–${RandomPatternConfig.maxSeed}';
-      });
-      return;
-    }
-
-    _clearSeedError();
-    _isApplyingSeedEdit = true;
-    try {
-      widget.patternRepository.updateConfig(seed: parsed);
-    } finally {
-      _isApplyingSeedEdit = false;
-    }
-  }
-
-  void _onSeedSubmitted(String raw) {
-    final int? parsed = int.tryParse(raw.trim());
-    if (parsed == null ||
-        parsed < RandomPatternConfig.minSeed ||
-        parsed > RandomPatternConfig.maxSeed) {
-      setState(() {
-        _seedError =
-            'Must be ${RandomPatternConfig.minSeed}–${RandomPatternConfig.maxSeed}';
-      });
-      return;
-    }
-    _syncSeedText(parsed);
-    _clearSeedError();
-    _isApplyingSeedEdit = true;
-    try {
-      widget.patternRepository.updateConfig(seed: parsed);
-    } finally {
-      _isApplyingSeedEdit = false;
-    }
-    _seedFocusNode.unfocus();
-  }
-
   void _onCustomTextChanged(String value) {
     _isApplyingCustomTextEdit = true;
     try {
@@ -509,6 +466,45 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     return fullResCells;
   }
 
+  Widget _buildModeSelector(
+    RandomPatternConfig config,
+    RandomPatternRepository pattern,
+  ) {
+    final bool isText = config.algorithm == RandomPatternAlgorithm.textPattern;
+    return SegmentedButton<_GeneratorMode>(
+      key: const Key('random_pattern_mode_selector'),
+      showSelectedIcon: false,
+      segments: _GeneratorMode.values
+          .map(
+            (_GeneratorMode mode) => ButtonSegment<_GeneratorMode>(
+              value: mode,
+              label: Text(mode.label),
+              icon: Icon(
+                mode == _GeneratorMode.text
+                    ? Icons.text_fields_rounded
+                    : Icons.auto_awesome_rounded,
+                size: 16,
+              ),
+            ),
+          )
+          .toList(growable: false),
+      selected: <_GeneratorMode>{
+        isText ? _GeneratorMode.text : _GeneratorMode.pattern,
+      },
+      onSelectionChanged: (Set<_GeneratorMode> selected) {
+        final _GeneratorMode mode = selected.first;
+        if (mode == _GeneratorMode.text) {
+          if (config.algorithm != RandomPatternAlgorithm.textPattern) {
+            _lastPatternAlgorithm = config.algorithm;
+          }
+          pattern.updateConfig(algorithm: RandomPatternAlgorithm.textPattern);
+        } else {
+          pattern.updateConfig(algorithm: _lastPatternAlgorithm);
+        }
+      },
+    );
+  }
+
   Widget _buildTabSelector(double availableWidth, bool useTouch) {
     final double scaledLabelSize = MediaQuery.textScalerOf(context).scale(13.0);
     final bool showIcons = availableWidth >= 430.0 && scaledLabelSize <= 16.0;
@@ -592,7 +588,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
             ),
             icon: const Icon(Icons.casino_rounded, size: 17),
             label: const Text(
-              'Shuffle',
+              'Generate',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -624,19 +620,13 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
   }) {
     return switch (_selectedTab) {
       _GeneratorTab.style => <Widget>[
-        PatternStructureSection(
-          algorithm: config.algorithm,
-          onChanged: (RandomPatternAlgorithm algo) =>
-              pattern.updateConfig(algorithm: algo),
-        ),
         if (config.algorithm == RandomPatternAlgorithm.textPattern) ...<Widget>[
-          const SizedBox(height: 14),
           TextField(
             key: const Key('random_pattern_text_input'),
             controller: _customTextController,
             focusNode: _customTextFocusNode,
             minLines: 2,
-            maxLines: 4,
+            maxLines: 5,
             decoration: const InputDecoration(
               labelText: 'Pattern Text (Multi-line)',
               hintText: 'Enter text (press Enter for new line)',
@@ -645,48 +635,89 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
             ),
             onChanged: _onCustomTextChanged,
           ),
+          const SizedBox(height: 14),
+          CraftSegmentedSection<PatternTextAlign>(
+            title: 'Text Alignment',
+            segmentedKey: const Key('random_pattern_text_align_selector'),
+            value: config.textAlign,
+            values: PatternTextAlign.values,
+            labelOf: (PatternTextAlign align) => align.label,
+            description: 'Horizontal alignment of each line inside the chart',
+            onChanged: (PatternTextAlign align) =>
+                pattern.updateConfig(textAlign: align),
+          ),
+        ] else ...<Widget>[
+          PatternStructureSection(
+            algorithm: config.algorithm,
+            onChanged: (RandomPatternAlgorithm algo) {
+              _lastPatternAlgorithm = algo;
+              pattern.updateConfig(algorithm: algo);
+            },
+          ),
+          const SizedBox(height: 14),
+          CraftSegmentedSection<PatternComplexity>(
+            title: 'Detail Level',
+            segmentedKey: const Key('random_pattern_complexity_selector'),
+            value: config.complexity,
+            values: PatternComplexity.values,
+            labelOf: (PatternComplexity item) => item.label,
+            description: config.complexity.description,
+            onChanged: (PatternComplexity complexity) =>
+                pattern.updateConfig(complexity: complexity),
+          ),
         ],
-        const SizedBox(height: 14),
-        CraftSegmentedSection<PatternComplexity>(
-          title: 'Detail Level',
-          segmentedKey: const Key('random_pattern_complexity_selector'),
-          value: config.complexity,
-          values: PatternComplexity.values,
-          labelOf: (PatternComplexity item) => item.label,
-          description: config.complexity.description,
-          onChanged: (PatternComplexity complexity) =>
-              pattern.updateConfig(complexity: complexity),
-        ),
-        const SizedBox(height: 14),
-        CraftSegmentedSection<PatternGroundMode>(
-          title: 'Ground',
-          segmentedKey: const Key('random_pattern_ground_selector'),
-          value: config.groundMode,
-          values: PatternGroundMode.values,
-          labelOf: (PatternGroundMode item) => item.label,
-          description: config.groundMode.description,
-          onChanged: (PatternGroundMode mode) =>
-              pattern.updateConfig(groundMode: mode),
-        ),
-        const SizedBox(height: 14),
-        PatternSymmetrySection(
-          symmetry: config.symmetry,
-          onChanged: (PatternSymmetry sym) =>
-              pattern.updateConfig(symmetry: sym),
-        ),
+        if (config.algorithm != RandomPatternAlgorithm.textPattern) ...<Widget>[
+          const SizedBox(height: 14),
+          PatternSymmetrySection(
+            symmetry: config.symmetry,
+            onChanged: (PatternSymmetry sym) =>
+                pattern.updateConfig(symmetry: sym),
+          ),
+          const SizedBox(height: 14),
+          PatternDesignSlidersSection(
+            config: config,
+            onScaleChanged: (int size) => pattern.updateConfig(tileWidth: size),
+            onHeightChanged: (int height) =>
+                pattern.updateConfig(tileHeight: height),
+            onDensityChanged: (double density) =>
+                pattern.updateConfig(density: density),
+            onBorderThicknessChanged: (int thickness) =>
+                pattern.updateConfig(borderThickness: thickness),
+          ),
+        ],
       ],
       _GeneratorTab.layout => <Widget>[
-        PatternScaleSection(
-          config: config,
-          onToggleLink: (bool linked) =>
-              pattern.updateConfig(linkTileDimensions: linked),
-          onWidthChanged: (int width) => pattern.updateConfig(tileWidth: width),
-          onHeightChanged: (int height) =>
-              pattern.updateConfig(tileHeight: height),
-          onHalfDropChanged: (bool halfDrop) =>
-              pattern.updateConfig(halfDropOffset: halfDrop),
-        ),
-        const SizedBox(height: 14),
+        if (config.algorithm == RandomPatternAlgorithm.textPattern) ...<Widget>[
+          _TextIntSliderSection(
+            title: 'Text Scale',
+            valueLabel: '${config.textScale}×',
+            value: config.textScale,
+            min: RandomPatternConfig.minTextScale,
+            max: RandomPatternConfig.maxTextScale,
+            onChanged: (int v) => pattern.updateConfig(textScale: v),
+          ),
+          const SizedBox(height: 10),
+          _TextIntSliderSection(
+            title: 'Letter Spacing',
+            valueLabel:
+                '${config.textLetterSpacing} box${config.textLetterSpacing == 1 ? '' : 'es'}',
+            value: config.textLetterSpacing,
+            min: RandomPatternConfig.minTextLetterSpacing,
+            max: RandomPatternConfig.maxTextLetterSpacing,
+            onChanged: (int v) => pattern.updateConfig(textLetterSpacing: v),
+          ),
+          const SizedBox(height: 10),
+          _TextIntSliderSection(
+            title: 'Line Spacing',
+            valueLabel:
+                '${config.textLineSpacing} box${config.textLineSpacing == 1 ? '' : 'es'}',
+            value: config.textLineSpacing,
+            min: RandomPatternConfig.minTextLineSpacing,
+            max: RandomPatternConfig.maxTextLineSpacing,
+            onChanged: (int v) => pattern.updateConfig(textLineSpacing: v),
+          ),
+          const SizedBox(height: 14),
+        ],
         PatternBorderSection(
           borderStyle: config.borderStyle,
           borderThickness: config.borderThickness,
@@ -694,20 +725,6 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
               pattern.updateConfig(borderStyle: style),
           onThicknessChanged: (int thickness) =>
               pattern.updateConfig(borderThickness: thickness),
-        ),
-        const SizedBox(height: 14),
-        PatternDensitySection(
-          density: config.density,
-          presets: _densityPresets,
-          onChanged: (double density) => pattern.updateConfig(density: density),
-        ),
-        const SizedBox(height: 14),
-        PatternPlacementSection(
-          fillEmptyOnly: config.fillEmptyOnly,
-          isChartFull:
-              chart.totalBoxes > 0 && chart.paintedCount >= chart.totalBoxes,
-          onChanged: (bool fillEmptyOnly) =>
-              pattern.updateConfig(fillEmptyOnly: fillEmptyOnly),
         ),
       ],
       _GeneratorTab.colors => <Widget>[
@@ -724,18 +741,6 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
           onToggleCustomColor: pattern.toggleCustomColor,
           onUseChartColors: () => pattern.setCustomColors(chartColors),
           onClearCustomColors: pattern.clearCustomColors,
-        ),
-        const SizedBox(height: 14),
-        PatternSeedSection(
-          seedController: _seedController,
-          seedFocusNode: _seedFocusNode,
-          seedError: _seedError,
-          lockSeed: config.lockSeed,
-          onSeedChanged: _onSeedChanged,
-          onSeedSubmitted: _onSeedSubmitted,
-          onNewSeed: _rollNewSeed,
-          onLockSeedChanged: (bool locked) =>
-              pattern.updateConfig(lockSeed: locked),
         ),
       ],
     };
@@ -826,7 +831,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                 ),
                 icon: const Icon(Icons.auto_awesome_rounded, size: 18),
                 label: const Text(
-                  'Generate Pattern',
+                  'Apply to Canvas',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -866,7 +871,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       previewRows: previewSize.rows,
       previewCols: previewSize.cols,
     );
-    final VoidCallback? onTapPreview = config.lockSeed ? null : _rollNewSeed;
+    const VoidCallback? onTapPreview = null;
 
     return AdaptiveDialog(
       key: const Key('random_pattern_panel'),
@@ -964,6 +969,15 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                             panePadding,
                             12,
                             panePadding,
+                            0,
+                          ),
+                          child: _buildModeSelector(config, pattern),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            panePadding,
+                            10,
+                            panePadding,
                             10,
                           ),
                           child: _buildTabSelector(
@@ -1031,6 +1045,8 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
               const SizedBox(height: 10),
               _buildPreviewShuffleControls(config, useTouch),
               const SizedBox(height: 12),
+              _buildModeSelector(config, pattern),
+              const SizedBox(height: 10),
               _buildTabSelector(contentWidth, useTouch),
               const SizedBox(height: 12),
               const Divider(height: 1),
@@ -1094,4 +1110,76 @@ bool _colorMapsEqual(Map<Color, int> a, Map<Color, int> b) {
     }
   }
   return true;
+}
+
+class _TextIntSliderSection extends StatefulWidget {
+  const _TextIntSliderSection({
+    required this.title,
+    required this.valueLabel,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String valueLabel;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_TextIntSliderSection> createState() => _TextIntSliderSectionState();
+}
+
+class _TextIntSliderSectionState extends State<_TextIntSliderSection> {
+  double? _dragValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final double sliderValue = (_dragValue ?? widget.value.toDouble()).clamp(
+      widget.min.toDouble(),
+      widget.max.toDouble(),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Expanded(child: PatternSectionTitle(label: widget.title)),
+            const SizedBox(width: 8),
+            Text(
+              widget.valueLabel,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: sliderValue,
+          min: widget.min.toDouble(),
+          max: widget.max.toDouble(),
+          onChanged: (double v) {
+            setState(() {
+              _dragValue = v;
+            });
+            final int rounded = v.round();
+            if (rounded != widget.value) {
+              widget.onChanged(rounded);
+            }
+          },
+          onChangeEnd: (double v) {
+            setState(() {
+              _dragValue = null;
+            });
+            widget.onChanged(v.round());
+          },
+        ),
+      ],
+    );
+  }
 }

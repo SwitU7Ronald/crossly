@@ -38,7 +38,8 @@ abstract final class WebFileUtils {
     web.document.body?.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    web.URL.revokeObjectURL(url);
+    // Defer revoking the object URL so Safari/WebKit can start the download.
+    Timer(const Duration(seconds: 2), () => web.URL.revokeObjectURL(url));
   }
 
   /// Opens a browser file picker and reads the chosen file as text.

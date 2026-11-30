@@ -74,6 +74,10 @@ class RandomPatternRepository extends ChangeNotifier {
     int? seed,
     bool? lockSeed,
     String? customText,
+    PatternTextAlign? textAlign,
+    int? textScale,
+    int? textLetterSpacing,
+    int? textLineSpacing,
   }) {
     setConfig(
       _config.copyWith(
@@ -95,6 +99,10 @@ class RandomPatternRepository extends ChangeNotifier {
         seed: seed,
         lockSeed: lockSeed,
         customText: customText,
+        textAlign: textAlign,
+        textScale: textScale,
+        textLetterSpacing: textLetterSpacing,
+        textLineSpacing: textLineSpacing,
       ),
     );
   }
