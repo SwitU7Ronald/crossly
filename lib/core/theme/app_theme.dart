@@ -1,6 +1,129 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Semantic theme tokens extending [ThemeData] for craft-studio banners,
+/// subtle inspector cards, and WCAG AA contrast-verified status surfaces.
+@immutable
+class CrosslyThemeExtension extends ThemeExtension<CrosslyThemeExtension> {
+  const CrosslyThemeExtension({
+    required this.warningContainer,
+    required this.onWarningContainer,
+    required this.warningBorder,
+    required this.panelCardFill,
+    required this.panelCardBorder,
+    required this.successContainer,
+    required this.onSuccessContainer,
+    required this.successBorder,
+  });
+
+  final Color warningContainer;
+  final Color onWarningContainer;
+  final Color warningBorder;
+  final Color panelCardFill;
+  final Color panelCardBorder;
+  final Color successContainer;
+  final Color onSuccessContainer;
+  final Color successBorder;
+
+  /// Light craft-studio semantic tokens (all foreground/background pairs >= 4.5:1).
+  static const CrosslyThemeExtension light = CrosslyThemeExtension(
+    warningContainer: AppTheme.warningAmberLight,
+    onWarningContainer: AppTheme.warningAmber,
+    warningBorder: Color(0xFFC07724),
+    panelCardFill: Color(0xFFF2EDE2),
+    panelCardBorder: AppTheme.linenBorder,
+    successContainer: AppTheme.sageGreenLight,
+    onSuccessContainer: AppTheme.sageGreen,
+    successBorder: Color(0xFF6FA694),
+  );
+
+  /// Dark studio semantic tokens (all foreground/background pairs >= 4.5:1).
+  static const CrosslyThemeExtension dark = CrosslyThemeExtension(
+    warningContainer: AppTheme.warningAmberDarkContainer,
+    onWarningContainer: AppTheme.warningAmberDark,
+    warningBorder: AppTheme.warningBorderDark,
+    panelCardFill: Color(0xFF222731),
+    panelCardBorder: Color(0xFF313846),
+    successContainer: Color(0xFF1B332C),
+    onSuccessContainer: Color(0xFFA7DFCE),
+    successBorder: Color(0xFF569D88),
+  );
+
+  /// Resolves [CrosslyThemeExtension] from [context], falling back gracefully
+  /// to [light] or [dark] matching the active theme brightness.
+  static CrosslyThemeExtension of(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return theme.extension<CrosslyThemeExtension>() ??
+        (theme.brightness == Brightness.dark ? dark : light);
+  }
+
+  @override
+  CrosslyThemeExtension copyWith({
+    Color? warningContainer,
+    Color? onWarningContainer,
+    Color? warningBorder,
+    Color? panelCardFill,
+    Color? panelCardBorder,
+    Color? successContainer,
+    Color? onSuccessContainer,
+    Color? successBorder,
+  }) {
+    return CrosslyThemeExtension(
+      warningContainer: warningContainer ?? this.warningContainer,
+      onWarningContainer: onWarningContainer ?? this.onWarningContainer,
+      warningBorder: warningBorder ?? this.warningBorder,
+      panelCardFill: panelCardFill ?? this.panelCardFill,
+      panelCardBorder: panelCardBorder ?? this.panelCardBorder,
+      successContainer: successContainer ?? this.successContainer,
+      onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
+      successBorder: successBorder ?? this.successBorder,
+    );
+  }
+
+  @override
+  CrosslyThemeExtension lerp(
+    covariant ThemeExtension<CrosslyThemeExtension>? other,
+    double t,
+  ) {
+    if (other is! CrosslyThemeExtension) {
+      return this;
+    }
+    return CrosslyThemeExtension(
+      warningContainer: Color.lerp(
+        warningContainer,
+        other.warningContainer,
+        t,
+      )!,
+      onWarningContainer: Color.lerp(
+        onWarningContainer,
+        other.onWarningContainer,
+        t,
+      )!,
+      warningBorder: Color.lerp(warningBorder, other.warningBorder, t)!,
+      panelCardFill: Color.lerp(panelCardFill, other.panelCardFill, t)!,
+      panelCardBorder: Color.lerp(panelCardBorder, other.panelCardBorder, t)!,
+      successContainer: Color.lerp(
+        successContainer,
+        other.successContainer,
+        t,
+      )!,
+      onSuccessContainer: Color.lerp(
+        onSuccessContainer,
+        other.onSuccessContainer,
+        t,
+      )!,
+      successBorder: Color.lerp(successBorder, other.successBorder, t)!,
+    );
+  }
+}
+
 /// Warm craft-studio daylight & dark Material 3 theme and shared visual tokens.
+///
+/// For WCAG AA (>= 4.5:1) contrast on badges, pills, and containers in both
+/// themes, always pair [ColorScheme.primaryContainer] with
+/// [ColorScheme.onPrimaryContainer], [ColorScheme.secondaryContainer] with
+/// [ColorScheme.onSecondaryContainer], and [ColorScheme.errorContainer] with
+/// [ColorScheme.onErrorContainer] rather than using [ColorScheme.primary] or
+/// [ColorScheme.secondary] as container text colors.
 abstract final class AppTheme {
   // Linen neutral workspace & paper surfaces
   static const Color linenBackground = Color(0xFFF6F2EA);
@@ -26,11 +149,14 @@ abstract final class AppTheme {
   static const Color terracotta = Color(0xFFC2593F);
   static const Color terracottaLight = Color(0xFFF9EAE5);
 
-  // Semantic craft status tones
+  // Semantic craft status tones (WCAG AA >= 4.5:1 against paired containers)
   static const Color sageGreen = Color(0xFF356859);
   static const Color sageGreenLight = Color(0xFFE6F1ED);
-  static const Color warningAmber = Color(0xFFB4691E);
+  static const Color warningAmber = Color(0xFF8A4B08);
   static const Color warningAmberLight = Color(0xFFFCF2E3);
+  static const Color warningAmberDark = Color(0xFFF6D59B);
+  static const Color warningAmberDarkContainer = Color(0xFF3A2C16);
+  static const Color warningBorderDark = Color(0xFFE09F4D);
   static const Color errorCrimson = Color(0xFFB33A3A);
   static const Color errorCrimsonLight = Color(0xFFFAEAEA);
 
@@ -38,6 +164,11 @@ abstract final class AppTheme {
   static const List<FontFeature> tabularFeatures = <FontFeature>[
     FontFeature.tabularFigures(),
   ];
+
+  /// Resolves Crossly's semantic [CrosslyThemeExtension] tokens for [context].
+  static CrosslyThemeExtension tokensOf(BuildContext context) {
+    return CrosslyThemeExtension.of(context);
+  }
 
   /// Returns a copy of [base] with tabular figures enabled.
   static TextStyle tabular(TextStyle base) {
@@ -89,14 +220,16 @@ abstract final class AppTheme {
           outlineVariant: const Color(0xFFE6DFD2),
           error: errorCrimson,
           onError: Colors.white,
+          errorContainer: errorCrimsonLight,
+          onErrorContainer: const Color(0xFF7F1D1D),
         );
 
     return _buildThemeData(
       brightness: Brightness.light,
       colorScheme: colorScheme,
+      tokens: CrosslyThemeExtension.light,
       scaffoldBackground: linenBackground,
       surfaceColor: linenSurface,
-      surfaceAltColor: linenSurfaceAlt,
       inputFillColor: unpaintedCell,
       borderColor: linenBorder,
       inkColor: slateInk,
@@ -151,14 +284,16 @@ abstract final class AppTheme {
           outlineVariant: const Color(0xFF282E3A),
           error: darkError,
           onError: const Color(0xFF2B0D0D),
+          errorContainer: const Color(0xFF4A1C1C),
+          onErrorContainer: const Color(0xFFFAD4D4),
         );
 
     return _buildThemeData(
       brightness: Brightness.dark,
       colorScheme: colorScheme,
+      tokens: CrosslyThemeExtension.dark,
       scaffoldBackground: darkBackground,
       surfaceColor: darkSurface,
-      surfaceAltColor: darkSurfaceAlt,
       inputFillColor: darkUnpaintedCell,
       borderColor: darkBorder,
       inkColor: darkInk,
@@ -175,9 +310,9 @@ abstract final class AppTheme {
   static ThemeData _buildThemeData({
     required Brightness brightness,
     required ColorScheme colorScheme,
+    required CrosslyThemeExtension tokens,
     required Color scaffoldBackground,
     required Color surfaceColor,
-    required Color surfaceAltColor,
     required Color inputFillColor,
     required Color borderColor,
     required Color inkColor,
@@ -193,45 +328,59 @@ abstract final class AppTheme {
       titleLarge: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.w700,
+        height: 1.25,
         letterSpacing: -0.2,
         color: inkColor,
       ),
       titleMedium: TextStyle(
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
+        height: 1.3,
         letterSpacing: -0.1,
         color: inkColor,
       ),
       titleSmall: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
+        height: 1.3,
+        color: inkColor,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        height: 1.45,
         color: inkColor,
       ),
       bodyMedium: TextStyle(
-        fontSize: 13,
+        fontSize: 13.5,
         fontWeight: FontWeight.w400,
+        height: 1.4,
         color: inkColor,
       ),
       bodySmall: TextStyle(
-        fontSize: 12,
+        fontSize: 12.5,
         fontWeight: FontWeight.w400,
+        height: 1.35,
         color: mutedColor,
       ),
       labelLarge: TextStyle(
-        fontSize: 13,
+        fontSize: 13.5,
         fontWeight: FontWeight.w600,
+        height: 1.25,
         color: inkColor,
       ),
       labelMedium: TextStyle(
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
+        height: 1.3,
+        letterSpacing: 0.15,
         color: mutedColor,
       ),
       labelSmall: TextStyle(
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
+        height: 1.25,
+        letterSpacing: 0.2,
         color: mutedColor,
       ),
     );
@@ -242,6 +391,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBackground,
       textTheme: baseTextTheme,
+      extensions: <ThemeExtension<dynamic>>[tokens],
       cardTheme: CardThemeData(
         color: surfaceColor,
         elevation: 0,
@@ -254,9 +404,68 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        clipBehavior: Clip.antiAlias,
+        titleTextStyle: baseTextTheme.titleMedium,
+        contentTextStyle: baseTextTheme.bodyMedium,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: borderColor),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceColor,
+        modalBackgroundColor: surfaceColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        modalElevation: 8,
+        clipBehavior: Clip.antiAlias,
+        showDragHandle: true,
+        dragHandleColor: borderColor,
+        dragHandleSize: const Size(36, 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          side: BorderSide(color: borderColor),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        interactive: true,
+        radius: const Radius.circular(999),
+        crossAxisMargin: 2.0,
+        mainAxisMargin: 4.0,
+        minThumbLength: 36.0,
+        thickness: WidgetStateProperty.resolveWith<double>((
+          Set<WidgetState> states,
+        ) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return 8.0;
+          }
+          return 6.0;
+        }),
+        thumbColor: WidgetStateProperty.resolveWith<Color>((
+          Set<WidgetState> states,
+        ) {
+          if (states.contains(WidgetState.dragged)) {
+            return accentColor.withValues(alpha: 0.78);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return mutedColor.withValues(alpha: 0.72);
+          }
+          return mutedColor.withValues(alpha: 0.45);
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color>((
+          Set<WidgetState> states,
+        ) {
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.dragged)) {
+            return borderColor.withValues(alpha: 0.35);
+          }
+          return Colors.transparent;
+        }),
+        trackBorderColor: const WidgetStatePropertyAll<Color>(
+          Colors.transparent,
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -292,7 +501,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: errorColor, width: 1.6),
         ),
-        labelStyle: TextStyle(fontSize: 12, color: mutedColor),
+        labelStyle: TextStyle(fontSize: 12.5, color: mutedColor),
         hintStyle: TextStyle(fontSize: 13, color: mutedColor),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
@@ -314,7 +523,7 @@ abstract final class AppTheme {
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           textStyle: WidgetStateProperty.all(
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
           padding: WidgetStateProperty.all(
             const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
@@ -327,12 +536,24 @@ abstract final class AppTheme {
         contentTextStyle: TextStyle(color: tooltipTextColor, fontSize: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accentColor,
           foregroundColor: accentForeground,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -341,10 +562,15 @@ abstract final class AppTheme {
           side: BorderSide(color: borderColor),
           backgroundColor: inputFillColor,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       tooltipTheme: TooltipThemeData(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        margin: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: tooltipBackground,
           borderRadius: BorderRadius.circular(6),
@@ -356,8 +582,10 @@ abstract final class AppTheme {
           color: tooltipTextColor,
           fontSize: 12,
           fontWeight: FontWeight.w500,
+          height: 1.3,
         ),
         waitDuration: const Duration(milliseconds: 450),
+        preferBelow: true,
       ),
     );
   }
