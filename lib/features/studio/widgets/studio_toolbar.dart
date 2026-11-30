@@ -446,10 +446,8 @@ class _StudioToolbarState extends State<StudioToolbar> {
       listenable: chart.viewportNotifier,
       builder: (BuildContext context, _) {
         final int zoomPercent = (chart.zoom * 100).round();
-        final bool canZoomOut =
-            chart.zoom > ChartCanvasRepository.minZoom + 1e-4;
-        final bool canZoomIn =
-            chart.zoom < ChartCanvasRepository.maxZoom - 1e-4;
+        final bool canZoomOut = chart.canZoomOut;
+        final bool canZoomIn = chart.canZoomIn;
         return _ToolbarGroup(
           children: <Widget>[
             if (showStepButtons)
@@ -546,8 +544,6 @@ class _StudioToolbarState extends State<StudioToolbar> {
   }) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final ChartCanvasRepository chart = widget.chartRepository;
-    final bool canZoomOut = chart.zoom > ChartCanvasRepository.minZoom + 1e-4;
-    final bool canZoomIn = chart.zoom < ChartCanvasRepository.maxZoom - 1e-4;
 
     return _ToolbarGroup(
       children: <Widget>[
@@ -613,6 +609,8 @@ class _StudioToolbarState extends State<StudioToolbar> {
             );
 
             if (includeZoomStepsAndFit) {
+              final bool canZoomOut = chart.canZoomOut;
+              final bool canZoomIn = chart.canZoomIn;
               entries.add(const PopupMenuDivider());
               entries.add(
                 PopupMenuItem<_OverflowMenuAction>(
