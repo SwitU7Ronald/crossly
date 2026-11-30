@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
 import '../../../core/utils/responsive_layout.dart';
+import '../../../core/widgets/adaptive_dialog.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
 import '../models/export_format.dart';
@@ -46,6 +47,7 @@ class _ExportChartDialog extends StatefulWidget {
 
 class _ExportChartDialogState extends State<_ExportChartDialog> {
   late final TextEditingController _fileNameController;
+  late final FocusNode _fileNameFocusNode;
   final ExportSettings _settings = const ExportSettings();
   bool _isExporting = false;
   String? _exportError;
@@ -53,6 +55,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   @override
   void initState() {
     super.initState();
+    _fileNameFocusNode = FocusNode();
     _fileNameController = TextEditingController(
       text: widget.exportRepository.exportFileName,
     )..addListener(_onFileNameChanged);
@@ -67,6 +70,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
 
   @override
   void dispose() {
+    _fileNameFocusNode.dispose();
     _fileNameController
       ..removeListener(_onFileNameChanged)
       ..dispose();
@@ -74,6 +78,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
   }
 
   void _resetOptions() {
+    _fileNameFocusNode.unfocus();
     widget.exportRepository.resetExportOptions();
     _fileNameController.text = widget.exportRepository.exportFileName;
     setState(() {
@@ -83,6 +88,7 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
 
   Future<void> _handleExport() async {
     if (_isExporting) return;
+    _fileNameFocusNode.unfocus();
     setState(() {
       _isExporting = true;
       _exportError = null;
@@ -126,129 +132,221 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final bool useTouch = ResponsiveLayout.useCompactTouchTargets(context);
+    final double buttonHeight = ResponsiveLayout.interactiveTargetSize(
+      context,
+      desktopSize: 40.0,
+    );
     final ExportFormat activeFormat = widget.exportRepository.exportFormat;
     final String? fileNameError = _validateFileName(_fileNameController.text);
+    final bool canExport = !_isExporting && fileNameError == null;
 
-    return AlertDialog(
-      insetPadding: ResponsiveLayout.dialogInsetPadding(context),
-      title: const Row(
-        children: <Widget>[
-          Icon(Icons.file_download_outlined, size: 20),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Export Chart',
+    final Widget exportButton = ExcludeFocus(
+      excluding: _isExporting,
+      child: IgnorePointer(
+        ignoring: _isExporting,
+        child: Semantics(
+          enabled: canExport,
+          child: FilledButton.icon(
+            onPressed: _isExporting
+                ? () {}
+                : (canExport ? _handleExport : null),
+            style: FilledButton.styleFrom(
+              minimumSize: Size(0, buttonHeight),
+              tapTargetSize: useTouch
+                  ? MaterialTapTargetSize.padded
+                  : MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: _isExporting
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: colorScheme.onPrimary,
+                    ),
+                  )
+                : const Icon(Icons.download, size: 18),
+            label: Text(
+              _isExporting ? 'Exporting...' : 'Export',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        ],
+        ),
       ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              TextField(
-                controller: _fileNameController,
-                autocorrect: false,
-                enableSuggestions: false,
-                textInputAction: TextInputAction.done,
-                inputFormatters: <TextInputFormatter>[
-                  AppInputFormatters.fileName(),
-                ],
-                onChanged: (_) => setState(() {
-                  _exportError = null;
-                }),
-                onSubmitted: (_) {
-                  if (!_isExporting &&
-                      _validateFileName(_fileNameController.text) == null) {
-                    _handleExport();
-                  }
-                },
-                decoration: InputDecoration(
-                  labelText: 'File name',
-                  hintText: 'crossly-chart',
-                  suffixText: activeFormat.extension,
-                  errorText: fileNameError,
-                  errorMaxLines: 2,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('Format', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ExportFormat.values.map((ExportFormat format) {
+    );
+
+    return AdaptiveDialog(
+      title: 'Export Chart',
+      leadingIcon: Icons.file_download_outlined,
+      leadingIconColor: colorScheme.primary,
+      maxWidth: 460.0,
+      maxHeight: 680.0,
+      onClose: () {
+        if (!_isExporting) {
+          Navigator.of(context).pop();
+        }
+      },
+      headerTrailing: TextButton(
+        onPressed: _isExporting ? null : _resetOptions,
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size(
+            0,
+            useTouch ? ResponsiveLayout.minTouchTargetSize : 32.0,
+          ),
+          tapTargetSize: useTouch
+              ? MaterialTapTargetSize.padded
+              : MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: const Text('Reset'),
+      ),
+      secondaryAction: TextButton(
+        onPressed: _isExporting ? null : () => Navigator.of(context).pop(),
+        style: TextButton.styleFrom(
+          minimumSize: Size(0, buttonHeight),
+          tapTargetSize: useTouch
+              ? MaterialTapTargetSize.padded
+              : MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: const Text('Cancel'),
+      ),
+      primaryAction: exportButton,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            controller: _fileNameController,
+            focusNode: _fileNameFocusNode,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            inputFormatters: <TextInputFormatter>[
+              AppInputFormatters.fileName(),
+            ],
+            onChanged: (_) => setState(() {
+              _exportError = null;
+            }),
+            onSubmitted: (_) {
+              if (canExport) {
+                _handleExport();
+              }
+            },
+            decoration: InputDecoration(
+              labelText: 'File name',
+              hintText: 'crossly-chart',
+              suffixText: activeFormat.extension,
+              errorText: fileNameError,
+              errorMaxLines: 2,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('Format', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ExportFormat.values
+                .map((ExportFormat format) {
                   final bool isSelected = format == activeFormat;
-                  return ChoiceChip(
-                    label: Text(format.label),
+                  final Widget chip = ChoiceChip(
+                    label: Text(
+                      format.label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: isSelected
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurface,
+                      ),
+                    ),
                     selected: isSelected,
+                    showCheckmark: false,
+                    selectedColor: colorScheme.primaryContainer,
+                    backgroundColor: colorScheme.surfaceContainerLowest,
+                    side: BorderSide(
+                      color: isSelected
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
+                    visualDensity: useTouch
+                        ? VisualDensity.standard
+                        : VisualDensity.compact,
+                    materialTapTargetSize: useTouch
+                        ? MaterialTapTargetSize.padded
+                        : MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: useTouch ? 12 : 10,
+                      vertical: useTouch ? 8 : 6,
+                    ),
                     onSelected: _isExporting
                         ? null
                         : (_) {
+                            _fileNameFocusNode.unfocus();
                             widget.exportRepository.setExportFormat(format);
                             setState(() {});
                           },
                   );
-                }).toList(),
+                  if (!useTouch) {
+                    return chip;
+                  }
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: ResponsiveLayout.minTouchTargetSize,
+                    ),
+                    child: chip,
+                  );
+                })
+                .toList(growable: false),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            activeFormat.description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (_exportError != null) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: colorScheme.error.withValues(alpha: 0.45),
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                activeFormat.description,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: colorScheme.onSurfaceVariant),
-              ),
-              if (_exportError != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: colorScheme.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: colorScheme.error.withValues(alpha: 0.4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: colorScheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _exportError!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onErrorContainer,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    _exportError!,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colorScheme.error),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _isExporting ? null : _resetOptions,
-          child: const Text('Reset'),
-        ),
-        TextButton(
-          onPressed: _isExporting ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton.icon(
-          onPressed: !_isExporting && fileNameError == null
-              ? _handleExport
-              : null,
-          icon: _isExporting
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.download, size: 18),
-          label: Text(_isExporting ? 'Exporting...' : 'Export'),
-        ),
-      ],
     );
   }
 }

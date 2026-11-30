@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/responsive_layout.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../color_palette/models/craft_palette.dart';
 import '../models/random_pattern_config.dart';
@@ -37,201 +36,224 @@ class PatternPreviewSection extends StatelessWidget {
   final VoidCallback? onTapPreview;
   final double? previewHeight;
 
+  double _resolvePreviewHeight(BoxConstraints constraints) {
+    if (previewHeight != null) {
+      return previewHeight!;
+    }
+    if (constraints.hasBoundedHeight) {
+      return (constraints.maxHeight * 0.45).clamp(96.0, 164.0);
+    }
+    if (constraints.maxWidth >= 520.0) {
+      return 124.0;
+    }
+    if (constraints.maxWidth < 320.0) {
+      return 136.0;
+    }
+    return 152.0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
     final int densityPct = (config.density * 100).round();
-    final double resolvedPreviewHeight =
-        previewHeight ??
-        (MediaQuery.sizeOf(context).height <
-                ResponsiveLayout.shortViewportMaxHeight
-            ? 116.0
-            : 164.0);
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colorScheme.outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Tooltip(
-            message: onTapPreview != null
-                ? 'Click preview to roll a new seed'
-                : '',
-            child: Semantics(
-              button: onTapPreview != null,
-              label:
-                  'Live pattern preview, $chartRows by $chartColumns boxes, ${config.algorithm.label}',
-              child: InkWell(
-                key: const Key('random_pattern_preview'),
-                onTap: onTapPreview,
-                borderRadius: BorderRadius.circular(8),
-                mouseCursor: onTapPreview != null
-                    ? SystemMouseCursors.click
-                    : SystemMouseCursors.basic,
-                child: ClipRRect(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double resolvedPreviewHeight = _resolvePreviewHeight(constraints);
+
+        final Widget previewBox = Semantics(
+          button: onTapPreview != null,
+          label:
+              'Live pattern preview, $chartRows by $chartColumns boxes, ${config.algorithm.label}',
+          child: InkWell(
+            key: const Key('random_pattern_preview'),
+            onTap: onTapPreview,
+            borderRadius: BorderRadius.circular(8),
+            mouseCursor: onTapPreview != null
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: resolvedPreviewHeight,
+                decoration: BoxDecoration(
+                  border: Border.all(color: colorScheme.outline),
                   borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    height: resolvedPreviewHeight,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: colorScheme.outline),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        CustomPaint(
-                          painter: _PatternPreviewPainter(
-                            rows: previewRows,
-                            columns: previewColumns,
-                            cells: previewCells,
-                            majorInterval: majorInterval,
-                            showGridBorders: showGridBorders,
-                            deskColor: colorScheme.surfaceContainerHighest,
-                            unpaintedColor: colorScheme.surfaceContainerLowest,
-                            minorLineColor: colorScheme.outline.withValues(
-                              alpha: 0.75,
-                            ),
-                            majorLineColor: colorScheme.onSurface.withValues(
-                              alpha: 0.4,
-                            ),
-                            borderColor: colorScheme.onSurface.withValues(
-                              alpha: 0.72,
-                            ),
-                          ),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    CustomPaint(
+                      painter: _PatternPreviewPainter(
+                        rows: previewRows,
+                        columns: previewColumns,
+                        cells: previewCells,
+                        majorInterval: majorInterval,
+                        showGridBorders: showGridBorders,
+                        deskColor: colorScheme.surfaceContainerHighest,
+                        unpaintedColor: colorScheme.surfaceContainerLowest,
+                        minorLineColor: colorScheme.outline.withValues(
+                          alpha: 0.75,
                         ),
-                        if (config.lockSeed || onTapPreview != null)
-                          Positioned(
-                          right: 6,
-                          bottom: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colorScheme.surface.withValues(
-                                alpha: 0.88,
+                        majorLineColor: colorScheme.onSurface.withValues(
+                          alpha: 0.4,
+                        ),
+                        borderColor: colorScheme.onSurface.withValues(
+                          alpha: 0.72,
+                        ),
+                      ),
+                    ),
+                    if (config.lockSeed || onTapPreview != null)
+                      Positioned(
+                        right: 6,
+                        bottom: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surface.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: colorScheme.outline),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                config.lockSeed
+                                    ? Icons.lock_outline_rounded
+                                    : Icons.casino_outlined,
+                                size: 12,
+                                color: colorScheme.onSurfaceVariant,
                               ),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: colorScheme.outline),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Icon(
-                                  config.lockSeed
-                                      ? Icons.lock_outline_rounded
-                                      : Icons.casino_outlined,
-                                  size: 12,
+                              const SizedBox(width: 4),
+                              Text(
+                                config.lockSeed ? 'Locked' : 'Tap to shuffle',
+                                style: AppTheme.tabularStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
                                   color: colorScheme.onSurfaceVariant,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  config.lockSeed ? 'Locked' : 'Tap to shuffle',
-                                  style: AppTheme.tabularStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              _StatsBadge(
-                label: '$chartRows×$chartColumns',
-                tooltip: 'Target chart dimensions (rows × columns)',
-              ),
-              _StatsBadge(
-                label: config.algorithm.label,
-                tooltip: 'Pattern structure',
-              ),
-              _StatsBadge(
-                label: config.symmetry == PatternSymmetry.none
-                    ? 'No Symmetry'
-                    : config.symmetry.label,
-                tooltip: 'Motif symmetry',
-              ),
-              _StatsBadge(
-                label: config.borderStyle == PatternBorderStyle.none
-                    ? 'No Border'
-                    : '${config.borderStyle.label} (${config.borderThickness})',
-                tooltip: config.borderStyle == PatternBorderStyle.none
-                    ? 'Border frame: None'
-                    : 'Border frame: ${config.borderStyle.label}, ${config.borderThickness} ${config.borderThickness == 1 ? 'box' : 'boxes'} wide',
-              ),
-              _StatsBadge(
-                label: config.groundMode.label,
-                tooltip: 'Cloth background treatment',
-              ),
-              _StatsBadge(label: '$densityPct%', tooltip: 'Stitch density'),
-              _StatsBadge(
-                label: '#${config.seed}',
-                tooltip: 'Deterministic pattern seed',
-              ),
-            ],
+        );
+
+        final Widget interactivePreview = onTapPreview != null
+            ? Tooltip(
+                message: 'Click preview to roll a new seed',
+                child: previewBox,
+              )
+            : previewBox;
+
+        return Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: tokens.panelCardFill,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: tokens.panelCardBorder),
           ),
-          const SizedBox(height: 8),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(
-                'Active Palette:',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+              interactivePreview,
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  _StatsBadge(
+                    label: '$chartRows×$chartColumns',
+                    tooltip: 'Target chart dimensions (rows × columns)',
+                  ),
+                  _StatsBadge(
+                    label: config.algorithm.label,
+                    tooltip: 'Pattern structure',
+                  ),
+                  _StatsBadge(
+                    label: config.symmetry == PatternSymmetry.none
+                        ? 'No Symmetry'
+                        : config.symmetry.label,
+                    tooltip: 'Motif symmetry',
+                  ),
+                  _StatsBadge(
+                    label: config.borderStyle == PatternBorderStyle.none
+                        ? 'No Border'
+                        : '${config.borderStyle.label} (${config.borderThickness})',
+                    tooltip: config.borderStyle == PatternBorderStyle.none
+                        ? 'Border frame: None'
+                        : 'Border frame: ${config.borderStyle.label}, ${config.borderThickness} ${config.borderThickness == 1 ? 'box' : 'boxes'} wide',
+                  ),
+                  _StatsBadge(
+                    label: config.groundMode.label,
+                    tooltip: 'Cloth background treatment',
+                  ),
+                  _StatsBadge(label: '$densityPct%', tooltip: 'Stitch density'),
+                  _StatsBadge(
+                    label: '#${config.seed}',
+                    tooltip: 'Deterministic pattern seed',
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: palette
-                      .map((Color color) {
-                        final String hex = ChartPalette.toHex(color);
-                        final String? name = ChartPalette.nameFor(color);
-                        return Tooltip(
-                          message: name != null ? '$name ($hex)' : hex,
-                          child: Container(
-                            width: 14,
-                            height: 14,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(3),
-                              border: Border.all(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.32,
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      'Active Palette:',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: palette
+                          .map((Color color) {
+                            final String hex = ChartPalette.toHex(color);
+                            final String? name = ChartPalette.nameFor(color);
+                            return Tooltip(
+                              message: name != null ? '$name ($hex)' : hex,
+                              child: Container(
+                                width: 14,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(3),
+                                  border: Border.all(
+                                    color: colorScheme.onSurface.withValues(
+                                      alpha: 0.32,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        );
-                      })
-                      .toList(growable: false),
-                ),
+                            );
+                          })
+                          .toList(growable: false),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
