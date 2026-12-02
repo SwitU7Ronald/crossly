@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/dialog_error_banner.dart';
+import '../../chart_canvas/models/chart_view_settings.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../models/import_settings.dart';
 import '../models/imported_chart_data.dart';
@@ -114,6 +116,30 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  String _describeGridSettings(ImportedChartData data) {
+    final List<String> parts = <String>[];
+    if (data.showMajorNumbers != null || data.showSingleNumbers != null) {
+      final String label = ChartViewSettings.describeRulerNumbers(
+        showMajorNumbers: data.showMajorNumbers ?? true,
+        showSingleNumbers: data.showSingleNumbers ?? true,
+      );
+      parts.add('Ruler numbers: $label');
+    }
+    if (data.majorGridInterval != null) {
+      parts.add('Major lines: ${data.majorGridInterval!.label}');
+    }
+    if (data.showGridBorders != null) {
+      parts.add('Borders: ${data.showGridBorders! ? 'On' : 'Off'}');
+    }
+    if (data.cellCountMode != null) {
+      parts.add('Run counts: ${data.cellCountMode!.label}');
+    }
+    if (parts.isEmpty) {
+      return 'Restores ruler numbers and grid display options';
+    }
+    return parts.join(' • ');
   }
 
   @override
@@ -232,36 +258,7 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
           ),
           if (_errorMessage != null) ...<Widget>[
             const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(
-                    Icons.error_outline_rounded,
-                    size: 18,
-                    color: colorScheme.onErrorContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _errorMessage!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            DialogErrorBanner(message: _errorMessage!),
           ],
           if (data != null) ...<Widget>[
             const SizedBox(height: 14),
@@ -319,14 +316,12 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
                   });
                 },
               ),
-            if (data.majorGridInterval != null)
+            if (data.hasGridSettings)
               CheckboxListTile(
                 dense: !useTouch,
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Apply major grid lines'),
-                subtitle: Text(
-                  'Major counting lines: ${data.majorGridInterval!.label}',
-                ),
+                title: const Text('Apply view & grid settings'),
+                subtitle: Text(_describeGridSettings(data)),
                 value: _settings.applyGridSettings,
                 onChanged: (bool? value) {
                   setState(() {

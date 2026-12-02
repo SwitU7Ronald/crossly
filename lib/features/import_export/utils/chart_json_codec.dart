@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/models/measurement_unit.dart';
 import '../../../core/utils/color_utils.dart';
+import '../../chart_canvas/models/cell_count_mode.dart';
+import '../../chart_canvas/models/chart_view_settings.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../dimensions/models/chart_dimensions.dart';
 import '../../dimensions/models/chart_orientation.dart';
@@ -15,7 +17,7 @@ import '../models/imported_chart_data.dart';
 abstract final class ChartJsonCodec {
   static String serialize({
     required ChartDimensions dimensions,
-    required MajorGridInterval majorGridInterval,
+    required ChartViewSettings viewSettings,
     required List<Color> customColors,
     required int rows,
     required int columns,
@@ -40,7 +42,11 @@ abstract final class ChartJsonCodec {
 
     if (settings.includeGridSettings) {
       payload['gridSettings'] = <String, Object?>{
-        'majorGridInterval': majorGridInterval.name,
+        'majorGridInterval': viewSettings.majorGridInterval.name,
+        'showMajorNumbers': viewSettings.showMajorNumbers,
+        'showSingleNumbers': viewSettings.showSingleNumbers,
+        'showGridBorders': viewSettings.showGridBorders,
+        'cellCountMode': viewSettings.cellCountMode.name,
       };
     }
 
@@ -110,9 +116,14 @@ abstract final class ChartJsonCodec {
         rawDims['orientation'] as String?,
       );
 
-      if (width <= 0 || height <= 0 || boxSize <= 0) {
+      if (!width.isFinite ||
+          !height.isFinite ||
+          !boxSize.isFinite ||
+          width <= 0 ||
+          height <= 0 ||
+          boxSize <= 0) {
         throw const FormatException(
-          'Chart dimensions and box size must be positive numbers.',
+          'Chart dimensions and box size must be positive finite numbers.',
         );
       }
 
@@ -126,11 +137,31 @@ abstract final class ChartJsonCodec {
     }
 
     MajorGridInterval? majorGridInterval;
+    bool? showMajorNumbers;
+    bool? showSingleNumbers;
+    bool? showGridBorders;
+    CellCountMode? cellCountMode;
     final Object? rawGrid = decoded['gridSettings'];
     if (rawGrid is Map<String, dynamic>) {
       majorGridInterval = _parseMajorGridInterval(
         rawGrid['majorGridInterval'] as String?,
       );
+      final Object? rawMajorNums = rawGrid['showMajorNumbers'];
+      if (rawMajorNums is bool) {
+        showMajorNumbers = rawMajorNums;
+      }
+      final Object? rawSingleNums = rawGrid['showSingleNumbers'];
+      if (rawSingleNums is bool) {
+        showSingleNumbers = rawSingleNums;
+      }
+      final Object? rawGridBorders = rawGrid['showGridBorders'];
+      if (rawGridBorders is bool) {
+        showGridBorders = rawGridBorders;
+      }
+      final Object? rawCellCountMode = rawGrid['cellCountMode'];
+      if (rawCellCountMode is String) {
+        cellCountMode = _parseCellCountMode(rawCellCountMode);
+      }
     }
 
     final List<Color> customColors = <Color>[];
@@ -151,10 +182,16 @@ abstract final class ChartJsonCodec {
     if (rawCells is List<dynamic>) {
       for (final Object? entry in rawCells) {
         if (entry is Map<String, dynamic>) {
-          final int? r = (entry['r'] as num?)?.toInt();
-          final int? c = (entry['c'] as num?)?.toInt();
+          final num? rawR = entry['r'] as num?;
+          final num? rawC = entry['c'] as num?;
           final String? hex = entry['color'] as String?;
-          if (r != null && c != null && hex != null) {
+          if (rawR != null &&
+              rawR.isFinite &&
+              rawC != null &&
+              rawC.isFinite &&
+              hex != null) {
+            final int r = rawR.toInt();
+            final int c = rawC.toInt();
             final Color? color = ColorUtils.tryParseFlexibleHex(hex);
             if (color != null) {
               cells.add((row: r, col: c, color: color));
@@ -169,6 +206,10 @@ abstract final class ChartJsonCodec {
       exportedAt: exportedAt,
       dimensions: dimensions,
       majorGridInterval: majorGridInterval,
+      showMajorNumbers: showMajorNumbers,
+      showSingleNumbers: showSingleNumbers,
+      showGridBorders: showGridBorders,
+      cellCountMode: cellCountMode,
       customColors: customColors,
       cells: cells,
     );
@@ -192,6 +233,13 @@ abstract final class ChartJsonCodec {
     return MajorGridInterval.values.firstWhere(
       (MajorGridInterval m) => m.name == value,
       orElse: () => MajorGridInterval.none,
+    );
+  }
+
+  static CellCountMode _parseCellCountMode(String? value) {
+    return CellCountMode.values.firstWhere(
+      (CellCountMode m) => m.name == value,
+      orElse: () => CellCountMode.off,
     );
   }
 }

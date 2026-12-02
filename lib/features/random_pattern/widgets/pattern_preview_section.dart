@@ -21,6 +21,7 @@ class PatternPreviewSection extends StatelessWidget {
     required this.majorInterval,
     required this.showGridBorders,
     required this.onTapPreview,
+    this.onToggleLockSeed,
     this.previewHeight,
   });
 
@@ -34,6 +35,7 @@ class PatternPreviewSection extends StatelessWidget {
   final MajorGridInterval majorInterval;
   final bool showGridBorders;
   final VoidCallback? onTapPreview;
+  final VoidCallback? onToggleLockSeed;
   final double? previewHeight;
 
   double _resolvePreviewHeight(BoxConstraints constraints) {
@@ -63,98 +65,121 @@ class PatternPreviewSection extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints constraints) {
         final double resolvedPreviewHeight = _resolvePreviewHeight(constraints);
 
-        final Widget previewBox = Semantics(
-          button: onTapPreview != null,
-          label:
-              'Live pattern preview, $chartRows by $chartColumns boxes, ${config.algorithm.label}',
-          child: InkWell(
-            key: const Key('random_pattern_preview'),
-            onTap: onTapPreview,
-            borderRadius: BorderRadius.circular(8),
-            mouseCursor: onTapPreview != null
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: resolvedPreviewHeight,
-                decoration: BoxDecoration(
-                  border: Border.all(color: colorScheme.outline),
-                  borderRadius: BorderRadius.circular(8),
+        final Widget previewCanvas = _AnimatedPatternPreview(
+          rows: previewRows,
+          columns: previewColumns,
+          cells: previewCells,
+          majorInterval: majorInterval,
+          showGridBorders: showGridBorders,
+          deskColor: colorScheme.surfaceContainerHighest,
+          unpaintedColor: colorScheme.surfaceContainerLowest,
+          minorLineColor: colorScheme.outline.withValues(alpha: 0.75),
+          majorLineColor: colorScheme.onSurface.withValues(alpha: 0.4),
+          borderColor: colorScheme.onSurface.withValues(alpha: 0.72),
+        );
+
+        final Widget previewSurface = onTapPreview != null
+            ? Semantics(
+                button: true,
+                label:
+                    'Live pattern preview, $chartRows by $chartColumns boxes, ${config.algorithm.label}',
+                child: Tooltip(
+                  message: 'Click preview to generate a new pattern',
+                  child: InkWell(
+                    key: const Key('random_pattern_preview'),
+                    onTap: onTapPreview,
+                    borderRadius: BorderRadius.circular(8),
+                    mouseCursor: SystemMouseCursors.click,
+                    child: previewCanvas,
+                  ),
                 ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    CustomPaint(
-                      painter: _PatternPreviewPainter(
-                        rows: previewRows,
-                        columns: previewColumns,
-                        cells: previewCells,
-                        majorInterval: majorInterval,
-                        showGridBorders: showGridBorders,
-                        deskColor: colorScheme.surfaceContainerHighest,
-                        unpaintedColor: colorScheme.surfaceContainerLowest,
-                        minorLineColor: colorScheme.outline.withValues(
-                          alpha: 0.75,
-                        ),
-                        majorLineColor: colorScheme.onSurface.withValues(
-                          alpha: 0.4,
-                        ),
-                        borderColor: colorScheme.onSurface.withValues(
-                          alpha: 0.72,
+              )
+            : Semantics(
+                key: const Key('random_pattern_preview'),
+                image: true,
+                label:
+                    'Live pattern preview, $chartRows by $chartColumns boxes, ${config.algorithm.label}',
+                child: previewCanvas,
+              );
+
+        final Widget interactivePreview = ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: resolvedPreviewHeight,
+            decoration: BoxDecoration(
+              border: Border.all(color: colorScheme.outline),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                previewSurface,
+                if (onToggleLockSeed != null || config.lockSeed)
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Tooltip(
+                      message: config.lockSeed
+                          ? 'Unlock pattern seed'
+                          : 'Lock pattern seed to keep this variation',
+                      child: Material(
+                        color: config.lockSeed
+                            ? colorScheme.primaryContainer.withValues(
+                                alpha: 0.94,
+                              )
+                            : colorScheme.surface.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(6),
+                        child: InkWell(
+                          key: const Key('random_pattern_lock_seed_button'),
+                          onTap: onToggleLockSeed,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: config.lockSeed
+                                    ? colorScheme.primary
+                                    : colorScheme.outline,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  config.lockSeed
+                                      ? Icons.lock_rounded
+                                      : Icons.lock_open_rounded,
+                                  size: 12,
+                                  color: config.lockSeed
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  config.lockSeed ? 'Locked' : 'Lock Seed',
+                                  style: AppTheme.tabularStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: config.lockSeed
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    if (config.lockSeed || onTapPreview != null)
-                      Positioned(
-                        right: 6,
-                        bottom: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: colorScheme.outline),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                config.lockSeed
-                                    ? Icons.lock_outline_rounded
-                                    : Icons.casino_outlined,
-                                size: 12,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                config.lockSeed ? 'Locked' : 'Tap to shuffle',
-                                style: AppTheme.tabularStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
           ),
         );
-
-        final Widget interactivePreview = onTapPreview != null
-            ? Tooltip(
-                message: 'Click preview to roll a new seed',
-                child: previewBox,
-              )
-            : previewBox;
 
         return Container(
           padding: const EdgeInsets.all(10),
@@ -182,9 +207,14 @@ class PatternPreviewSection extends StatelessWidget {
                     tooltip: 'Pattern structure',
                   ),
                   _StatsBadge(
-                    label: config.symmetry == PatternSymmetry.none
-                        ? 'No Symmetry'
-                        : config.symmetry.label,
+                    label: switch (config.symmetry) {
+                      PatternSymmetry.none => 'No Symmetry',
+                      PatternSymmetry.auto =>
+                        config.algorithm == RandomPatternAlgorithm.autoMix
+                            ? 'Auto Symmetry'
+                            : 'Auto (${config.symmetry.resolveEffective(config.algorithm, halfDropOffset: config.halfDropOffset).label})',
+                      _ => config.symmetry.label,
+                    },
                     tooltip: 'Motif symmetry',
                   ),
                   _StatsBadge(
@@ -290,8 +320,8 @@ class _StatsBadge extends StatelessWidget {
   }
 }
 
-class _PatternPreviewPainter extends CustomPainter {
-  const _PatternPreviewPainter({
+class _AnimatedPatternPreview extends StatefulWidget {
+  const _AnimatedPatternPreview({
     required this.rows,
     required this.columns,
     required this.cells,
@@ -307,6 +337,132 @@ class _PatternPreviewPainter extends CustomPainter {
   final int rows;
   final int columns;
   final List<Color?> cells;
+  final MajorGridInterval majorInterval;
+  final bool showGridBorders;
+  final Color deskColor;
+  final Color unpaintedColor;
+  final Color minorLineColor;
+  final Color majorLineColor;
+  final Color borderColor;
+
+  @override
+  State<_AnimatedPatternPreview> createState() =>
+      _AnimatedPatternPreviewState();
+}
+
+class _AnimatedPatternPreviewState extends State<_AnimatedPatternPreview>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _curve;
+  List<Color?>? _previousCells;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 75),
+      value: 1.0,
+    );
+    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedPatternPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.cells, widget.cells) ||
+        oldWidget.rows != widget.rows ||
+        oldWidget.columns != widget.columns) {
+      final bool skipAnimation =
+          MediaQuery.disableAnimationsOf(context) ||
+          widget.cells.length > 14400;
+      if (!skipAnimation &&
+          oldWidget.rows == widget.rows &&
+          oldWidget.columns == widget.columns &&
+          oldWidget.cells.length == widget.cells.length) {
+        final double t = _curve.value;
+        if (_controller.isAnimating &&
+            _previousCells != null &&
+            _previousCells!.length == oldWidget.cells.length &&
+            t < 1.0) {
+          // Snapshot the currently displayed interpolated frame so rapid
+          // slider drags never jump back to an older frame.
+          _previousCells = List<Color?>.generate(oldWidget.cells.length, (
+            int i,
+          ) {
+            final Color? prev = _previousCells![i];
+            final Color? next = oldWidget.cells[i];
+            if (prev?.toARGB32() == next?.toARGB32()) {
+              return next;
+            }
+            return Color.lerp(
+              prev ?? widget.unpaintedColor,
+              next ?? widget.unpaintedColor,
+              t,
+            );
+          }, growable: false);
+        } else {
+          _previousCells = oldWidget.cells;
+        }
+      } else {
+        _previousCells = null;
+      }
+      if (skipAnimation) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _PatternPreviewPainter(
+        rows: widget.rows,
+        columns: widget.columns,
+        cells: widget.cells,
+        previousCells: _previousCells,
+        progress: _curve,
+        majorInterval: widget.majorInterval,
+        showGridBorders: widget.showGridBorders,
+        deskColor: widget.deskColor,
+        unpaintedColor: widget.unpaintedColor,
+        minorLineColor: widget.minorLineColor,
+        majorLineColor: widget.majorLineColor,
+        borderColor: widget.borderColor,
+      ),
+    );
+  }
+}
+
+class _PatternPreviewPainter extends CustomPainter {
+  const _PatternPreviewPainter({
+    required this.rows,
+    required this.columns,
+    required this.cells,
+    required this.previousCells,
+    required this.progress,
+    required this.majorInterval,
+    required this.showGridBorders,
+    required this.deskColor,
+    required this.unpaintedColor,
+    required this.minorLineColor,
+    required this.majorLineColor,
+    required this.borderColor,
+  }) : super(repaint: progress);
+
+  final int rows;
+  final int columns;
+  final List<Color?> cells;
+  final List<Color?>? previousCells;
+  final Animation<double> progress;
   final MajorGridInterval majorInterval;
   final bool showGridBorders;
   final Color deskColor;
@@ -346,23 +502,79 @@ class _PatternPreviewPainter extends CustomPainter {
       ..isAntiAlias = false;
     final int expectedLen = rows * columns;
     final int count = math.min(cells.length, expectedLen);
-    for (int i = 0; i < count; i++) {
-      final Color? color = cells[i];
-      if (color == null) {
-        continue;
+    final double t = progress.value;
+    final List<Color?>? prev =
+        t < 1.0 && previousCells != null && previousCells!.length >= count
+        ? previousCells
+        : null;
+    if (prev == null) {
+      for (int r = 0; r < rows; r++) {
+        final int rowOffset = r * columns;
+        if (rowOffset >= count) {
+          break;
+        }
+        final int maxCols = math.min(columns, count - rowOffset);
+        final double rowTop = top + r * cellSize;
+        final double rowBottom = top + (r + 1) * cellSize;
+        int c = 0;
+        while (c < maxCols) {
+          final Color? color = cells[rowOffset + c];
+          if (color == null) {
+            c++;
+            continue;
+          }
+          final int argb = color.toARGB32();
+          int runEnd = c + 1;
+          while (runEnd < maxCols) {
+            final Color? next = cells[rowOffset + runEnd];
+            if (next == null || next.toARGB32() != argb) {
+              break;
+            }
+            runEnd++;
+          }
+          cellPaint.color = color;
+          canvas.drawRect(
+            Rect.fromLTRB(
+              left + c * cellSize,
+              rowTop,
+              left + runEnd * cellSize,
+              rowBottom,
+            ),
+            cellPaint,
+          );
+          c = runEnd;
+        }
       }
-      final int r = i ~/ columns;
-      final int c = i % columns;
-      cellPaint.color = color;
-      canvas.drawRect(
-        Rect.fromLTRB(
-          left + c * cellSize,
-          top + r * cellSize,
-          left + (c + 1) * cellSize,
-          top + (r + 1) * cellSize,
-        ),
-        cellPaint,
-      );
+    } else {
+      for (int i = 0; i < count; i++) {
+        final Color? nextColor = cells[i];
+        final Color? prevColor = prev[i];
+        final Color? color;
+        if (prevColor?.toARGB32() == nextColor?.toARGB32()) {
+          color = nextColor;
+        } else {
+          color = Color.lerp(
+            prevColor ?? unpaintedColor,
+            nextColor ?? unpaintedColor,
+            t,
+          );
+        }
+        if (color == null) {
+          continue;
+        }
+        final int r = i ~/ columns;
+        final int c = i % columns;
+        cellPaint.color = color;
+        canvas.drawRect(
+          Rect.fromLTRB(
+            left + c * cellSize,
+            top + r * cellSize,
+            left + (c + 1) * cellSize,
+            top + (r + 1) * cellSize,
+          ),
+          cellPaint,
+        );
+      }
     }
 
     final int majorStep = majorInterval.step;

@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Pure grid traversal and cell-comparison helpers for chart painting operations.
+import '../models/cell_count_mode.dart';
+
+/// Pure grid traversal, run-counting, and cell-comparison helpers for chart operations.
 abstract final class GridDrawingUtils {
   /// Walks a canonical Bresenham line between `(r0, c0)` and `(r1, c1)`,
   /// invoking [visitCell] on each visited coordinate.
@@ -145,5 +147,99 @@ abstract final class GridDrawingUtils {
       }
     }
     return true;
+  }
+
+  /// Picks the smallest craft-friendly ruler interval (`>= preferredStep`)
+  /// whose pixel/point distance meets [minSpacing].
+  static int computeRulerLabelStep({
+    required int preferredStep,
+    required double cellSize,
+    required double minSpacing,
+  }) {
+    const List<int> craftSteps = <int>[
+      5,
+      10,
+      20,
+      25,
+      50,
+      100,
+      200,
+      250,
+      500,
+      1000,
+      2000,
+    ];
+    for (final int candidate in craftSteps) {
+      if (candidate < preferredStep) {
+        continue;
+      }
+      if (candidate * cellSize >= minSpacing) {
+        return candidate;
+      }
+    }
+    int step = math.max(preferredStep, 2000);
+    while (step * cellSize < minSpacing && step < 10000) {
+      step *= 2;
+    }
+    return step;
+  }
+
+  /// Visits every painted cell in row-major or column-major order according to
+  /// [mode] and invokes [onCell] with its consecutive same-color run count.
+  static void visitCellRunCounts({
+    required int rows,
+    required int columns,
+    required CellCountMode mode,
+    required Color? Function(int row, int col) cellAt,
+    required void Function(int row, int col, Color color, int count) onCell,
+  }) {
+    if (mode == CellCountMode.off || rows <= 0 || columns <= 0) {
+      return;
+    }
+
+    if (mode == CellCountMode.horizontal) {
+      for (int r = 0; r < rows; r++) {
+        int? prevArgb;
+        int runCount = 0;
+        for (int c = 0; c < columns; c++) {
+          final Color? color = cellAt(r, c);
+          if (color == null) {
+            prevArgb = null;
+            runCount = 0;
+            continue;
+          }
+          final int argb = color.toARGB32();
+          if (argb == prevArgb) {
+            runCount++;
+          } else {
+            prevArgb = argb;
+            runCount = 1;
+          }
+          onCell(r, c, color, runCount);
+        }
+      }
+      return;
+    }
+
+    for (int c = 0; c < columns; c++) {
+      int? prevArgb;
+      int runCount = 0;
+      for (int r = 0; r < rows; r++) {
+        final Color? color = cellAt(r, c);
+        if (color == null) {
+          prevArgb = null;
+          runCount = 0;
+          continue;
+        }
+        final int argb = color.toARGB32();
+        if (argb == prevArgb) {
+          runCount++;
+        } else {
+          prevArgb = argb;
+          runCount = 1;
+        }
+        onCell(r, c, color, runCount);
+      }
+    }
   }
 }

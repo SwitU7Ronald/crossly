@@ -54,6 +54,7 @@ class StudioStorageRepository {
         chart: chart,
         data: data,
         settings: const ImportSettings(),
+        recordUndo: false,
       );
       return true;
     } catch (_) {

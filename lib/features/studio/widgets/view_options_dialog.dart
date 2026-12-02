@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/responsive_segmented_control.dart';
+import '../../chart_canvas/models/cell_count_mode.dart';
 import '../../chart_canvas/models/major_grid_interval.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 
-/// Opens the dialog to configure grid numbers, box borders, and major counting lines.
+/// Opens the dialog to configure grid numbers, box borders, major counting lines,
+/// and inside-cell color run counts.
 Future<void> showViewOptionsDialog(
   BuildContext context, {
   required ChartCanvasRepository chartRepository,
@@ -27,7 +30,6 @@ class _ViewOptionsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool useTouch = ResponsiveLayout.useCompactTouchTargets(context);
-    final double targetHeight = ResponsiveLayout.interactiveTargetSize(context);
 
     return AnimatedBuilder(
       animation: chartRepository,
@@ -39,6 +41,7 @@ class _ViewOptionsDialog extends StatelessWidget {
               MajorGridInterval.none =>
                 'Enable Major Counting Lines below to display',
             };
+        final CellCountMode cellCountMode = chartRepository.cellCountMode;
 
         return AdaptiveDialog(
           title: 'View Options',
@@ -92,48 +95,35 @@ class _ViewOptionsDialog extends StatelessWidget {
               const Divider(height: 24),
               Text('Major Counting Lines', style: theme.textTheme.labelMedium),
               const SizedBox(height: 8),
-              SegmentedButton<MajorGridInterval>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  minimumSize: WidgetStatePropertyAll<Size>(
-                    Size(0, targetHeight),
-                  ),
-                  padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                    EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: useTouch ? 10 : 6,
-                    ),
-                  ),
-                  visualDensity: useTouch
-                      ? VisualDensity.standard
-                      : VisualDensity.compact,
+              ResponsiveSegmentedControl<MajorGridInterval>(
+                value: chartRepository.majorGridInterval,
+                values: MajorGridInterval.values,
+                labelOf: (MajorGridInterval interval) => interval.label,
+                fontSize: 12.5,
+                desktopHeight: ResponsiveLayout.defaultDesktopTargetSize,
+                onChanged: chartRepository.setMajorGridInterval,
+              ),
+              const Divider(height: 24),
+              Text(
+                'Cell Color Run Numbers',
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              ResponsiveSegmentedControl<CellCountMode>(
+                segmentedKey: const Key('view_options_cell_count_mode_selector'),
+                value: cellCountMode,
+                values: CellCountMode.values,
+                labelOf: (CellCountMode mode) => mode.label,
+                fontSize: 12.5,
+                desktopHeight: ResponsiveLayout.defaultDesktopTargetSize,
+                onChanged: chartRepository.setCellCountMode,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                cellCountMode.description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                segments: MajorGridInterval.values
-                    .map((MajorGridInterval interval) {
-                      return ButtonSegment<MajorGridInterval>(
-                        value: interval,
-                        label: Text(
-                          interval.label,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      );
-                    })
-                    .toList(growable: false),
-                selected: <MajorGridInterval>{
-                  chartRepository.majorGridInterval,
-                },
-                onSelectionChanged: (Set<MajorGridInterval> selection) {
-                  if (selection.isEmpty) {
-                    return;
-                  }
-                  chartRepository.setMajorGridInterval(selection.first);
-                },
               ),
             ],
           ),

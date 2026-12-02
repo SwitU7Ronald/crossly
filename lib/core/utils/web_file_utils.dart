@@ -19,7 +19,7 @@ abstract final class WebFileUtils {
   static void downloadTextFile(
     String content,
     String fileName, {
-    String mimeType = 'application/json',
+    String mimeType = 'application/json;charset=utf-8',
   }) {
     final web.Blob blob = web.Blob(
       <JSString>[content.toJS].toJS,
@@ -38,8 +38,9 @@ abstract final class WebFileUtils {
     web.document.body?.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    // Defer revoking the object URL so Safari/WebKit can start the download.
-    Timer(const Duration(seconds: 2), () => web.URL.revokeObjectURL(url));
+    // Defer revoking the object URL so Safari/WebKit and slower browsers can
+    // complete the download stream cleanly.
+    Timer(const Duration(seconds: 15), () => web.URL.revokeObjectURL(url));
   }
 
   /// Opens a browser file picker and reads the chosen file as text.
@@ -47,7 +48,7 @@ abstract final class WebFileUtils {
   /// Uses both the standard `cancel` event and a window `focus` fallback timer
   /// so Safari and older WebKit browsers resolve cleanly without leaking DOM nodes.
   static Future<({String name, String content})?> pickTextFile({
-    String accept = '.json,.sws,.sws.json,application/json',
+    String accept = '.json,.sws,.sws.json,application/json,text/plain',
   }) {
     final Completer<({String name, String content})?> completer =
         Completer<({String name, String content})?>();
@@ -98,6 +99,19 @@ abstract final class WebFileUtils {
         return;
       }
 
+      const int maxImportBytes = 25 * 1024 * 1024;
+      if (file.size > maxImportBytes) {
+        cleanup();
+        if (!completer.isCompleted) {
+          completer.completeError(
+            const FormatException(
+              'Selected file exceeds the 25 MB maximum size.',
+            ),
+          );
+        }
+        return;
+      }
+
       final web.FileReader reader = web.FileReader();
       reader.onloadend = (web.ProgressEvent _) {
         cleanup();
@@ -137,7 +151,7 @@ abstract final class WebFileUtils {
 
     void onWindowFocus(web.Event _) {
       focusCancelTimer?.cancel();
-      focusCancelTimer = Timer(const Duration(milliseconds: 400), () {
+      focusCancelTimer = Timer(const Duration(milliseconds: 750), () {
         final web.FileList? files = input.files;
         if ((files == null || files.length == 0) && !completer.isCompleted) {
           completeWithNull();

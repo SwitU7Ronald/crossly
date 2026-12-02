@@ -42,6 +42,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      color-scheme: light;
       background-color: #F6F2EA;
       color: #1F242D;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -139,6 +140,19 @@
       max-width: 320px;
     }
 
+    .loader-credit {
+      margin-top: 2px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(51, 78, 104, 0.08);
+      border: 1px solid #D8D0C2;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #334E68;
+      text-align: center;
+    }
+
     .noscript-card {
       position: fixed;
       inset: 0;
@@ -162,12 +176,70 @@
       color: #5A6270;
     }
 
+    .loader-error {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 12px 16px;
+      max-width: 340px;
+      border-radius: 10px;
+      background: rgba(180, 35, 24, 0.08);
+      border: 1px solid rgba(180, 35, 24, 0.25);
+      color: #7A271A;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .loader-error.visible {
+      display: flex;
+    }
+
+    .loader-reload {
+      appearance: none;
+      border: 1px solid #334E68;
+      background: #334E68;
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .loader-reload:focus-visible {
+      outline: 2px solid #334E68;
+      outline-offset: 2px;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
     html[data-theme="dark"],
     html[data-theme="dark"] body,
     html[data-theme="dark"] #studio-loader,
     html[data-theme="dark"] .noscript-card {
       background-color: #15181E;
       color: #E6E9EF;
+    }
+
+    html[data-theme="dark"] .loader-error {
+      background: rgba(249, 112, 102, 0.14);
+      border-color: rgba(249, 112, 102, 0.35);
+      color: #FDA29B;
+    }
+
+    html[data-theme="dark"] .loader-reload {
+      border-color: #6B8FB3;
+      background: #6B8FB3;
+      color: #0E131B;
+    }
+
+    html[data-theme="dark"] .loader-reload:focus-visible {
+      outline-color: #9BBAD9;
     }
 
     html[data-theme="dark"] .loom-mark {
@@ -200,7 +272,17 @@
       color: #9AA3B2;
     }
 
+    html[data-theme="dark"] .loader-credit {
+      background: rgba(107, 143, 179, 0.12);
+      border-color: #313846;
+      color: #9BBAD9;
+    }
+
     @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) {
+        color-scheme: dark;
+      }
+
       html:not([data-theme="light"]),
       html:not([data-theme="light"]) body,
       html:not([data-theme="light"]) #studio-loader,
@@ -238,6 +320,32 @@
       html:not([data-theme="light"]) .noscript-card p {
         color: #9AA3B2;
       }
+
+      html:not([data-theme="light"]) .loader-credit {
+        background: rgba(107, 143, 179, 0.12);
+        border-color: #313846;
+        color: #9BBAD9;
+      }
+
+      html:not([data-theme="light"]) .loader-error {
+        background: rgba(249, 112, 102, 0.14);
+        border-color: rgba(249, 112, 102, 0.35);
+        color: #FDA29B;
+      }
+
+      html:not([data-theme="light"]) .loader-reload {
+        border-color: #6B8FB3;
+        background: #6B8FB3;
+        color: #0E131B;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #studio-loader,
+      .loom-cell {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
@@ -262,15 +370,69 @@
     </div>
     <div class="loader-title">Crossly</div>
     <div class="loader-sub">by Alephaz · Preparing craft chart workspace…</div>
+    <div class="loader-credit">Developed by Kshitij Parmar</div>
+    <div id="studio-loader-error" class="loader-error" role="alert">
+      <span id="studio-loader-error-text">Startup is taking longer than expected or failed to load. Check your connection and reload.</span>
+      <button id="studio-loader-reload" class="loader-reload" type="button">Reload Studio</button>
+    </div>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var loader = document.getElementById('studio-loader');
-      if (loader) {
-        loader.classList.add('hidden');
-        setTimeout(function () { loader.remove(); }, 220);
+    (function () {
+      var booted = false;
+      var stallTimer = null;
+
+      function showBootFallback(message) {
+        if (booted) return;
+        var box = document.getElementById('studio-loader-error');
+        var text = document.getElementById('studio-loader-error-text');
+        if (text && message) {
+          text.textContent = message;
+        }
+        if (box) {
+          box.classList.add('visible');
+        }
       }
-    });
+
+      function onStartupError() {
+        showBootFallback('Crossly could not finish starting. Please check your connection and reload.');
+      }
+
+      var reloadBtn = document.getElementById('studio-loader-reload');
+      if (reloadBtn) {
+        reloadBtn.addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
+
+      stallTimer = setTimeout(function () {
+        showBootFallback('Startup is taking longer than expected. You can wait or reload the page.');
+      }, 18000);
+
+      window.addEventListener('error', onStartupError);
+      window.addEventListener('unhandledrejection', onStartupError);
+
+      window.addEventListener('flutter-first-frame', function () {
+        booted = true;
+        if (stallTimer) {
+          clearTimeout(stallTimer);
+          stallTimer = null;
+        }
+        window.removeEventListener('error', onStartupError);
+        window.removeEventListener('unhandledrejection', onStartupError);
+        var loader = document.getElementById('studio-loader');
+        if (!loader) {
+          return;
+        }
+        var reduceMotion = window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) {
+          loader.remove();
+          return;
+        }
+        loader.classList.add('hidden');
+        setTimeout(function () { loader.remove(); }, 200);
+      });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

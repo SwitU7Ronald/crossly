@@ -76,6 +76,9 @@ class _StudioPageState extends State<StudioPage> with WidgetsBindingObserver {
   final GlobalKey _chartCanvasKey = GlobalKey(
     debugLabel: 'studio_chart_canvas',
   );
+  final GlobalKey _studioToolbarKey = GlobalKey(
+    debugLabel: 'studio_toolbar',
+  );
   final GlobalKey _dimensionsPanelKey = GlobalKey(
     debugLabel: 'studio_dimensions_panel',
   );
@@ -202,7 +205,7 @@ class _StudioPageState extends State<StudioPage> with WidgetsBindingObserver {
     }
     _hasPendingAutoSave = true;
     _autoSaveTimer?.cancel();
-    _autoSaveTimer = Timer(const Duration(milliseconds: 400), _flushAutoSave);
+    _autoSaveTimer = Timer(const Duration(milliseconds: 750), _flushAutoSave);
   }
 
   void _flushAutoSave() {
@@ -477,6 +480,7 @@ class _StudioPageState extends State<StudioPage> with WidgetsBindingObserver {
                   height >= 170.0 && !(isShortLandscape && isKeyboardOpen);
 
               final Widget toolbar = StudioToolbar(
+                key: _studioToolbarKey,
                 chartRepository: widget.chartRepository,
                 paletteRepository: widget.paletteRepository,
                 patternRepository: widget.patternRepository,
@@ -1081,10 +1085,13 @@ class _AnimatedSidePanelState extends State<_AnimatedSidePanel> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final bool offstage = !widget.isOpen && _isSettledClosed;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
       width: widget.isOpen ? widget.width : 0.0,
       onEnd: () {

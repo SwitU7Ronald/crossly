@@ -37,8 +37,6 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
   late HSVColor _hsv;
   late Color _lastActiveColor;
   late List<Color> _lastCustomColors;
-  late Map<Color, int> _lastColorCounts;
-  late List<MapEntry<Color, int>> _sortedBreakdownEntries;
 
   String? _hexError;
   bool _isApplyingHex = false;
@@ -49,39 +47,28 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     super.initState();
     _lastActiveColor = widget.paletteRepository.activeColor;
     _lastCustomColors = List<Color>.of(widget.paletteRepository.customColors);
-    _lastColorCounts = Map<Color, int>.of(widget.usageProvider.colorCounts);
-    _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     _hsv = HSVColor.fromColor(_lastActiveColor).withAlpha(1.0);
 
     _hexController = TextEditingController(
       text: ChartPalette.toHex(_lastActiveColor),
     );
     _hexFocusNode = FocusNode()..addListener(_handleHexFocusChange);
-    widget.paletteRepository.addListener(_handleSourcesChanged);
-    widget.usageProvider.addListener(_handleSourcesChanged);
+    widget.paletteRepository.addListener(_handlePaletteChanged);
   }
 
   @override
   void didUpdateWidget(covariant ColorPickerPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.paletteRepository != oldWidget.paletteRepository) {
-      oldWidget.paletteRepository.removeListener(_handleSourcesChanged);
-      widget.paletteRepository.addListener(_handleSourcesChanged);
-    }
-    if (widget.usageProvider != oldWidget.usageProvider) {
-      oldWidget.usageProvider.removeListener(_handleSourcesChanged);
-      widget.usageProvider.addListener(_handleSourcesChanged);
-    }
-    if (widget.paletteRepository != oldWidget.paletteRepository ||
-        widget.usageProvider != oldWidget.usageProvider) {
-      _syncAllFromRepositories();
+      oldWidget.paletteRepository.removeListener(_handlePaletteChanged);
+      widget.paletteRepository.addListener(_handlePaletteChanged);
+      _syncAllFromPalette();
     }
   }
 
   @override
   void dispose() {
-    widget.paletteRepository.removeListener(_handleSourcesChanged);
-    widget.usageProvider.removeListener(_handleSourcesChanged);
+    widget.paletteRepository.removeListener(_handlePaletteChanged);
     _hexFocusNode
       ..removeListener(_handleHexFocusChange)
       ..dispose();
@@ -89,44 +76,25 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
     super.dispose();
   }
 
-  static List<MapEntry<Color, int>> _computeSortedBreakdown(
-    Map<Color, int> counts,
-  ) {
-    if (counts.isEmpty) {
-      return const <MapEntry<Color, int>>[];
-    }
-    return counts.entries.toList()..sort((a, b) {
-      final int countCmp = b.value.compareTo(a.value);
-      if (countCmp != 0) {
-        return countCmp;
-      }
-      return a.key.toARGB32().compareTo(b.key.toARGB32());
-    });
-  }
-
-  void _syncAllFromRepositories() {
+  void _syncAllFromPalette() {
     _lastActiveColor = widget.paletteRepository.activeColor;
     _lastCustomColors = List<Color>.of(widget.paletteRepository.customColors);
     if (_lastCustomColors.isEmpty) {
       _managingCustomColors = false;
     }
-    _lastColorCounts = Map<Color, int>.of(widget.usageProvider.colorCounts);
-    _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     _hsv = HSVColor.fromColor(_lastActiveColor).withAlpha(1.0);
     _setHexText(ChartPalette.toHex(_lastActiveColor));
     _hexError = null;
   }
 
-  void _handleSourcesChanged() {
+  void _handlePaletteChanged() {
     final Color nextColor = widget.paletteRepository.activeColor;
     final List<Color> nextCustom = widget.paletteRepository.customColors;
-    final Map<Color, int> nextCounts = widget.usageProvider.colorCounts;
 
     final bool colorChanged = nextColor != _lastActiveColor;
     final bool customChanged = !_listsEqual(_lastCustomColors, nextCustom);
-    final bool countsChanged = !_mapsEqual(_lastColorCounts, nextCounts);
 
-    if (!colorChanged && !customChanged && !countsChanged) {
+    if (!colorChanged && !customChanged) {
       return;
     }
 
@@ -147,10 +115,6 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
       if (_lastCustomColors.isEmpty) {
         _managingCustomColors = false;
       }
-    }
-    if (countsChanged) {
-      _lastColorCounts = Map<Color, int>.of(nextCounts);
-      _sortedBreakdownEntries = _computeSortedBreakdown(_lastColorCounts);
     }
 
     if (mounted) {
@@ -711,167 +675,19 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
   }
 
   Widget _buildUsedColorsSection({
-    required ThemeData theme,
-    required CrosslyThemeExtension tokens,
-    required Color activeColor,
     required bool useCompactTouch,
   }) {
-    final List<MapEntry<Color, int>> breakdownEntries = _sortedBreakdownEntries;
-    final int paintedTotal = widget.usageProvider.paintedCount;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text('Used Colors', style: theme.textTheme.labelMedium),
-            ),
-            Text(
-              '${breakdownEntries.length} used',
-              style: AppTheme.tabularStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (breakdownEntries.isEmpty)
-          Container(
-            key: const Key('color_picker_stitch_breakdown'),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: BoxDecoration(
-              color: tokens.panelCardFill,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: tokens.panelCardBorder),
-            ),
-            child: Text(
-              'No stitches painted yet. Select a color and paint on the grid.',
-              style: theme.textTheme.bodySmall,
-            ),
-          )
-        else
-          Column(
-            key: const Key('color_picker_stitch_breakdown'),
-            mainAxisSize: MainAxisSize.min,
-            children: breakdownEntries
-                .map((MapEntry<Color, int> entry) {
-                  final Color color = entry.key;
-                  final int count = entry.value;
-                  final String hex = ChartPalette.toHex(color);
-                  final String label = ChartPalette.nameFor(color) ?? hex;
-                  final bool isSelected =
-                      activeColor.toARGB32() == color.toARGB32();
-                  final double sharePct = paintedTotal > 0
-                      ? (count / paintedTotal) * 100.0
-                      : 0.0;
-                  final Color primaryTextColor = isSelected
-                      ? theme.colorScheme.onPrimaryContainer
-                      : theme.colorScheme.onSurface;
-                  final Color secondaryTextColor = isSelected
-                      ? theme.colorScheme.onPrimaryContainer.withValues(
-                          alpha: 0.85,
-                        )
-                      : theme.colorScheme.onSurfaceVariant;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Material(
-                      color: isSelected
-                          ? theme.colorScheme.primaryContainer
-                          : theme.colorScheme.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(7),
-                      child: InkWell(
-                        key: ValueKey<String>('breakdown_color_$hex'),
-                        borderRadius: BorderRadius.circular(7),
-                        onTap: () => _selectColor(color),
-                        child: Container(
-                          constraints: BoxConstraints(
-                            minHeight: useCompactTouch ? 44.0 : 36.0,
-                          ),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: useCompactTouch ? 8 : 6,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(7),
-                            border: Border.all(
-                              color: isSelected
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.outline,
-                            ),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Container(
-                                width: 16,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.35),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      label,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w600,
-                                        color: primaryTextColor,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    if (label != hex)
-                                      Text(
-                                        hex,
-                                        style: AppTheme.tabularStyle(
-                                          fontSize: 10.5,
-                                          color: secondaryTextColor,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${MeasurementUtils.formatBoxCount(count)} (${sharePct.toStringAsFixed(0)}%)',
-                                style: AppTheme.tabularStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: primaryTextColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                })
-                .toList(growable: false),
-          ),
-      ],
+    return _UsedColorsSection(
+      paletteRepository: widget.paletteRepository,
+      usageProvider: widget.usageProvider,
+      useCompactTouch: useCompactTouch,
+      onSelectColor: _selectColor,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
     final Color activeColor = widget.paletteRepository.activeColor;
     final String activeHex = ChartPalette.toHex(activeColor);
     final String? paletteName = ChartPalette.nameFor(activeColor);
@@ -943,9 +759,6 @@ class _ColorPickerPanelState extends State<ColorPickerPanel> {
           swatchSpacing: swatchSpacing,
         );
         final Widget usedColorsSection = _buildUsedColorsSection(
-          theme: theme,
-          tokens: tokens,
-          activeColor: activeColor,
           useCompactTouch: useCompactTouch,
         );
 
@@ -1036,6 +849,323 @@ bool _mapsEqual(Map<Color, int> a, Map<Color, int> b) {
     }
   }
   return true;
+}
+
+/// Isolated listener widget for the Used Colors stitch breakdown so canvas
+/// painting updates only this list instead of rebuilding the entire picker panel.
+class _UsedColorsSection extends StatefulWidget {
+  const _UsedColorsSection({
+    required this.paletteRepository,
+    required this.usageProvider,
+    required this.useCompactTouch,
+    required this.onSelectColor,
+  });
+
+  final ColorPaletteRepository paletteRepository;
+  final ColorUsageProvider usageProvider;
+  final bool useCompactTouch;
+  final ValueChanged<Color> onSelectColor;
+
+  @override
+  State<_UsedColorsSection> createState() => _UsedColorsSectionState();
+}
+
+class _UsedColorsSectionState extends State<_UsedColorsSection> {
+  late Color _lastActiveColor;
+  late Map<Color, int> _lastColorCounts;
+  late List<MapEntry<Color, int>> _sortedEntries;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSnapshot();
+    widget.paletteRepository.addListener(_handleSourcesChanged);
+    widget.usageProvider.addListener(_handleSourcesChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _UsedColorsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.paletteRepository != oldWidget.paletteRepository) {
+      oldWidget.paletteRepository.removeListener(_handleSourcesChanged);
+      widget.paletteRepository.addListener(_handleSourcesChanged);
+    }
+    if (widget.usageProvider != oldWidget.usageProvider) {
+      oldWidget.usageProvider.removeListener(_handleSourcesChanged);
+      widget.usageProvider.addListener(_handleSourcesChanged);
+    }
+    if (widget.paletteRepository != oldWidget.paletteRepository ||
+        widget.usageProvider != oldWidget.usageProvider) {
+      _syncSnapshot();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.paletteRepository.removeListener(_handleSourcesChanged);
+    widget.usageProvider.removeListener(_handleSourcesChanged);
+    super.dispose();
+  }
+
+  void _syncSnapshot() {
+    _lastActiveColor = widget.paletteRepository.activeColor;
+    _lastColorCounts = Map<Color, int>.of(widget.usageProvider.colorCounts);
+    _sortedEntries = _computeSortedBreakdown(_lastColorCounts);
+  }
+
+  static List<MapEntry<Color, int>> _computeSortedBreakdown(
+    Map<Color, int> counts,
+  ) {
+    if (counts.isEmpty) {
+      return const <MapEntry<Color, int>>[];
+    }
+    return counts.entries.toList()..sort((a, b) {
+      final int countCmp = b.value.compareTo(a.value);
+      if (countCmp != 0) {
+        return countCmp;
+      }
+      return a.key.toARGB32().compareTo(b.key.toARGB32());
+    });
+  }
+
+  void _handleSourcesChanged() {
+    final Color nextActive = widget.paletteRepository.activeColor;
+    final Map<Color, int> nextCounts = widget.usageProvider.colorCounts;
+    final bool activeChanged = nextActive != _lastActiveColor;
+    final bool countsChanged = !_mapsEqual(_lastColorCounts, nextCounts);
+    if (!activeChanged && !countsChanged) {
+      return;
+    }
+    if (activeChanged) {
+      _lastActiveColor = nextActive;
+    }
+    if (countsChanged) {
+      _lastColorCounts = Map<Color, int>.of(nextCounts);
+      _sortedEntries = _computeSortedBreakdown(_lastColorCounts);
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
+    final int paintedTotal = widget.usageProvider.paintedCount;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text('Used Colors', style: theme.textTheme.labelMedium),
+            ),
+            Text(
+              '${_sortedEntries.length} used',
+              style: AppTheme.tabularStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (_sortedEntries.isEmpty)
+          Container(
+            key: const Key('color_picker_stitch_breakdown'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.panelCardFill,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: tokens.panelCardBorder),
+            ),
+            child: Text(
+              'No stitches painted yet. Select a color and paint on the grid.',
+              style: theme.textTheme.bodySmall,
+            ),
+          )
+        else
+          Column(
+            key: const Key('color_picker_stitch_breakdown'),
+            mainAxisSize: MainAxisSize.min,
+            children: _sortedEntries
+                .map((MapEntry<Color, int> entry) {
+                  final Color color = entry.key;
+                  final int count = entry.value;
+                  final String hex = ChartPalette.toHex(color);
+                  final String label = ChartPalette.nameFor(color) ?? hex;
+                  final bool isSelected =
+                      _lastActiveColor.toARGB32() == color.toARGB32();
+                  final double sharePct = paintedTotal > 0
+                      ? (count / paintedTotal) * 100.0
+                      : 0.0;
+                  return _BreakdownColorRow(
+                    rowKey: ValueKey<String>('breakdown_color_$hex'),
+                    color: color,
+                    label: label,
+                    hex: hex,
+                    count: count,
+                    sharePct: sharePct,
+                    selected: isSelected,
+                    useCompactTouch: widget.useCompactTouch,
+                    onTap: () => widget.onSelectColor(color),
+                  );
+                })
+                .toList(growable: false),
+          ),
+      ],
+    );
+  }
+}
+
+class _BreakdownColorRow extends StatefulWidget {
+  const _BreakdownColorRow({
+    required this.rowKey,
+    required this.color,
+    required this.label,
+    required this.hex,
+    required this.count,
+    required this.sharePct,
+    required this.selected,
+    required this.useCompactTouch,
+    required this.onTap,
+  });
+
+  final Key rowKey;
+  final Color color;
+  final String label;
+  final String hex;
+  final int count;
+  final double sharePct;
+  final bool selected;
+  final bool useCompactTouch;
+  final VoidCallback onTap;
+
+  @override
+  State<_BreakdownColorRow> createState() => _BreakdownColorRowState();
+}
+
+class _BreakdownColorRowState extends State<_BreakdownColorRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color primaryTextColor = widget.selected
+        ? theme.colorScheme.onPrimaryContainer
+        : theme.colorScheme.onSurface;
+    final Color secondaryTextColor = widget.selected
+        ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.85)
+        : theme.colorScheme.onSurfaceVariant;
+    final String boxWord = widget.count == 1 ? 'box' : 'boxes';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: widget.selected,
+        label:
+            'Select ${widget.label}, ${widget.count} $boxWord, ${widget.sharePct.toStringAsFixed(0)} percent',
+        onTap: widget.onTap,
+        child: Material(
+          color: widget.selected
+              ? theme.colorScheme.primaryContainer
+              : theme.colorScheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(7),
+          child: InkWell(
+            key: widget.rowKey,
+            borderRadius: BorderRadius.circular(7),
+            excludeFromSemantics: true,
+            onFocusChange: (bool focused) {
+              if (_focused != focused) {
+                setState(() => _focused = focused);
+              }
+            },
+            onTap: widget.onTap,
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: widget.useCompactTouch ? 44.0 : 36.0,
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: widget.useCompactTouch ? 8 : 6,
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(
+                  color: _focused || widget.selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                  width: _focused ? 1.8 : 1.0,
+                ),
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: widget.color,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.35,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            widget.label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: widget.selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: primaryTextColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (widget.label != widget.hex)
+                            Text(
+                              widget.hex,
+                              style: AppTheme.tabularStyle(
+                                fontSize: 10.5,
+                                color: secondaryTextColor,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${MeasurementUtils.formatBoxCount(widget.count)} (${widget.sharePct.toStringAsFixed(0)}%)',
+                      style: AppTheme.tabularStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: primaryTextColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Non-overlapping custom color tile paired with an explicit accessible delete

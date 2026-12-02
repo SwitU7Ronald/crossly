@@ -10,8 +10,10 @@ import '../../color_palette/repositories/color_palette_repository.dart';
 import '../../dimensions/models/chart_dimensions.dart';
 import '../../dimensions/models/chart_orientation.dart';
 import '../../dimensions/repositories/dimensions_repository.dart';
+import '../models/cell_count_mode.dart';
 import '../models/chart_snapshot.dart';
 import '../models/chart_tool.dart';
+import '../models/chart_view_settings.dart';
 import '../models/grid_coord.dart';
 import '../models/major_grid_interval.dart';
 import '../utils/grid_drawing_utils.dart';
@@ -44,8 +46,9 @@ class ChartCanvasRepository extends ChangeNotifier
   late List<Color?> _cells;
   ChartTool _activeTool = ChartTool.paint;
   MajorGridInterval _majorGridInterval;
+  CellCountMode _cellCountMode = CellCountMode.off;
   bool _showMajorNumbers = true;
-  bool _showSingleNumbers = false;
+  bool _showSingleNumbers = true;
   bool _showGridBorders = true;
 
   double _zoom = 1.0;
@@ -103,6 +106,9 @@ class ChartCanvasRepository extends ChangeNotifier
   /// Interval for major counting grid lines (`5`, `10`, or `Off`).
   MajorGridInterval get majorGridInterval => _majorGridInterval;
 
+  /// Mode for displaying consecutive same-color run counts inside cells.
+  CellCountMode get cellCountMode => _cellCountMode;
+
   /// Whether major (every 5/10) row and column numbers are shown on the canvas rulers.
   bool get showMajorNumbers => _showMajorNumbers;
 
@@ -114,6 +120,15 @@ class ChartCanvasRepository extends ChangeNotifier
 
   /// Whether individual grid box borders (minor grid lines) are drawn.
   bool get showGridBorders => _showGridBorders;
+
+  /// Current snapshot of all user-configurable canvas view options.
+  ChartViewSettings get viewSettings => ChartViewSettings(
+    showMajorNumbers: _showMajorNumbers,
+    showSingleNumbers: _showSingleNumbers,
+    showGridBorders: _showGridBorders,
+    majorGridInterval: _majorGridInterval,
+    cellCountMode: _cellCountMode,
+  );
 
   /// Current canvas zoom multiplier clamped to `[effectiveMinZoom, effectiveMaxZoom]`.
   double get zoom => _zoom;
@@ -261,12 +276,22 @@ class ChartCanvasRepository extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Resets view options (grid numbers, borders, major counting lines) to defaults.
+  /// Sets the mode for displaying consecutive same-color run counts inside cells.
+  void setCellCountMode(CellCountMode mode) {
+    if (_cellCountMode == mode) {
+      return;
+    }
+    _cellCountMode = mode;
+    notifyListeners();
+  }
+
+  /// Resets view options (grid numbers, borders, major counting lines, cell run counts) to defaults.
   void resetViewOptions() {
     _showMajorNumbers = true;
-    _showSingleNumbers = false;
+    _showSingleNumbers = true;
     _showGridBorders = true;
     _majorGridInterval = MajorGridInterval.none;
+    _cellCountMode = CellCountMode.off;
     notifyListeners();
   }
 
@@ -792,19 +817,29 @@ class ChartCanvasRepository extends ChangeNotifier
   void applyImportedSnapshot({
     ChartDimensions? dimensions,
     MajorGridInterval? majorGridInterval,
+    bool? showMajorNumbers,
+    bool? showSingleNumbers,
+    bool? showGridBorders,
+    CellCountMode? cellCountMode,
     required List<({int row, int col, Color color})> cells,
     List<Color> customColors = const <Color>[],
     bool applyDimensions = true,
     bool applyGridSettings = true,
     bool importCustomPalette = true,
     bool replaceExistingCells = true,
+    bool recordUndo = true,
   }) {
     _finalizeOpenStrokeIfAny();
-    _pushUndoSnapshot(_captureSnapshot());
+    if (recordUndo) {
+      _pushUndoSnapshot(_captureSnapshot());
+    } else {
+      _undoStack.clear();
+    }
     _redoStack.clear();
 
     final ChartDimensions previousDims = _dimensions;
     final List<Color?> previousCells = _cells;
+    final bool previousShowLayoutNumbers = showLayoutNumbers;
 
     if (applyDimensions && dimensions != null) {
       _dimensions = dimensions;
@@ -837,8 +872,22 @@ class ChartCanvasRepository extends ChangeNotifier
 
     _cells = nextCells;
 
-    if (applyGridSettings && majorGridInterval != null) {
-      _majorGridInterval = majorGridInterval;
+    if (applyGridSettings) {
+      if (majorGridInterval != null) {
+        _majorGridInterval = majorGridInterval;
+      }
+      if (showMajorNumbers != null) {
+        _showMajorNumbers = showMajorNumbers;
+      }
+      if (showSingleNumbers != null) {
+        _showSingleNumbers = showSingleNumbers;
+      }
+      if (showGridBorders != null) {
+        _showGridBorders = showGridBorders;
+      }
+      if (cellCountMode != null) {
+        _cellCountMode = cellCountMode;
+      }
     }
 
     if (importCustomPalette && customColors.isNotEmpty) {
@@ -856,8 +905,11 @@ class ChartCanvasRepository extends ChangeNotifier
         (previousDims.actualHeightInches - _dimensions.actualHeightInches)
                 .abs() >
             1e-9;
+    final bool layoutNumbersChanged =
+        previousShowLayoutNumbers != showLayoutNumbers;
     bool viewportChanged = false;
-    if (dimensionsChanged && _viewportSize != null) {
+    if ((dimensionsChanged || (layoutNumbersChanged && _isAutoFitted)) &&
+        _viewportSize != null) {
       viewportChanged = _applyAutoFit(_viewportSize!);
     }
     if (viewportChanged) {

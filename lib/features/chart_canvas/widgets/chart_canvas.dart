@@ -285,6 +285,9 @@ class _ChartCanvasState extends State<ChartCanvas> {
   }
 
   void _disableBrowserContextMenu() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     if (kIsWeb && !_contextMenuDisabled) {
       _contextMenuDisabled = true;
       unawaited(BrowserContextMenu.disableContextMenu());
@@ -905,6 +908,10 @@ class _ChartCanvasState extends State<ChartCanvas> {
             factor,
             focalPoint: scrollEvent.localPosition,
           );
+        } else if (HardwareKeyboard.instance.isShiftPressed &&
+            scrollEvent.scrollDelta.dx == 0 &&
+            scrollEvent.scrollDelta.dy != 0) {
+          widget.repository.panBy(Offset(-scrollEvent.scrollDelta.dy, 0));
         } else {
           widget.repository.panBy(-scrollEvent.scrollDelta);
         }
@@ -1029,9 +1036,17 @@ class _ChartCanvasState extends State<ChartCanvas> {
     final TextScaler textScaler = MediaQuery.textScalerOf(context);
     final double rulerTextScale = ChartRulerMetrics.clampTextScale(textScaler);
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    if (_contextMenuDisabled && ModalRoute.of(context)?.isCurrent == false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent == false) {
+          _restoreBrowserContextMenu();
+        }
+      });
+    }
 
     return Semantics(
       label: 'Interactive cross-stitch and weaving chart grid canvas',
+      hint: 'Use arrow keys to pan, plus and minus to zoom, 0 to fit',
       container: true,
       child: Focus(
         focusNode: _canvasFocusNode,

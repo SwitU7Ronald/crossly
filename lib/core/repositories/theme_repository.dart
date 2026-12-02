@@ -55,7 +55,9 @@ class ThemeRepository extends ChangeNotifier {
       final web.Element? root = web.document.documentElement;
       root?.setAttribute('data-theme', themeAttr);
       if (root != null && root.isA<web.HTMLElement>()) {
-        (root as web.HTMLElement).style.backgroundColor = themeColor;
+        (root as web.HTMLElement).style
+          ..backgroundColor = themeColor
+          ..colorScheme = themeAttr;
       }
       final web.HTMLElement? body = web.document.body;
       if (body != null) {

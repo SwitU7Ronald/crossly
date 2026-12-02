@@ -1,10 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/dialog_error_banner.dart';
+import '../../chart_canvas/models/chart_view_settings.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
 import '../models/export_format.dart';
@@ -93,6 +96,9 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
       _isExporting = true;
       _exportError = null;
     });
+    // Allow one frame for the busy spinner to render before export work runs.
+    await Future<void>.delayed(const Duration(milliseconds: 16));
+    if (!mounted) return;
 
     final ExportSettings effectiveSettings = _settings.copyWith(
       fileName: _fileNameController.text,
@@ -128,6 +134,56 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
 
   String? _validateFileName(String raw) {
     return MeasurementUtils.validateFileName(raw);
+  }
+
+  Widget _buildViewSettingsSummary(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final CrosslyThemeExtension tokens = AppTheme.tokensOf(context);
+    final ChartViewSettings view = widget.chartRepository.viewSettings;
+
+    final List<String> items = <String>[
+      'Ruler numbers: ${view.rulerNumbersLabel}',
+      'Box borders: ${view.showGridBorders ? 'On' : 'Off'}',
+      'Major lines: ${view.majorGridInterval.label}',
+      'Run counts: ${view.cellCountMode.label}',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: tokens.panelCardFill,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: tokens.panelCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.tune_rounded, size: 15, color: colorScheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Exports with Current View Settings',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            items.join(' • '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -312,38 +368,11 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: 12),
+          _buildViewSettingsSummary(context),
           if (_exportError != null) ...<Widget>[
             const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(
-                    Icons.error_outline_rounded,
-                    size: 18,
-                    color: colorScheme.onErrorContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _exportError!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            DialogErrorBanner(message: _exportError!),
           ],
         ],
       ),

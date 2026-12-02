@@ -79,22 +79,47 @@ enum RandomPatternAlgorithm {
   final String description;
 
   /// Whether this algorithm responds to `tileWidth` / `tileHeight` scale & spacing controls.
-  bool get usesTileDimensions => true;
+  bool get usesTileDimensions => this != RandomPatternAlgorithm.textPattern;
 
   /// Whether this algorithm supports brick/half-drop column shifting.
   bool get supportsHalfDrop =>
       this == RandomPatternAlgorithm.diamondLattice ||
       this == RandomPatternAlgorithm.nordicStar ||
       this == RandomPatternAlgorithm.floralBotanical ||
+      this == RandomPatternAlgorithm.mosaicTile ||
       this == RandomPatternAlgorithm.polkaScatter ||
       this == RandomPatternAlgorithm.heartSampler ||
       this == RandomPatternAlgorithm.christmasTree ||
       this == RandomPatternAlgorithm.sacredCross ||
+      this == RandomPatternAlgorithm.stainedGlass ||
       this == RandomPatternAlgorithm.autoMix;
+
+  /// Natural craft symmetry for this structure when [PatternSymmetry.auto] is active.
+  PatternSymmetry get naturalSymmetry {
+    return switch (this) {
+      RandomPatternAlgorithm.nordicStar ||
+      RandomPatternAlgorithm.mandalaMedallion ||
+      RandomPatternAlgorithm.floralBotanical => PatternSymmetry.radial,
+      RandomPatternAlgorithm.diamondLattice ||
+      RandomPatternAlgorithm.mosaicTile ||
+      RandomPatternAlgorithm.tribalKilim => PatternSymmetry.fourWay,
+      RandomPatternAlgorithm.chevronZigzag ||
+      RandomPatternAlgorithm.heartSampler ||
+      RandomPatternAlgorithm.christmasTree ||
+      RandomPatternAlgorithm.sacredCross ||
+      RandomPatternAlgorithm.stainedGlass => PatternSymmetry.horizontal,
+      RandomPatternAlgorithm.ginghamPlaid ||
+      RandomPatternAlgorithm.basketWeave ||
+      RandomPatternAlgorithm.polkaScatter ||
+      RandomPatternAlgorithm.textPattern ||
+      RandomPatternAlgorithm.autoMix => PatternSymmetry.none,
+    };
+  }
 }
 
 /// Mirror and rotational symmetry modes applied across the inner motif field.
 enum PatternSymmetry {
+  auto('Auto'),
   none('None'),
   horizontal('Horizontal'),
   vertical('Vertical'),
@@ -105,6 +130,28 @@ enum PatternSymmetry {
 
   /// User-facing symmetry option label.
   final String label;
+
+  /// Resolves [PatternSymmetry.auto] to the appropriate concrete symmetry for
+  /// [activeAlgorithm] while preserving brick/half-drop offsets when enabled.
+  PatternSymmetry resolveEffective(
+    RandomPatternAlgorithm activeAlgorithm, {
+    bool halfDropOffset = false,
+  }) {
+    if (this != PatternSymmetry.auto) {
+      return this;
+    }
+    if (halfDropOffset &&
+        activeAlgorithm.supportsHalfDrop &&
+        activeAlgorithm != RandomPatternAlgorithm.autoMix &&
+        activeAlgorithm != RandomPatternAlgorithm.diamondLattice) {
+      return PatternSymmetry.none;
+    }
+    if (halfDropOffset &&
+        activeAlgorithm == RandomPatternAlgorithm.diamondLattice) {
+      return PatternSymmetry.none;
+    }
+    return activeAlgorithm.naturalSymmetry;
+  }
 }
 
 /// Decorative perimeter border style framing the generated chart.
@@ -169,6 +216,7 @@ enum RandomPatternPaletteMode {
   final String label;
 }
 
+/// Horizontal alignment for multi-line text patterns.
 enum PatternTextAlign {
   left('Left'),
   center('Center'),
@@ -180,32 +228,87 @@ enum PatternTextAlign {
   final String label;
 }
 
+/// Vertical placement for text blocks inside the inner chart area.
+enum PatternTextVerticalAlign {
+  top('Top'),
+  middle('Middle'),
+  bottom('Bottom');
+
+  const PatternTextVerticalAlign(this.label);
+
+  /// User-facing vertical alignment label.
+  final String label;
+}
+
+/// Palette color assignment mode for lettering in [RandomPatternAlgorithm.textPattern].
+enum PatternTextColorMode {
+  solid('Solid', 'Uses the primary shade across all lettering'),
+  perLine('Per Line', 'Cycles through your palette for each line of text'),
+  perWord('Per Word', 'Cycles through your palette for each word'),
+  perLetter('Per Letter', 'Cycles through your palette on every character');
+
+  const PatternTextColorMode(this.label, this.description);
+
+  /// User-facing color mode label.
+  final String label;
+
+  /// Concise explanation of how palette colors are applied to text.
+  final String description;
+}
+
+/// Stitch decoration style applied to rendered glyphs in text patterns.
+enum PatternTextDecoration {
+  plain('Clean', 'Crisp single-layer pixel & cross-stitch lettering'),
+  outline('Outlined', 'Adds a contrasting stitched outline around every letter'),
+  shadow('Shadow', 'Adds an offset drop shadow behind each letter'),
+  twoTone('Two-Tone', 'Splits upper and lower halves of glyphs across two shades');
+
+  const PatternTextDecoration(this.label, this.description);
+
+  /// User-facing decoration label.
+  final String label;
+
+  /// Concise explanation of the stitch decoration.
+  final String description;
+}
+
 /// Immutable configuration for the deterministic craft-parametric `RandomPatternGenerator`.
 @immutable
 class RandomPatternConfig {
   const RandomPatternConfig({
     this.algorithm = RandomPatternAlgorithm.autoMix,
-    this.symmetry = PatternSymmetry.radial,
+    this.symmetry = PatternSymmetry.auto,
     this.borderStyle = PatternBorderStyle.none,
     this.borderThickness = defaultBorderWidth,
     this.complexity = PatternComplexity.intricate,
-    this.groundMode = PatternGroundMode.unpainted,
+    this.groundMode = PatternGroundMode.solidGround,
     this.tileWidth = defaultTileSize,
     this.tileHeight = defaultTileSize,
     this.linkTileDimensions = true,
     this.halfDropOffset = false,
     this.density = defaultDensity,
+    this.strokeThickness = defaultStrokeThickness,
+    this.motifSpacing = defaultMotifSpacing,
+    this.colorVibrancy = defaultColorVibrancy,
+    this.patternJitter = defaultPatternJitter,
+    this.patternRotation = defaultPatternRotation,
     this.paletteMode = RandomPatternPaletteMode.auto,
     this.colorCount = defaultColorCount,
     List<Color> customColors = const <Color>[],
     this.fillEmptyOnly = false,
     this.seed = defaultSeed,
+    this.colorSeed = defaultColorSeed,
     this.lockSeed = false,
     this.customText = 'CROSSLY',
     this.textAlign = PatternTextAlign.center,
+    this.textVerticalAlign = PatternTextVerticalAlign.middle,
+    this.textColorMode = PatternTextColorMode.solid,
+    this.textDecoration = PatternTextDecoration.plain,
     this.textScale = defaultTextScale,
     this.textLetterSpacing = defaultTextLetterSpacing,
     this.textLineSpacing = defaultTextLineSpacing,
+    this.textFitToCanvas = true,
+    this.textRepeatTile = false,
   }) : // Named parameters cannot start with '_' (`this._customColors`), while the
        // `customColors` getter enforces unmodifiable opaque invariants on const instances.
        // ignore: prefer_initializing_formals
@@ -216,36 +319,52 @@ class RandomPatternConfig {
     : this(seed: seed);
 
   static const int minTileSize = 2;
-  static const int maxTileSize = 32;
+  static const int maxTileSize = 64;
   static const int defaultTileSize = 12;
 
   static const int minBorderWidth = 1;
-  static const int maxBorderWidth = 4;
+  static const int maxBorderWidth = 8;
   static const int defaultBorderWidth = 1;
 
   static const int minTextScale = 1;
-  static const int maxTextScale = 8;
+  static const int maxTextScale = 12;
   static const int defaultTextScale = 1;
 
   static const int minTextLetterSpacing = 0;
-  static const int maxTextLetterSpacing = 10;
+  static const int maxTextLetterSpacing = 16;
   static const int defaultTextLetterSpacing = 1;
 
-  static const int minTextLineSpacing = 1;
-  static const int maxTextLineSpacing = 12;
+  static const int minTextLineSpacing = 0;
+  static const int maxTextLineSpacing = 20;
   static const int defaultTextLineSpacing = 2;
 
-  static const double minDensity = 0.10;
+  static const double minDensity = 0.05;
   static const double maxDensity = 1.0;
   static const double defaultDensity = 1.0;
+  static const int minStrokeThickness = 1;
+  static const int maxStrokeThickness = 12;
+  static const int defaultStrokeThickness = 1;
+  static const int minMotifSpacing = 0;
+  static const int maxMotifSpacing = 16;
+  static const int defaultMotifSpacing = 0;
+  static const double minColorVibrancy = 0.0;
+  static const double maxColorVibrancy = 1.0;
+  static const double defaultColorVibrancy = 0.75;
+  static const double minPatternJitter = 0.0;
+  static const double maxPatternJitter = 1.0;
+  static const double defaultPatternJitter = 0.0;
+  static const int minPatternRotation = 0;
+  static const int maxPatternRotation = 360;
+  static const int defaultPatternRotation = 0;
 
   static const int minColorCount = 2;
-  static const int maxColorCount = 8;
+  static const int maxColorCount = 10;
   static const int defaultColorCount = 2;
 
   static const int minSeed = 0;
   static const int maxSeed = 999999;
   static const int defaultSeed = 104729;
+  static const int defaultColorSeed = 0;
 
   /// Selected procedural craft pattern grammar.
   final RandomPatternAlgorithm algorithm;
@@ -256,7 +375,7 @@ class RandomPatternConfig {
   /// Decorative perimeter border style (`none`, `stripe`, `checkered`, `zigzag`).
   final PatternBorderStyle borderStyle;
 
-  /// Border width in grid boxes (`1..4`) when [borderStyle] is not `none`.
+  /// Border width in grid boxes (`1..8`) when [borderStyle] is not `none`.
   final int borderThickness;
 
   /// Detail density & filigree richness (`simple`, `balanced`, `intricate`).
@@ -265,10 +384,10 @@ class RandomPatternConfig {
   /// Cloth background handling (`unpainted` open cloth vs `solidGround` woven ground).
   final PatternGroundMode groundMode;
 
-  /// Motif tile width, ring step scale, or warp repeat length in boxes (`2..32`).
+  /// Motif tile width, ring step scale, or warp repeat length in boxes (`2..64`).
   final int tileWidth;
 
-  /// Motif tile height, ring step scale, or weft repeat length in boxes (`2..32`).
+  /// Motif tile height, ring step scale, or weft repeat length in boxes (`2..64`).
   final int tileHeight;
 
   /// Whether [tileWidth] and [tileHeight] stay synchronized.
@@ -277,13 +396,28 @@ class RandomPatternConfig {
   /// Whether odd motif columns shift vertically by half a tile height.
   final bool halfDropOffset;
 
-  /// Target stitch retention proportion (`0.10..1.0`).
+  /// Target stitch retention proportion (`0.05..1.0`).
   final double density;
 
-  /// Source palette selection mode (`auto`, `chart`, or `custom`).
+  /// Stroke/line thickness (`1..12` boxes) for motif lines and outlines.
+  final int strokeThickness;
+
+  /// Extra spacing/gutter (`0..16` boxes) around motifs and borders.
+  final int motifSpacing;
+
+  /// Color vibrancy (`0.0..1.0`) for Auto Palette saturation/contrast.
+  final double colorVibrancy;
+
+  /// Hand-woven organic variation/jitter (`0.0..1.0`) applied to inner stitches.
+  final double patternJitter;
+
+  /// Inner motif rotation in degrees (`0..360`).
+  final int patternRotation;
+
+  /// Source palette selection mode (`auto` or `custom`).
   final RandomPatternPaletteMode paletteMode;
 
-  /// Number of colors selected automatically when [paletteMode] is `auto` (`1..8`).
+  /// Number of colors selected automatically when [paletteMode] is `auto` (`2..10`).
   final int colorCount;
 
   final List<Color> _customColors;
@@ -302,6 +436,9 @@ class RandomPatternConfig {
   /// Deterministic PRNG seed (`0..999999`).
   final int seed;
 
+  /// Independent PRNG seed offset for Auto Palette color selection.
+  final int colorSeed;
+
   /// Whether generating preserves [seed] instead of rolling a fresh one.
   final bool lockSeed;
 
@@ -311,14 +448,29 @@ class RandomPatternConfig {
   /// Horizontal alignment for multi-line text patterns.
   final PatternTextAlign textAlign;
 
-  /// Pixel scale multiplier (1–8) for text glyphs.
+  /// Vertical placement for text blocks inside the chart.
+  final PatternTextVerticalAlign textVerticalAlign;
+
+  /// Color distribution strategy for lettering in text patterns.
+  final PatternTextColorMode textColorMode;
+
+  /// Decorative glyph treatment (clean, outlined, shadow, two-tone).
+  final PatternTextDecoration textDecoration;
+
+  /// Pixel scale multiplier (`1..12`) for text glyphs.
   final int textScale;
 
-  /// Horizontal gap in boxes between characters.
+  /// Horizontal gap in boxes between characters (`0..16`).
   final int textLetterSpacing;
 
-  /// Vertical gap in boxes between lines of text.
+  /// Vertical gap in boxes between lines of text (`0..20`).
   final int textLineSpacing;
+
+  /// Whether oversized text automatically shrinks to fit inside the canvas.
+  final bool textFitToCanvas;
+
+  /// Whether the text block repeats across the chart as a tiled sampler.
+  final bool textRepeatTile;
 
   /// Returns a copy with specified fields updated, syncing linked tile dimensions
   /// and normalizing [customColors] as unmodifiable opaque colors.
@@ -334,17 +486,28 @@ class RandomPatternConfig {
     bool? linkTileDimensions,
     bool? halfDropOffset,
     double? density,
+    int? strokeThickness,
+    int? motifSpacing,
+    double? colorVibrancy,
+    double? patternJitter,
+    int? patternRotation,
     RandomPatternPaletteMode? paletteMode,
     int? colorCount,
     List<Color>? customColors,
     bool? fillEmptyOnly,
     int? seed,
+    int? colorSeed,
     bool? lockSeed,
     String? customText,
     PatternTextAlign? textAlign,
+    PatternTextVerticalAlign? textVerticalAlign,
+    PatternTextColorMode? textColorMode,
+    PatternTextDecoration? textDecoration,
     int? textScale,
     int? textLetterSpacing,
     int? textLineSpacing,
+    bool? textFitToCanvas,
+    bool? textRepeatTile,
   }) {
     final bool nextLinked = linkTileDimensions ?? this.linkTileDimensions;
     int nextWidth = tileWidth ?? this.tileWidth;
@@ -374,17 +537,28 @@ class RandomPatternConfig {
       linkTileDimensions: nextLinked,
       halfDropOffset: halfDropOffset ?? this.halfDropOffset,
       density: density ?? this.density,
+      strokeThickness: strokeThickness ?? this.strokeThickness,
+      motifSpacing: motifSpacing ?? this.motifSpacing,
+      colorVibrancy: colorVibrancy ?? this.colorVibrancy,
+      patternJitter: patternJitter ?? this.patternJitter,
+      patternRotation: patternRotation ?? this.patternRotation,
       paletteMode: paletteMode ?? this.paletteMode,
       colorCount: colorCount ?? this.colorCount,
       customColors: nextColors,
       fillEmptyOnly: fillEmptyOnly ?? this.fillEmptyOnly,
       seed: seed ?? this.seed,
+      colorSeed: colorSeed ?? this.colorSeed,
       lockSeed: lockSeed ?? this.lockSeed,
       customText: customText ?? this.customText,
       textAlign: textAlign ?? this.textAlign,
+      textVerticalAlign: textVerticalAlign ?? this.textVerticalAlign,
+      textColorMode: textColorMode ?? this.textColorMode,
+      textDecoration: textDecoration ?? this.textDecoration,
       textScale: textScale ?? this.textScale,
       textLetterSpacing: textLetterSpacing ?? this.textLetterSpacing,
       textLineSpacing: textLineSpacing ?? this.textLineSpacing,
+      textFitToCanvas: textFitToCanvas ?? this.textFitToCanvas,
+      textRepeatTile: textRepeatTile ?? this.textRepeatTile,
     );
   }
 
@@ -411,14 +585,33 @@ class RandomPatternConfig {
       linkTileDimensions: linkTileDimensions,
       halfDropOffset: halfDropOffset,
       density: clampedDensity,
+      strokeThickness: strokeThickness.clamp(
+        minStrokeThickness,
+        maxStrokeThickness,
+      ),
+      motifSpacing: motifSpacing.clamp(minMotifSpacing, maxMotifSpacing),
+      colorVibrancy: colorVibrancy.isFinite
+          ? colorVibrancy.clamp(minColorVibrancy, maxColorVibrancy).toDouble()
+          : defaultColorVibrancy,
+      patternJitter: patternJitter.isFinite
+          ? patternJitter.clamp(minPatternJitter, maxPatternJitter).toDouble()
+          : defaultPatternJitter,
+      patternRotation: patternRotation.clamp(
+        minPatternRotation,
+        maxPatternRotation,
+      ),
       paletteMode: paletteMode,
       colorCount: colorCount.clamp(minColorCount, maxColorCount),
       customColors: _normalizeOpaqueList(_customColors),
       fillEmptyOnly: fillEmptyOnly,
       seed: seed.clamp(minSeed, maxSeed),
+      colorSeed: colorSeed.clamp(minSeed, maxSeed),
       lockSeed: lockSeed,
       customText: customText,
       textAlign: textAlign,
+      textVerticalAlign: textVerticalAlign,
+      textColorMode: textColorMode,
+      textDecoration: textDecoration,
       textScale: textScale.clamp(minTextScale, maxTextScale),
       textLetterSpacing: textLetterSpacing.clamp(
         minTextLetterSpacing,
@@ -428,6 +621,8 @@ class RandomPatternConfig {
         minTextLineSpacing,
         maxTextLineSpacing,
       ),
+      textFitToCanvas: textFitToCanvas,
+      textRepeatTile: textRepeatTile,
     );
   }
 
@@ -476,17 +671,28 @@ class RandomPatternConfig {
         other.linkTileDimensions == linkTileDimensions &&
         other.halfDropOffset == halfDropOffset &&
         other.density == density &&
+        other.strokeThickness == strokeThickness &&
+        other.motifSpacing == motifSpacing &&
+        other.colorVibrancy == colorVibrancy &&
+        other.patternJitter == patternJitter &&
+        other.patternRotation == patternRotation &&
         other.paletteMode == paletteMode &&
         other.colorCount == colorCount &&
         _colorsEqual(_customColors, other._customColors) &&
         other.fillEmptyOnly == fillEmptyOnly &&
         other.seed == seed &&
+        other.colorSeed == colorSeed &&
         other.lockSeed == lockSeed &&
         other.customText == customText &&
         other.textAlign == textAlign &&
+        other.textVerticalAlign == textVerticalAlign &&
+        other.textColorMode == textColorMode &&
+        other.textDecoration == textDecoration &&
         other.textScale == textScale &&
         other.textLetterSpacing == textLetterSpacing &&
-        other.textLineSpacing == textLineSpacing;
+        other.textLineSpacing == textLineSpacing &&
+        other.textFitToCanvas == textFitToCanvas &&
+        other.textRepeatTile == textRepeatTile;
   }
 
   @override
@@ -502,6 +708,11 @@ class RandomPatternConfig {
     linkTileDimensions,
     halfDropOffset,
     density,
+    strokeThickness,
+    motifSpacing,
+    colorVibrancy,
+    patternJitter,
+    patternRotation,
     paletteMode,
     colorCount,
     Object.hashAll(
@@ -509,12 +720,18 @@ class RandomPatternConfig {
     ),
     fillEmptyOnly,
     seed,
+    colorSeed,
     lockSeed,
     customText,
     textAlign,
+    textVerticalAlign,
+    textColorMode,
+    textDecoration,
     textScale,
     textLetterSpacing,
     textLineSpacing,
+    textFitToCanvas,
+    textRepeatTile,
   ]);
 
   @override

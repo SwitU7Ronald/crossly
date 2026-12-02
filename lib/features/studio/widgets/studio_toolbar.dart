@@ -731,7 +731,12 @@ class _StudioToolbarState extends State<StudioToolbar> {
 
         final Widget content;
 
-        if (effectiveWidth >= (useTouch ? 1140.0 : 1060.0)) {
+        final double tierAThreshold = useTouch ? 1160.0 : 1060.0;
+        final double tierBThreshold = useTouch ? 1110.0 : 870.0;
+        final double tierCThreshold = useTouch ? 600.0 : 560.0;
+        final double tierDThreshold = useTouch ? 420.0 : 400.0;
+
+        if (effectiveWidth >= tierAThreshold) {
           // Tier A: Desktop / Wide — full single-row grouped toolbar.
           content = Wrap(
             spacing: 8,
@@ -774,11 +779,11 @@ class _StudioToolbarState extends State<StudioToolbar> {
               _buildViewButton(context: context, targetSize: targetSize),
             ],
           );
-        } else if (effectiveWidth >= 870.0) {
+        } else if (effectiveWidth >= tierBThreshold) {
           // Tier B: Compact Desktop (e.g. 1024x768) — single crisp row without
           // orphan View wrapping.
           content = Wrap(
-            spacing: 8,
+            spacing: 6,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: isEmbedded ? WrapAlignment.end : WrapAlignment.start,
@@ -825,10 +830,11 @@ class _StudioToolbarState extends State<StudioToolbar> {
               ),
             ],
           );
-        } else if (effectiveWidth >= 560.0) {
+        } else if (effectiveWidth >= tierCThreshold) {
           // Tier C: Tablet (e.g. 768x1024) & Short Landscape (e.g. 667x375) —
           // 1 clean row with >=44px touch targets and More overflow menu.
-          final bool showSeparateView = effectiveWidth >= 685.0;
+          final bool showSeparateView =
+              effectiveWidth >= (useTouch ? 710.0 : 685.0);
           content = Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -860,18 +866,18 @@ class _StudioToolbarState extends State<StudioToolbar> {
               _buildOverflowMenuButton(
                 context: context,
                 targetSize: targetSize,
-                showLabel: effectiveWidth >= 620.0,
+                showLabel: effectiveWidth >= (useTouch ? 650.0 : 620.0),
                 includeGenerateAndClear: true,
                 includeZoomStepsAndFit: false,
                 includeViewOptions: !showSeparateView,
               ),
             ],
           );
-        } else if (effectiveWidth >= 400.0) {
+        } else if (effectiveWidth >= tierDThreshold) {
           // Tier D: Expanded Mobile (e.g. 430x932) — single row with core tools,
           // Undo/Redo, Zoom %, and More menu.
           content = Wrap(
-            spacing: 6,
+            spacing: 4,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: WrapAlignment.spaceBetween,
@@ -951,7 +957,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
                   _buildOverflowMenuButton(
                     context: context,
                     targetSize: targetSize,
-                    showLabel: innerWidth >= 300.0 && textScale <= 1.25,
+                    showLabel: innerWidth >= 340.0 && textScale <= 1.2,
                     includeGenerateAndClear: true,
                     includeZoomStepsAndFit: false,
                     includeViewOptions: true,
@@ -1118,7 +1124,7 @@ class _ToolbarActionButtonState extends State<_ToolbarActionButton> {
                   minHeight: widget.targetSize,
                 ),
                 padding: EdgeInsets.symmetric(
-                  horizontal: hasLabel ? 9 : 8,
+                  horizontal: hasLabel ? 8 : 7,
                   vertical: 4,
                 ),
                 child: Row(
@@ -1206,10 +1212,10 @@ class _ZoomPercentButtonState extends State<_ZoomPercentButton> {
             child: ExcludeSemantics(
               child: Container(
                 constraints: BoxConstraints(
-                  minWidth: 54,
+                  minWidth: 48,
                   minHeight: widget.targetSize,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                 child: Center(
                   widthFactor: 1.0,
                   heightFactor: 1.0,

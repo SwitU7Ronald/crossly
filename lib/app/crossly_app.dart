@@ -79,13 +79,8 @@ class _CrosslyAppState extends State<CrosslyApp> with WidgetsBindingObserver {
       builder: (BuildContext context, _) {
         final bool isDark = _dependencies.themeRepository.isDarkMode(context);
         _scheduleBrowserThemeSync(isDark);
-        return MaterialApp(
-          title: AppConstants.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme(),
-          darkTheme: AppTheme.darkTheme(),
-          themeMode: _dependencies.themeRepository.themeMode,
-          home: StudioPage(
+        Widget buildStudioPage(BuildContext routeContext) {
+          return StudioPage(
             chartRepository: _dependencies.chartRepository,
             paletteRepository: _dependencies.paletteRepository,
             patternRepository: _dependencies.patternRepository,
@@ -94,8 +89,23 @@ class _CrosslyAppState extends State<CrosslyApp> with WidgetsBindingObserver {
             storageRepository: _dependencies.storageRepository,
             isDarkMode: isDark,
             onToggleTheme: () =>
-                _dependencies.themeRepository.toggleTheme(context),
-          ),
+                _dependencies.themeRepository.toggleTheme(routeContext),
+          );
+        }
+
+        return MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme(),
+          darkTheme: AppTheme.darkTheme(),
+          themeMode: _dependencies.themeRepository.themeMode,
+          home: Builder(builder: buildStudioPage),
+          onUnknownRoute: (RouteSettings settings) {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: buildStudioPage,
+            );
+          },
         );
       },
     );

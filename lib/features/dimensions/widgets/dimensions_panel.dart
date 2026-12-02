@@ -9,6 +9,7 @@ import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/measurement_utils.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_scrollbar.dart';
+import '../../../core/widgets/responsive_segmented_control.dart';
 import '../models/chart_dimensions.dart';
 import '../models/chart_orientation.dart';
 import '../repositories/dimensions_repository.dart';
@@ -430,118 +431,37 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
     widget.repository.setOrientation(selection.first);
   }
 
-  ButtonStyle _segmentedButtonStyle(bool useCompactTouch) {
-    if (useCompactTouch) {
-      return const ButtonStyle(
-        padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
-          EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        ),
-        minimumSize: WidgetStatePropertyAll<Size>(Size(0, 44)),
-        tapTargetSize: MaterialTapTargetSize.padded,
-      );
-    }
-    return const ButtonStyle(
-      padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
-        EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      ),
-      minimumSize: WidgetStatePropertyAll<Size>(Size(0, 36)),
-      visualDensity: VisualDensity.compact,
-    );
-  }
-
-  Widget _buildSegmentLabel({
-    required String text,
-    required bool scaleDownIfTight,
-    required double fontSize,
-  }) {
-    final Text label = Text(
-      text,
-      textAlign: TextAlign.center,
-      maxLines: 1,
-      softWrap: false,
-      overflow: scaleDownIfTight ? TextOverflow.visible : TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w600,
-        height: 1.15,
-      ),
-    );
-    if (scaleDownIfTight) {
-      return FittedBox(fit: BoxFit.scaleDown, child: label);
-    }
-    return label;
-  }
-
   Widget _buildUnitSelector({
     required MeasurementUnit unit,
-    required double effectiveWidth,
     required bool useCompactTouch,
   }) {
-    final bool compactScaleDown = effectiveWidth < 225.0;
-    final double fontSize = useCompactTouch ? 12.5 : 11.5;
-
-    return SegmentedButton<MeasurementUnit>(
-      key: const Key('dimensions_unit_selector'),
-      showSelectedIcon: false,
-      style: _segmentedButtonStyle(useCompactTouch),
-      segments: MeasurementUnit.values
-          .map((MeasurementUnit u) {
-            final String labelText;
-            if (effectiveWidth >= 272.0) {
-              labelText = u.label;
-            } else if (effectiveWidth >= 225.0) {
-              labelText = u == MeasurementUnit.inches
-                  ? 'Inches'
-                  : 'Centimeters';
-            } else {
-              labelText = u.symbol;
-            }
-            return ButtonSegment<MeasurementUnit>(
-              value: u,
-              tooltip: u.label,
-              label: _buildSegmentLabel(
-                text: labelText,
-                scaleDownIfTight: compactScaleDown,
-                fontSize: fontSize,
-              ),
-            );
-          })
-          .toList(growable: false),
-      selected: <MeasurementUnit>{unit},
-      onSelectionChanged: _onUnitChanged,
+    return ResponsiveSegmentedControl<MeasurementUnit>(
+      segmentedKey: const Key('dimensions_unit_selector'),
+      value: unit,
+      values: MeasurementUnit.values,
+      labelOf: (MeasurementUnit u) => u.label,
+      compactLabelOf: (MeasurementUnit u) =>
+          u == MeasurementUnit.inches ? 'Inches' : 'Centimeters',
+      tooltipOf: (MeasurementUnit u) => u.label,
+      fontSize: useCompactTouch ? 12.5 : 11.5,
+      onChanged: (MeasurementUnit u) => _onUnitChanged(<MeasurementUnit>{u}),
     );
   }
 
   Widget _buildOrientationSelector({
     required ChartOrientation orientation,
-    required double effectiveWidth,
     required bool useCompactTouch,
   }) {
-    final bool compactScaleDown = effectiveWidth < 225.0;
-    final double fontSize = useCompactTouch ? 12.5 : 11.5;
-
-    return SegmentedButton<ChartOrientation>(
-      key: const Key('dimensions_orientation_selector'),
-      showSelectedIcon: false,
-      style: _segmentedButtonStyle(useCompactTouch),
-      segments: ChartOrientation.values
-          .map((ChartOrientation o) {
-            final String labelText = effectiveWidth >= 312.0
-                ? o.label
-                : o.shortLabel;
-            return ButtonSegment<ChartOrientation>(
-              value: o,
-              tooltip: o.label,
-              label: _buildSegmentLabel(
-                text: labelText,
-                scaleDownIfTight: compactScaleDown,
-                fontSize: fontSize,
-              ),
-            );
-          })
-          .toList(growable: false),
-      selected: <ChartOrientation>{orientation},
-      onSelectionChanged: _onOrientationChanged,
+    return ResponsiveSegmentedControl<ChartOrientation>(
+      segmentedKey: const Key('dimensions_orientation_selector'),
+      value: orientation,
+      values: ChartOrientation.values,
+      labelOf: (ChartOrientation o) => o.label,
+      compactLabelOf: (ChartOrientation o) => o.shortLabel,
+      tooltipOf: (ChartOrientation o) => o.label,
+      fontSize: useCompactTouch ? 12.5 : 11.5,
+      onChanged: (ChartOrientation o) =>
+          _onOrientationChanged(<ChartOrientation>{o}),
     );
   }
 
@@ -583,6 +503,7 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
             constraints.maxHeight < 280.0 &&
             effectiveInnerWidth >= 400.0;
         final bool stackLengths = effectiveInnerWidth < 300.0;
+        final bool conciseBoxLabel = effectiveInnerWidth < 250.0;
 
         final Widget heightField = _LengthField(
           field: _heightField,
@@ -602,7 +523,9 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         );
         final Widget boxSizeField = _LengthField(
           field: _boxSizeField,
-          label: 'Single Grid Box Size (${unit.symbol})',
+          label: conciseBoxLabel
+              ? 'Box Size (${unit.symbol})'
+              : 'Single Grid Box Size (${unit.symbol})',
           unit: unit,
           textInputAction: TextInputAction.done,
           onChanged: (String v) =>
@@ -622,6 +545,7 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
             backgroundColor: theme.colorScheme.errorContainer,
             borderColor: theme.colorScheme.error,
             textColor: theme.colorScheme.onErrorContainer,
+            isLiveAlert: true,
             message:
                 'Invalid dimension ignored. Active grid remains ${dims.rows} × ${dims.columns} (${MeasurementUtils.formatWithUnit(dims.actualHeight, unit)} × ${MeasurementUtils.formatWithUnit(dims.actualWidth, unit)}).',
             actionLabel: 'Revert',
@@ -634,6 +558,7 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
             backgroundColor: tokens.warningContainer,
             borderColor: tokens.warningBorder,
             textColor: tokens.onWarningContainer,
+            isLiveAlert: true,
             message: dims.wasClampedHigh
                 ? 'Clamped to ${ChartDimensions.maxAxis} boxes max per side (requested ${dims.rawRows} × ${dims.rawColumns}, active ${dims.rows} × ${dims.columns}).'
                 : 'Box size exceeds length; clamped to minimum 1 box (${dims.rows} × ${dims.columns}).',
@@ -658,8 +583,6 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
         final List<Widget> bodyChildren;
         if (useTwoColumnCompact) {
           const double colGap = 12.0;
-          final double effectiveColWidth =
-              ((innerWidth - colGap) / 2.0) / textScale;
           bodyChildren = <Widget>[
             header,
             const SizedBox(height: 8),
@@ -677,7 +600,6 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
                       const SizedBox(height: 5),
                       _buildUnitSelector(
                         unit: unit,
-                        effectiveWidth: effectiveColWidth,
                         useCompactTouch: useCompactTouch,
                       ),
                       const SizedBox(height: 10),
@@ -685,7 +607,6 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
                       const SizedBox(height: 5),
                       _buildOrientationSelector(
                         orientation: dims.orientation,
-                        effectiveWidth: effectiveColWidth,
                         useCompactTouch: useCompactTouch,
                       ),
                     ],
@@ -717,7 +638,6 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
             const SizedBox(height: 6),
             _buildUnitSelector(
               unit: unit,
-              effectiveWidth: effectiveInnerWidth,
               useCompactTouch: useCompactTouch,
             ),
             SizedBox(height: sectionSpacing),
@@ -741,7 +661,6 @@ class _DimensionsPanelState extends State<DimensionsPanel> {
             const SizedBox(height: 6),
             _buildOrientationSelector(
               orientation: dims.orientation,
-              effectiveWidth: effectiveInnerWidth,
               useCompactTouch: useCompactTouch,
             ),
             SizedBox(height: sectionSpacing),
@@ -850,6 +769,7 @@ class _StatusBanner extends StatelessWidget {
     required this.borderColor,
     required this.textColor,
     required this.message,
+    this.isLiveAlert = false,
     this.actionLabel,
     this.onAction,
   });
@@ -860,6 +780,7 @@ class _StatusBanner extends StatelessWidget {
   final Color borderColor;
   final Color textColor;
   final String message;
+  final bool isLiveAlert;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -868,63 +789,67 @@ class _StatusBanner extends StatelessWidget {
     final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
       context,
     );
-    return Container(
-      key: bannerKey,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor.withValues(alpha: 0.55)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(icon, size: 16, color: textColor),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  message,
-                  style: AppTheme.tabularStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: textColor,
-                    height: 1.35,
-                  ),
-                ),
-                if (actionLabel != null && onAction != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  OutlinedButton(
-                    onPressed: onAction,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: textColor,
-                      side: BorderSide(
-                        color: borderColor.withValues(alpha: 0.65),
-                      ),
-                      backgroundColor: Colors.transparent,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: useCompactTouch ? 14 : 10,
-                        vertical: useCompactTouch ? 8 : 4,
-                      ),
-                      minimumSize: Size(0, useCompactTouch ? 44 : 30),
-                      tapTargetSize: useCompactTouch
-                          ? MaterialTapTargetSize.padded
-                          : MaterialTapTargetSize.shrinkWrap,
-                      textStyle: TextStyle(
-                        fontSize: useCompactTouch ? 12.5 : 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+    return Semantics(
+      liveRegion: isLiveAlert,
+      container: true,
+      child: Container(
+        key: bannerKey,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderColor.withValues(alpha: 0.55)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(icon, size: 16, color: textColor),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    message,
+                    style: AppTheme.tabularStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: textColor,
+                      height: 1.35,
                     ),
-                    child: Text(actionLabel!),
                   ),
+                  if (actionLabel != null && onAction != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    OutlinedButton(
+                      onPressed: onAction,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        side: BorderSide(
+                          color: borderColor.withValues(alpha: 0.65),
+                        ),
+                        backgroundColor: Colors.transparent,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: useCompactTouch ? 14 : 10,
+                          vertical: useCompactTouch ? 8 : 4,
+                        ),
+                        minimumSize: Size(0, useCompactTouch ? 44 : 30),
+                        tapTargetSize: useCompactTouch
+                            ? MaterialTapTargetSize.padded
+                            : MaterialTapTargetSize.shrinkWrap,
+                        textStyle: TextStyle(
+                          fontSize: useCompactTouch ? 12.5 : 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: Text(actionLabel!),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

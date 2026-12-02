@@ -18,7 +18,7 @@ class ChartFileRepository {
   }) {
     return ChartJsonCodec.serialize(
       dimensions: chart.dimensions,
-      majorGridInterval: chart.majorGridInterval,
+      viewSettings: chart.viewSettings,
       customColors: palette.customColors,
       rows: chart.rows,
       columns: chart.columns,
@@ -49,16 +49,22 @@ class ChartFileRepository {
     required ChartCanvasRepository chart,
     required ImportedChartData data,
     required ImportSettings settings,
+    bool recordUndo = true,
   }) {
     chart.applyImportedSnapshot(
       dimensions: data.dimensions,
       majorGridInterval: data.majorGridInterval,
+      showMajorNumbers: data.showMajorNumbers,
+      showSingleNumbers: data.showSingleNumbers,
+      showGridBorders: data.showGridBorders,
+      cellCountMode: data.cellCountMode,
       cells: data.cells,
       customColors: data.customColors,
       applyDimensions: settings.applyDimensions,
       applyGridSettings: settings.applyGridSettings,
       importCustomPalette: settings.importCustomPalette,
       replaceExistingCells: settings.replaceExistingCells,
+      recordUndo: recordUndo,
     );
   }
 }

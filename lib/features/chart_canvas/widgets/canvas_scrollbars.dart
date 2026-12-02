@@ -110,14 +110,25 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
     final double gridWidth = repository.columns * cellSize;
     final double gridHeight = repository.rows * cellSize;
     final Offset pan = repository.panOffset;
+    final double leftGuard = repository.showLayoutNumbers
+        ? ChartCanvasRepository.leftRulerWidthForRows(
+            repository.rows,
+            textScale: repository.rulerTextScale,
+          )
+        : 0.0;
+    final double topGuard = repository.showLayoutNumbers
+        ? ChartCanvasRepository.topRulerHeight(
+            textScale: repository.rulerTextScale,
+          )
+        : 0.0;
 
     final bool showHorizontal =
-        gridWidth > viewportSize.width ||
-        pan.dx < 0 ||
+        gridWidth + leftGuard > viewportSize.width ||
+        pan.dx < leftGuard ||
         pan.dx + gridWidth > viewportSize.width;
     final bool showVertical =
-        gridHeight > viewportSize.height ||
-        pan.dy < 0 ||
+        gridHeight + topGuard > viewportSize.height ||
+        pan.dy < topGuard ||
         pan.dy + gridHeight > viewportSize.height;
 
     if (!showHorizontal && !showVertical) {
@@ -155,10 +166,10 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
                 final Offset currentPan = repository.panOffset;
                 final double minDx = math.min(
                   0.0,
-                  viewportSize.width - gridWidth,
+                  viewportSize.width - gridWidth - 16.0,
                 );
                 final double maxDx = math.max(
-                  0.0,
+                  leftGuard + (repository.showLayoutNumbers ? 8.0 : 0.0),
                   viewportSize.width - gridWidth,
                 );
                 repository.setPanOffset(
@@ -188,10 +199,10 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
                 final Offset currentPan = repository.panOffset;
                 final double minDy = math.min(
                   0.0,
-                  viewportSize.height - gridHeight,
+                  viewportSize.height - gridHeight - 16.0,
                 );
                 final double maxDy = math.max(
-                  0.0,
+                  topGuard + (repository.showLayoutNumbers ? 8.0 : 0.0),
                   viewportSize.height - gridHeight,
                 );
                 repository.setPanOffset(
@@ -360,7 +371,9 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
                       _barMargin,
                     ),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 110),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 110),
                 curve: Curves.easeOut,
                 width: axis == Axis.horizontal ? trackLength : barThickness,
                 height: axis == Axis.vertical ? trackLength : barThickness,

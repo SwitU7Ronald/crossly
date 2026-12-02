@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/measurement_unit.dart';
@@ -186,9 +187,12 @@ class _StatsBarState extends State<StatsBar> {
           chartRepository: chartRepository,
           dims: dims,
           boxMinDec: boxMinDec,
-          pinnedWidth: isCompact
+          minPinnedWidth: isCompact
               ? null
               : (bp.isTablet ? 240.0 : 276.0) * textScale,
+          maxPinnedWidth: isCompact
+              ? null
+              : (bp.isTablet ? 300.0 : 350.0) * textScale,
         );
 
         final Widget barBody;
@@ -300,6 +304,25 @@ class _ScrollableStatsStripState extends State<_ScrollableStatsStrip> {
     }
   }
 
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is PointerScrollEvent && _controller.hasClients) {
+      final double delta = event.scrollDelta.dx.abs() >= event.scrollDelta.dy.abs()
+          ? event.scrollDelta.dx
+          : event.scrollDelta.dy;
+      if (delta == 0) {
+        return;
+      }
+      final ScrollPosition pos = _controller.position;
+      final double nextOffset = (pos.pixels + delta).clamp(
+        pos.minScrollExtent,
+        pos.maxScrollExtent,
+      );
+      if ((nextOffset - pos.pixels).abs() > 0.5) {
+        _controller.jumpTo(nextOffset);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
@@ -308,24 +331,27 @@ class _ScrollableStatsStripState extends State<_ScrollableStatsStrip> {
     return Stack(
       alignment: Alignment.center,
       children: <Widget>[
-        NotificationListener<ScrollMetricsNotification>(
-          onNotification: (_) {
-            _updateScrollIndicators();
-            return false;
-          },
-          child: ScrollConfiguration(
-            behavior: const HorizontalStripScrollBehavior(),
-            child: SingleChildScrollView(
-              controller: _controller,
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.only(right: _canScrollRight ? 18 : 0),
-              child: Row(
-                children: <Widget>[
-                  for (int i = 0; i < widget.children.length; i++) ...<Widget>[
-                    if (i > 0) const SizedBox(width: 12),
-                    widget.children[i],
+        Listener(
+          onPointerSignal: _handlePointerSignal,
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _updateScrollIndicators();
+              return false;
+            },
+            child: ScrollConfiguration(
+              behavior: const HorizontalStripScrollBehavior(),
+              child: SingleChildScrollView(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.only(right: _canScrollRight ? 18 : 0),
+                child: Row(
+                  children: <Widget>[
+                    for (int i = 0; i < widget.children.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(width: 12),
+                      widget.children[i],
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -389,13 +415,15 @@ class _HoveredCellChip extends StatelessWidget {
     required this.chartRepository,
     required this.dims,
     required this.boxMinDec,
-    this.pinnedWidth,
+    this.minPinnedWidth,
+    this.maxPinnedWidth,
   });
 
   final ChartCanvasRepository chartRepository;
   final ChartDimensions dims;
   final int boxMinDec;
-  final double? pinnedWidth;
+  final double? minPinnedWidth;
+  final double? maxPinnedWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -418,68 +446,73 @@ class _HoveredCellChip extends StatelessWidget {
           coordText = 'Col —, Row — • —${unit.suffix} X, —${unit.suffix} Y';
         }
 
-        final Widget chip = Container(
-          key: const Key('stats_hovered_cell'),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: colorScheme.outline),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.my_location_rounded,
-                size: 13,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  coordText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.tabularStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: hovered != null
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant,
-                  ),
+        final Widget chip = MergeSemantics(
+          child: Container(
+            key: const Key('stats_hovered_cell'),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: colorScheme.outline),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.my_location_rounded,
+                  size: 13,
+                  color: colorScheme.onSurfaceVariant,
                 ),
-              ),
-              if (hoveredColor != null) ...<Widget>[
-                const SizedBox(width: 6),
-                Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: hoveredColor,
-                    borderRadius: BorderRadius.circular(3),
-                    border: Border.all(
-                      color: colorScheme.onSurface.withValues(alpha: 0.35),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    coordText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.tabularStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: hovered != null
+                          ? colorScheme.onSurface
+                          : colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  ColorUtils.toHex(hoveredColor),
-                  style: AppTheme.tabularStyle(
-                    fontSize: 11,
-                    color: colorScheme.onSurfaceVariant,
+                if (hoveredColor != null) ...<Widget>[
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: hoveredColor,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(
+                        color: colorScheme.onSurface.withValues(alpha: 0.35),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Text(
+                    ColorUtils.toHex(hoveredColor),
+                    style: AppTheme.tabularStyle(
+                      fontSize: 11,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
 
-        if (pinnedWidth == null) {
+        if (minPinnedWidth == null || maxPinnedWidth == null) {
           return chip;
         }
-        return SizedBox(
-          width: pinnedWidth,
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: minPinnedWidth!,
+            maxWidth: maxPinnedWidth!,
+          ),
           child: Align(alignment: Alignment.centerRight, child: chip),
         );
       },
@@ -624,27 +657,34 @@ class _StatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tooltip,
-      child: Row(
-        key: chipKey,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 15, color: colorScheme.primary),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.tabularStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurface,
+    return Semantics(
+      container: true,
+      label: '$tooltip: $label',
+      child: Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: Row(
+          key: chipKey,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 15, color: colorScheme.primary),
+            const SizedBox(width: 5),
+            Flexible(
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.tabularStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

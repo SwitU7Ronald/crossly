@@ -60,7 +60,7 @@ class ChartExportRepository extends ChangeNotifier {
       case ExportFormat.pdf:
         final Uint8List bytes = await ChartRenderExporter.buildPdf(
           dimensions: chart.dimensions,
-          majorGridInterval: chart.majorGridInterval,
+          viewSettings: chart.viewSettings,
           cellAt: chart.cellAt,
         );
         WebFileUtils.downloadBytes(
@@ -72,7 +72,7 @@ class ChartExportRepository extends ChangeNotifier {
         final Uint8List bytes = await ChartRenderExporter.buildHighResPng(
           rows: chart.rows,
           columns: chart.columns,
-          majorGridInterval: chart.majorGridInterval,
+          viewSettings: chart.viewSettings,
           cellAt: chart.cellAt,
         );
         WebFileUtils.downloadBytes(
@@ -84,7 +84,7 @@ class ChartExportRepository extends ChangeNotifier {
         final String svg = ChartRenderExporter.buildSvg(
           rows: chart.rows,
           columns: chart.columns,
-          majorGridInterval: chart.majorGridInterval,
+          viewSettings: chart.viewSettings,
           cellAt: chart.cellAt,
         );
         final Uint8List bytes = Uint8List.fromList(utf8.encode(svg));

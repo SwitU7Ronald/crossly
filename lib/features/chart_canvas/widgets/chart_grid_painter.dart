@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/color_utils.dart';
+import '../models/cell_count_mode.dart';
 import '../models/grid_coord.dart';
 import '../models/major_grid_interval.dart';
 import '../repositories/chart_canvas_repository.dart';
+import '../utils/grid_drawing_utils.dart';
 
 /// Shared ruler layout dimensions used by both [ChartGridPainter] and hit-testing.
 abstract final class ChartRulerMetrics {
@@ -75,6 +78,41 @@ class _RulerLabelCache {
           fontSize: fontSizeTenths / 10.0,
           fontWeight: fontWeight,
           color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _cache[cacheKey] = tp;
+    return tp;
+  }
+}
+
+class _CellCountLabelCache {
+  static const int _maxEntries = 2400;
+  static final Map<(int, int, int), TextPainter> _cache =
+      <(int, int, int), TextPainter>{};
+
+  static TextPainter getPainter({
+    required int count,
+    required Color textColor,
+    required double fontSize,
+  }) {
+    final int sizeTenths = (fontSize * 10).round();
+    final (int, int, int) cacheKey = (count, textColor.toARGB32(), sizeTenths);
+    final TextPainter? existing = _cache[cacheKey];
+    if (existing != null) {
+      return existing;
+    }
+    if (_cache.length >= _maxEntries) {
+      _cache.clear();
+    }
+    final TextPainter tp = TextPainter(
+      text: TextSpan(
+        text: '$count',
+        style: AppTheme.tabularStyle(
+          fontSize: sizeTenths / 10.0,
+          fontWeight: FontWeight.w700,
+          color: textColor,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -400,10 +438,151 @@ class ChartGridPainter extends CustomPainter {
         canvas.drawPath(_majorPath, _majorContrastPaint);
         canvas.drawPath(_majorPath, _majorPaint);
       }
+
+      if (repository.cellCountMode != CellCountMode.off &&
+          cellSize >= 12.0 &&
+          repository.paintedCount > 0) {
+        _paintCellRunNumbers(
+          canvas: canvas,
+          cells: repository.rawCells,
+          rows: rows,
+          columns: columns,
+          firstRow: firstRow,
+          lastRow: lastRow,
+          firstCol: firstCol,
+          lastCol: lastCol,
+          cellSize: cellSize,
+          gridLeft: gridLeft,
+          gridTop: gridTop,
+          mode: repository.cellCountMode,
+        );
+      }
     }
 
     _outerBorderPaint.color = colorScheme.onSurface.withValues(alpha: 0.78);
     canvas.drawRect(gridRect, _outerBorderPaint);
+  }
+
+  void _paintCellRunNumbers({
+    required Canvas canvas,
+    required List<Color?> cells,
+    required int rows,
+    required int columns,
+    required int firstRow,
+    required int lastRow,
+    required int firstCol,
+    required int lastCol,
+    required double cellSize,
+    required double gridLeft,
+    required double gridTop,
+    required CellCountMode mode,
+  }) {
+    final double fontSize =
+        (((cellSize * 0.42).clamp(7.5, 16.0)) * 2.0).round() / 2.0;
+    final double maxLabelWidth = math.max(4.0, cellSize - 3.0);
+
+    void drawCount(int row, int col, Color cellColor, int count) {
+      final Color textColor = ColorUtils.relativeLuminance(cellColor) > 0.36
+          ? const Color(0xFF111418)
+          : const Color(0xFFFDFDFD);
+      final TextPainter tp = _CellCountLabelCache.getPainter(
+        count: count,
+        textColor: textColor,
+        fontSize: fontSize,
+      );
+      final double cx = gridLeft + (col + 0.5) * cellSize;
+      final double cy = gridTop + (row + 0.5) * cellSize;
+      if (tp.width > maxLabelWidth) {
+        final double scale = maxLabelWidth / tp.width;
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.scale(scale);
+        tp.paint(canvas, Offset(-tp.width * 0.5, -tp.height * 0.5));
+        canvas.restore();
+      } else {
+        tp.paint(canvas, Offset(cx - tp.width * 0.5, cy - tp.height * 0.5));
+      }
+    }
+
+    if (mode == CellCountMode.horizontal) {
+      for (int r = firstRow; r <= lastRow; r++) {
+        final int rowOffset = r * columns;
+        int? prevArgb;
+        int runCount = 0;
+
+        final Color? firstColor = cells[rowOffset + firstCol];
+        if (firstColor != null) {
+          final int targetArgb = firstColor.toARGB32();
+          int priorCount = 0;
+          for (int k = firstCol - 1; k >= 0; k--) {
+            final Color? cPrev = cells[rowOffset + k];
+            if (cPrev == null || cPrev.toARGB32() != targetArgb) {
+              break;
+            }
+            priorCount++;
+          }
+          prevArgb = targetArgb;
+          runCount = priorCount;
+        }
+
+        for (int c = firstCol; c <= lastCol; c++) {
+          final Color? cellColor = cells[rowOffset + c];
+          if (cellColor == null) {
+            prevArgb = null;
+            runCount = 0;
+            continue;
+          }
+          final int argb = cellColor.toARGB32();
+          if (argb == prevArgb) {
+            runCount++;
+          } else {
+            prevArgb = argb;
+            runCount = 1;
+          }
+          drawCount(r, c, cellColor, runCount);
+        }
+      }
+      return;
+    }
+
+    if (mode == CellCountMode.vertical) {
+      for (int c = firstCol; c <= lastCol; c++) {
+        int? prevArgb;
+        int runCount = 0;
+
+        final Color? firstColor = cells[firstRow * columns + c];
+        if (firstColor != null) {
+          final int targetArgb = firstColor.toARGB32();
+          int priorCount = 0;
+          for (int k = firstRow - 1; k >= 0; k--) {
+            final Color? cPrev = cells[k * columns + c];
+            if (cPrev == null || cPrev.toARGB32() != targetArgb) {
+              break;
+            }
+            priorCount++;
+          }
+          prevArgb = targetArgb;
+          runCount = priorCount;
+        }
+
+        for (int r = firstRow; r <= lastRow; r++) {
+          final Color? cellColor = cells[r * columns + c];
+          if (cellColor == null) {
+            prevArgb = null;
+            runCount = 0;
+            continue;
+          }
+          final int argb = cellColor.toARGB32();
+          if (argb == prevArgb) {
+            runCount++;
+          } else {
+            prevArgb = argb;
+            runCount = 1;
+          }
+          drawCount(r, c, cellColor, runCount);
+        }
+      }
+    }
   }
 
   int _computeLabelStep({
@@ -411,32 +590,11 @@ class ChartGridPainter extends CustomPainter {
     required double cellSize,
     required double minSpacing,
   }) {
-    const List<int> craftSteps = <int>[
-      5,
-      10,
-      20,
-      25,
-      50,
-      100,
-      200,
-      250,
-      500,
-      1000,
-      2000,
-    ];
-    for (final int candidate in craftSteps) {
-      if (candidate < preferredStep) {
-        continue;
-      }
-      if (candidate * cellSize >= minSpacing) {
-        return candidate;
-      }
-    }
-    int step = math.max(preferredStep, 2000);
-    while (step * cellSize < minSpacing && step < 10000) {
-      step *= 2;
-    }
-    return step;
+    return GridDrawingUtils.computeRulerLabelStep(
+      preferredStep: preferredStep,
+      cellSize: cellSize,
+      minSpacing: minSpacing,
+    );
   }
 
   void _paintBorderRulers({

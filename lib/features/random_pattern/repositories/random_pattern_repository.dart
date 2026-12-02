@@ -67,17 +67,28 @@ class RandomPatternRepository extends ChangeNotifier {
     bool? linkTileDimensions,
     bool? halfDropOffset,
     double? density,
+    int? strokeThickness,
+    int? motifSpacing,
+    double? colorVibrancy,
+    double? patternJitter,
+    int? patternRotation,
     RandomPatternPaletteMode? paletteMode,
     int? colorCount,
     List<Color>? customColors,
     bool? fillEmptyOnly,
     int? seed,
+    int? colorSeed,
     bool? lockSeed,
     String? customText,
     PatternTextAlign? textAlign,
+    PatternTextVerticalAlign? textVerticalAlign,
+    PatternTextColorMode? textColorMode,
+    PatternTextDecoration? textDecoration,
     int? textScale,
     int? textLetterSpacing,
     int? textLineSpacing,
+    bool? textFitToCanvas,
+    bool? textRepeatTile,
   }) {
     setConfig(
       _config.copyWith(
@@ -92,17 +103,28 @@ class RandomPatternRepository extends ChangeNotifier {
         linkTileDimensions: linkTileDimensions,
         halfDropOffset: halfDropOffset,
         density: density,
+        strokeThickness: strokeThickness,
+        motifSpacing: motifSpacing,
+        colorVibrancy: colorVibrancy,
+        patternJitter: patternJitter,
+        patternRotation: patternRotation,
         paletteMode: paletteMode,
         colorCount: colorCount,
         customColors: customColors,
         fillEmptyOnly: fillEmptyOnly,
         seed: seed,
+        colorSeed: colorSeed,
         lockSeed: lockSeed,
         customText: customText,
         textAlign: textAlign,
+        textVerticalAlign: textVerticalAlign,
+        textColorMode: textColorMode,
+        textDecoration: textDecoration,
         textScale: textScale,
         textLetterSpacing: textLetterSpacing,
         textLineSpacing: textLineSpacing,
+        textFitToCanvas: textFitToCanvas,
+        textRepeatTile: textRepeatTile,
       ),
     );
   }
@@ -155,9 +177,24 @@ class RandomPatternRepository extends ChangeNotifier {
     return nextSeed;
   }
 
-  /// Resets [config] back to defaults with a fresh random seed.
+  /// Generates a fresh random Auto Palette color seed in `[0, 999999]`
+  /// without changing the pattern geometry [seed].
+  int randomizeColorSeed() {
+    final int nextColorSeed = _nextRandomSeed(_config.colorSeed);
+    setConfig(_config.copyWith(colorSeed: nextColorSeed));
+    return nextColorSeed;
+  }
+
+  /// Resets [config] back to default parameters while preserving the active
+  /// pattern structure ([algorithm]), [customText], [seed], and [colorSeed].
   void resetConfig() {
-    setConfig(RandomPatternConfig.defaults(seed: _nextRandomSeed()));
+    setConfig(
+      RandomPatternConfig.defaults(seed: _config.seed).copyWith(
+        algorithm: _config.algorithm,
+        customText: _config.customText,
+        colorSeed: _config.colorSeed,
+      ),
+    );
   }
 
   /// Resolves the active opaque color palette for [configOverride] (defaults to [config]).

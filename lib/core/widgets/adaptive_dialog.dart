@@ -248,10 +248,14 @@ class AdaptiveDialog extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          // Extreme short viewports (< 150px after soft keyboard) fall back to
-          // scrolling the whole dialog shell so header/footer never overflow.
+          // Short viewports (or landscape mobile screens shrunk by an active
+          // soft keyboard) scroll the whole dialog shell so body content is
+          // never trapped in a tiny viewport sliver between header and footer.
+          final bool keyboardOpen = ResponsiveLayout.isKeyboardOpen(context);
           final bool extremeShortViewport =
-              constraints.maxHeight.isFinite && constraints.maxHeight < 150.0;
+              constraints.maxHeight.isFinite &&
+              (constraints.maxHeight < 210.0 ||
+                  (keyboardOpen && constraints.maxHeight < 280.0));
           if (extremeShortViewport) {
             return SingleChildScrollView(
               child: Column(
@@ -322,9 +326,9 @@ class _AdaptiveDialogHeader extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        compactFrame ? 12.0 : 16.0,
+        compactFrame ? 10.0 : 16.0,
         compactVertical ? 8.0 : 10.0,
-        compactFrame ? 6.0 : 8.0,
+        compactFrame ? 4.0 : 8.0,
         compactVertical ? 8.0 : 10.0,
       ),
       child: Row(
@@ -350,7 +354,7 @@ class _AdaptiveDialogHeader extends StatelessWidget {
                   Text(
                     title,
                     style: theme.textTheme.titleMedium,
-                    maxLines: subtitle == null ? 2 : 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (subtitle != null) ...<Widget>[
