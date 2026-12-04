@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
@@ -48,10 +49,21 @@ abstract final class WebFileUtils {
   /// Uses both the standard `cancel` event and a window `focus` fallback timer
   /// so Safari and older WebKit browsers resolve cleanly without leaking DOM nodes.
   static Future<({String name, String content})?> pickTextFile({
-    String accept = '.json,.sws,.sws.json,application/json,text/plain',
+    String accept = '.crossly',
+  }) async {
+    final ({String name, Uint8List bytes})? picked = await pickBinaryFile(
+      accept: accept,
+    );
+    if (picked == null) return null;
+    return (name: picked.name, content: utf8.decode(picked.bytes));
+  }
+
+  /// Opens a browser file picker and reads the chosen file as raw bytes.
+  static Future<({String name, Uint8List bytes})?> pickBinaryFile({
+    String accept = 'image/png,image/jpeg,image/webp',
   }) {
-    final Completer<({String name, String content})?> completer =
-        Completer<({String name, String content})?>();
+    final Completer<({String name, Uint8List bytes})?> completer =
+        Completer<({String name, Uint8List bytes})?>();
 
     final web.HTMLInputElement input =
         (web.document.createElement('input') as web.HTMLInputElement)
@@ -116,17 +128,17 @@ abstract final class WebFileUtils {
       reader.onloadend = (web.ProgressEvent _) {
         cleanup();
         final JSAny? result = reader.result;
-        if (result != null && result.isA<JSString>()) {
+        if (result != null && result.isA<JSArrayBuffer>()) {
           if (!completer.isCompleted) {
             completer.complete((
               name: file.name,
-              content: (result as JSString).toDart,
+              bytes: (result as JSArrayBuffer).toDart.asUint8List(),
             ));
           }
         } else {
           if (!completer.isCompleted) {
             completer.completeError(
-              const FormatException('Could not read file contents as text.'),
+              const FormatException('Could not read file contents.'),
             );
           }
         }
@@ -142,7 +154,7 @@ abstract final class WebFileUtils {
       reader.onabort = (web.ProgressEvent _) {
         completeWithNull();
       }.toJS;
-      reader.readAsText(file);
+      reader.readAsArrayBuffer(file);
     }
 
     void onCancel(web.Event _) {

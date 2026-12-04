@@ -318,6 +318,26 @@ class _ChartCanvasState extends State<ChartCanvas> {
       textScale: _latestRulerTextScale,
     );
 
+    final Size? vpSize =
+        _lastReportedViewportSize ?? widget.repository.viewportSize;
+    final ({
+      bool showHorizontal,
+      bool showVertical,
+      double bottomReserve,
+      double rightReserve,
+    })
+    sb = vpSize != null
+        ? ChartCanvasRepository.scrollbarVisibility(
+            repository: widget.repository,
+            viewportSize: vpSize,
+          )
+        : (
+            showHorizontal: false,
+            showVertical: false,
+            bottomReserve: 0.0,
+            rightReserve: 0.0,
+          );
+
     final bool topClamped = panOffset.dy < topHeight && gridBottom > topHeight;
     final bool leftClamped = panOffset.dx < leftWidth && gridRight > leftWidth;
 
@@ -334,6 +354,32 @@ class _ChartCanvasState extends State<ChartCanvas> {
         localPosition.dy >= panOffset.dy &&
         localPosition.dy <= gridBottom) {
       return true;
+    }
+
+    if (vpSize != null) {
+      final double bottomEdge = vpSize.height - sb.bottomReserve;
+      final double rightEdge = vpSize.width - sb.rightReserve;
+      final bool bottomClamped =
+          panOffset.dy < bottomEdge - topHeight &&
+          gridBottom > bottomEdge - topHeight;
+      final bool rightClamped =
+          panOffset.dx < rightEdge - leftWidth &&
+          gridRight > rightEdge - leftWidth;
+
+      if (bottomClamped &&
+          localPosition.dy >= bottomEdge - topHeight &&
+          localPosition.dy <= bottomEdge &&
+          localPosition.dx >= panOffset.dx &&
+          localPosition.dx <= gridRight) {
+        return true;
+      }
+      if (rightClamped &&
+          localPosition.dx >= rightEdge - leftWidth &&
+          localPosition.dx <= rightEdge &&
+          localPosition.dy >= panOffset.dy &&
+          localPosition.dy <= gridBottom) {
+        return true;
+      }
     }
     return false;
   }

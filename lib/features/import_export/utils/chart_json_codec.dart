@@ -13,7 +13,7 @@ import '../../dimensions/models/chart_orientation.dart';
 import '../models/export_settings.dart';
 import '../models/imported_chart_data.dart';
 
-/// Pure JSON encoder and parser for Crossly `.sws.json` chart data.
+/// Pure JSON encoder and parser for Crossly `.crossly` project data.
 abstract final class ChartJsonCodec {
   static String serialize({
     required ChartDimensions dimensions,
@@ -92,7 +92,7 @@ abstract final class ChartJsonCodec {
     final Object? format = decoded['format'];
     if (format != AppConstants.chartFileFormatId) {
       throw const FormatException(
-        'Unrecognized file format. Expected a Crossly (.sws.json) file.',
+        'Unrecognized file format. Expected a Crossly (${AppConstants.chartFileExtension}) file.',
       );
     }
 

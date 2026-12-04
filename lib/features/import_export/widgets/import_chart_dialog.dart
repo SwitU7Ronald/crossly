@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
@@ -68,6 +69,7 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
 
       final ImportedChartData parsed = widget.fileRepository.parse(
         file.content,
+        fileName: file.name,
       );
       setState(() {
         _selectedFileName = file.name;
@@ -202,7 +204,7 @@ class _ImportChartDialogState extends State<_ImportChartDialog> {
                   : (_selectedFileName == null
                         ? (useCompactLabel
                               ? 'Choose File'
-                              : 'Choose .sws.json File')
+                              : 'Choose ${AppConstants.chartFileExtension} File')
                         : 'Change File');
 
               return Wrap(

@@ -121,15 +121,21 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
             textScale: repository.rulerTextScale,
           )
         : 0.0;
+    final double rightGuard = leftGuard;
+    final double bottomGuard = topGuard;
 
-    final bool showHorizontal =
-        gridWidth + leftGuard > viewportSize.width ||
-        pan.dx < leftGuard ||
-        pan.dx + gridWidth > viewportSize.width;
-    final bool showVertical =
-        gridHeight + topGuard > viewportSize.height ||
-        pan.dy < topGuard ||
-        pan.dy + gridHeight > viewportSize.height;
+    final ({
+      bool showHorizontal,
+      bool showVertical,
+      double bottomReserve,
+      double rightReserve,
+    })
+    sb = ChartCanvasRepository.scrollbarVisibility(
+      repository: repository,
+      viewportSize: viewportSize,
+    );
+    final bool showHorizontal = sb.showHorizontal;
+    final bool showVertical = sb.showVertical;
 
     if (!showHorizontal && !showVertical) {
       return const SizedBox.shrink();
@@ -166,11 +172,11 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
                 final Offset currentPan = repository.panOffset;
                 final double minDx = math.min(
                   0.0,
-                  viewportSize.width - gridWidth - 16.0,
+                  viewportSize.width - gridWidth - rightGuard - 24.0,
                 );
                 final double maxDx = math.max(
                   leftGuard + (repository.showLayoutNumbers ? 8.0 : 0.0),
-                  viewportSize.width - gridWidth,
+                  viewportSize.width - gridWidth - rightGuard,
                 );
                 repository.setPanOffset(
                   Offset(
@@ -199,11 +205,11 @@ class _CanvasScrollbarsState extends State<CanvasScrollbars> {
                 final Offset currentPan = repository.panOffset;
                 final double minDy = math.min(
                   0.0,
-                  viewportSize.height - gridHeight - 16.0,
+                  viewportSize.height - gridHeight - bottomGuard - 24.0,
                 );
                 final double maxDy = math.max(
                   topGuard + (repository.showLayoutNumbers ? 8.0 : 0.0),
-                  viewportSize.height - gridHeight,
+                  viewportSize.height - gridHeight - bottomGuard,
                 );
                 repository.setPanOffset(
                   Offset(

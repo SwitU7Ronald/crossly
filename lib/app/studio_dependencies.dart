@@ -29,6 +29,27 @@ class StudioDependencies {
     this.storageRepository =
         storageRepository ??
         StudioStorageRepository(fileRepository: this.fileRepository);
+
+    _lastRows = this.chartRepository.rows;
+    _lastColumns = this.chartRepository.columns;
+    this.chartRepository.addListener(_onChartChanged);
+  }
+
+  int _lastRows = 0;
+  int _lastColumns = 0;
+
+  void _onChartChanged() {
+    final int nextRows = chartRepository.rows;
+    final int nextCols = chartRepository.columns;
+    if (nextRows == _lastRows && nextCols == _lastColumns) {
+      return;
+    }
+    _lastRows = nextRows;
+    _lastColumns = nextCols;
+    if (patternRepository.hasGeneratedPattern &&
+        chartRepository.paintedCount > 0) {
+      patternRepository.generateForChart(chartRepository);
+    }
   }
 
   final ThemeRepository themeRepository;
@@ -40,6 +61,7 @@ class StudioDependencies {
   late final StudioStorageRepository storageRepository;
 
   void dispose() {
+    chartRepository.removeListener(_onChartChanged);
     exportRepository.dispose();
     patternRepository.dispose();
     chartRepository.dispose();

@@ -12,7 +12,7 @@ import '../models/export_settings.dart';
 import '../utils/chart_render_exporter.dart';
 import 'chart_file_repository.dart';
 
-/// Manages persistent export preferences and executes PDF, PNG, SVG, and JSON exports.
+/// Manages persistent export preferences and executes PDF, PNG, SVG, and Crossly project exports.
 class ChartExportRepository extends ChangeNotifier {
   ChartExportRepository({this._fileRepository = const ChartFileRepository()});
 
@@ -93,7 +93,7 @@ class ChartExportRepository extends ChangeNotifier {
           '$baseName${format.extension}',
           format.mimeType,
         );
-      case ExportFormat.json:
+      case ExportFormat.crossly:
         final String jsonContent = _fileRepository.serialize(
           chart: chart,
           palette: palette,
@@ -111,6 +111,7 @@ class ChartExportRepository extends ChangeNotifier {
     for (final ExportFormat fmt in ExportFormat.values) {
       if (trimmed.toLowerCase().endsWith(fmt.extension)) {
         trimmed = trimmed.substring(0, trimmed.length - fmt.extension.length);
+        break;
       }
     }
     return trimmed.isEmpty ? AppConstants.defaultChartFileName : trimmed;

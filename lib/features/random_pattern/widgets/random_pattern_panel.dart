@@ -22,6 +22,7 @@ Future<void> showRandomPatternDialog(
   required RandomPatternRepository patternRepository,
   required ChartCanvasRepository chartRepository,
   required ColorPaletteRepository paletteRepository,
+  bool? initialTextMode,
 }) {
   return showDialog<void>(
     context: context,
@@ -30,6 +31,7 @@ Future<void> showRandomPatternDialog(
         patternRepository: patternRepository,
         chartRepository: chartRepository,
         paletteRepository: paletteRepository,
+        initialTextMode: initialTextMode,
         onClose: () => Navigator.of(dialogContext).pop(),
       );
     },
@@ -43,6 +45,7 @@ class RandomPatternPanel extends StatefulWidget {
     required this.patternRepository,
     required this.chartRepository,
     required this.paletteRepository,
+    this.initialTextMode,
     this.onClose,
   });
 
@@ -64,6 +67,7 @@ class RandomPatternPanel extends StatefulWidget {
   final RandomPatternRepository patternRepository;
   final ChartCanvasRepository chartRepository;
   final ColorPaletteRepository paletteRepository;
+  final bool? initialTextMode;
 
   /// Optional close callback when presented inside a modal dialog.
   final VoidCallback? onClose;
@@ -82,6 +86,7 @@ enum _GeneratorMode {
 }
 
 enum _GeneratorTab {
+  structure('Structure', 'Motifs', Icons.widgets_rounded),
   style('Design', 'Design', Icons.style_rounded),
   layout('Layout & Border', 'Layout', Icons.grid_view_rounded),
   colors('Colors', 'Colors', Icons.palette_rounded);
@@ -116,7 +121,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
 
   bool _isApplyingCustomTextEdit = false;
 
-  late List<({int seed, int colorSeed})> _seedHistory;
+  late List<RandomPatternConfig> _seedHistory;
   int _seedHistoryIndex = 0;
 
   RandomPatternConfig? _cachedPreviewConfig;
@@ -133,9 +138,18 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     if (_lastConfig.algorithm != RandomPatternAlgorithm.textPattern) {
       _lastPatternAlgorithm = _lastConfig.algorithm;
     }
-    _seedHistory = <({int seed, int colorSeed})>[
-      (seed: _lastConfig.seed, colorSeed: _lastConfig.colorSeed),
-    ];
+    if (widget.initialTextMode == true &&
+        _lastConfig.algorithm != RandomPatternAlgorithm.textPattern) {
+      widget.patternRepository.updateConfig(
+        algorithm: RandomPatternAlgorithm.textPattern,
+      );
+      _snapshotState();
+    } else if (widget.initialTextMode == false &&
+        _lastConfig.algorithm == RandomPatternAlgorithm.textPattern) {
+      widget.patternRepository.updateConfig(algorithm: _lastPatternAlgorithm);
+      _snapshotState();
+    }
+    _seedHistory = <RandomPatternConfig>[_lastConfig];
     _seedHistoryIndex = 0;
     _customTextController = TextEditingController(text: _lastConfig.customText);
     _customTextFocusNode = FocusNode();
@@ -172,9 +186,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       if (_lastConfig.algorithm != RandomPatternAlgorithm.textPattern) {
         _lastPatternAlgorithm = _lastConfig.algorithm;
       }
-      _seedHistory = <({int seed, int colorSeed})>[
-        (seed: _lastConfig.seed, colorSeed: _lastConfig.colorSeed),
-      ];
+      _seedHistory = <RandomPatternConfig>[_lastConfig];
       _seedHistoryIndex = 0;
       _syncCustomText(_lastConfig.customText);
       _invalidatePreviewCache();
@@ -308,36 +320,46 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     if (!_canUndoPreviewSeed) return;
     _unfocusInputs();
     _seedHistoryIndex--;
-    final ({int seed, int colorSeed}) target = _seedHistory[_seedHistoryIndex];
-    widget.patternRepository.updateConfig(
-      seed: target.seed,
-      colorSeed: target.colorSeed,
-    );
+    widget.patternRepository.setConfig(_seedHistory[_seedHistoryIndex]);
   }
 
   void _redoPreviewSeed() {
     if (!_canRedoPreviewSeed) return;
     _unfocusInputs();
     _seedHistoryIndex++;
-    final ({int seed, int colorSeed}) target = _seedHistory[_seedHistoryIndex];
-    widget.patternRepository.updateConfig(
-      seed: target.seed,
-      colorSeed: target.colorSeed,
-    );
+    widget.patternRepository.setConfig(_seedHistory[_seedHistoryIndex]);
   }
 
-  void _pushSeedHistory(int seed, int colorSeed) {
+  void _pushSeedHistory(RandomPatternConfig config) {
     if (_seedHistoryIndex < _seedHistory.length - 1) {
       _seedHistory = _seedHistory.sublist(0, _seedHistoryIndex + 1);
     }
-    _seedHistory.add((seed: seed, colorSeed: colorSeed));
+    _seedHistory.add(config);
     _seedHistoryIndex = _seedHistory.length - 1;
   }
 
   void _rollNewSeed() {
     _unfocusInputs();
-    final int nextSeed = widget.patternRepository.randomizeSeed();
-    _pushSeedHistory(nextSeed, widget.patternRepository.config.colorSeed);
+    final RandomPatternRepository pattern = widget.patternRepository;
+    if (pattern.config.algorithm == RandomPatternAlgorithm.autoMix) {
+      pattern.rotateAutoCraftSeed(randomStep: true);
+    } else {
+      pattern.randomizeSeed();
+    }
+    _pushSeedHistory(pattern.config);
+  }
+
+  void _selectAlgorithm(RandomPatternAlgorithm algo) {
+    _unfocusInputs();
+    _lastPatternAlgorithm = algo;
+    final RandomPatternRepository pattern = widget.patternRepository;
+    final RandomPatternConfig cfg = pattern.config;
+    if (algo == RandomPatternAlgorithm.autoMix && !cfg.lockSeed) {
+      pattern.rotateAutoCraftSeed();
+      _pushSeedHistory(pattern.config);
+      return;
+    }
+    pattern.updateConfig(algorithm: algo, styleVariant: 0);
   }
 
   void _rollNewColorSeed({bool ensureAutoPalette = false}) {
@@ -349,8 +371,8 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
         paletteMode: RandomPatternPaletteMode.auto,
       );
     }
-    final int nextColorSeed = widget.patternRepository.randomizeColorSeed();
-    _pushSeedHistory(widget.patternRepository.config.seed, nextColorSeed);
+    widget.patternRepository.randomizeColorSeed();
+    _pushSeedHistory(widget.patternRepository.config);
   }
 
   void _resetDefaults() {
@@ -383,8 +405,8 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     }
   }
 
-  static const int _maxPreviewAxis = 112;
-  static const int _maxPreviewCells = 12544;
+  static const int _maxPreviewAxis = 120;
+  static const int _maxPreviewCells = 14400;
 
   ({int rows, int cols}) _computePreviewGridSize(int chartRows, int chartCols) {
     if (chartRows <= 0 || chartCols <= 0) {
@@ -400,14 +422,52 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       _maxPreviewCells / (chartRows * chartCols),
     );
     final double scale = math.min(axisScale, areaScale);
-    final int pRows = math.max(1, (chartRows * scale).round()).clamp(
+    int pRows = math.max(1, (chartRows * scale).round()).clamp(
       1,
       _maxPreviewAxis,
     );
-    final int pCols = math.max(1, (chartCols * scale).round()).clamp(
+    int pCols = math.max(1, (chartCols * scale).round()).clamp(
       1,
       _maxPreviewAxis,
     );
+
+    // Preserve rows >= cols vs rows < cols ordering for orientation-sensitive layouts.
+    if (chartRows > chartCols && pRows <= pCols) {
+      if (pCols > 1) {
+        pCols = pRows - 1;
+      } else if (pRows < _maxPreviewAxis && (pRows + 1) * pCols <= _maxPreviewCells) {
+        pRows = pRows + 1;
+      }
+    } else if (chartRows < chartCols && pRows >= pCols) {
+      if (pRows > 1) {
+        pRows = pCols - 1;
+      } else if (pCols < _maxPreviewAxis && pRows * (pCols + 1) <= _maxPreviewCells) {
+        pCols = pCols + 1;
+      }
+    }
+
+    // Preserve the 1.55 aspect threshold used by RandomPatternGenerator._resolveAlgorithm.
+    final int chartMajor = math.max(chartRows, chartCols);
+    final int chartMinor = math.max(1, math.min(chartRows, chartCols));
+    final bool chartElongated = chartMajor / chartMinor >= 1.55;
+    final bool rowsAreMajor = pRows >= pCols;
+    int pMajor = rowsAreMajor ? pRows : pCols;
+    int pMinor = rowsAreMajor ? pCols : pRows;
+
+    if (chartElongated) {
+      while (pMinor > 1 && pMajor / pMinor < 1.55) {
+        pMinor--;
+      }
+    } else {
+      while (pMinor + 1 < pMajor &&
+          pMajor / pMinor >= 1.55 &&
+          pMajor * (pMinor + 1) <= _maxPreviewCells) {
+        pMinor++;
+      }
+    }
+
+    pRows = rowsAreMajor ? pMajor : pMinor;
+    pCols = rowsAreMajor ? pMinor : pMajor;
     return (rows: pRows, cols: pCols);
   }
 
@@ -552,6 +612,9 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     RandomPatternConfig config,
     RandomPatternRepository pattern,
   ) {
+    if (widget.initialTextMode != null) {
+      return const SizedBox.shrink();
+    }
     final bool isText = config.algorithm == RandomPatternAlgorithm.textPattern;
     return ResponsiveSegmentedControl<_GeneratorMode>(
       segmentedKey: const Key('random_pattern_mode_selector'),
@@ -568,6 +631,9 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
           if (config.algorithm != RandomPatternAlgorithm.textPattern) {
             _lastPatternAlgorithm = config.algorithm;
           }
+          if (_selectedTab == _GeneratorTab.structure) {
+            _selectedTab = _GeneratorTab.style;
+          }
           pattern.updateConfig(algorithm: RandomPatternAlgorithm.textPattern);
         } else {
           pattern.updateConfig(algorithm: _lastPatternAlgorithm);
@@ -576,13 +642,26 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     );
   }
 
-  Widget _buildTabSelector(double availableWidth, bool useTouch) {
+  Widget _buildTabSelector({
+    required double availableWidth,
+    required bool includeStructureTab,
+    required _GeneratorTab activeTab,
+  }) {
+    final List<_GeneratorTab> tabs = includeStructureTab
+        ? _GeneratorTab.values
+        : const <_GeneratorTab>[
+            _GeneratorTab.style,
+            _GeneratorTab.layout,
+            _GeneratorTab.colors,
+          ];
     final double scaledLabelSize = MediaQuery.textScalerOf(context).scale(13.0);
-    final bool showIcons = availableWidth >= 430.0 && scaledLabelSize <= 16.0;
+    final bool showIcons =
+        availableWidth >= (tabs.length >= 4 ? 500.0 : 430.0) &&
+        scaledLabelSize <= 16.0;
     return ResponsiveSegmentedControl<_GeneratorTab>(
       segmentedKey: const Key('generator_tab_selector'),
-      value: _selectedTab,
-      values: _GeneratorTab.values,
+      value: activeTab,
+      values: tabs,
       labelOf: (_GeneratorTab tab) => tab.label,
       compactLabelOf: (_GeneratorTab tab) => tab.shortLabel,
       iconOf: showIcons ? (_GeneratorTab tab) => tab.icon : null,
@@ -688,6 +767,8 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
   }
 
   List<Widget> _buildTabSections({
+    required _GeneratorTab activeTab,
+    required bool inlineCustomTextInStyleTab,
     required RandomPatternConfig config,
     required ChartCanvasRepository chart,
     required RandomPatternRepository pattern,
@@ -697,9 +778,24 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
     final bool isText = config.algorithm == RandomPatternAlgorithm.textPattern;
     final bool useTouch = ResponsiveLayout.useCompactTouchTargets(context);
 
-    return switch (_selectedTab) {
+    return switch (activeTab) {
+      _GeneratorTab.structure => <Widget>[
+        PatternStructureSection(
+          algorithm: config.algorithm,
+          activeResolvedAlgorithm: RandomPatternGenerator.resolveActiveAlgorithm(
+            cfg: config,
+            rows: chart.rows,
+            columns: chart.columns,
+          ),
+          onChanged: _selectAlgorithm,
+        ),
+      ],
       _GeneratorTab.style => <Widget>[
         if (isText) ...<Widget>[
+          if (inlineCustomTextInStyleTab) ...<Widget>[
+            _buildCustomTextField(),
+            const SizedBox(height: 14),
+          ],
           CraftSegmentedSection<PatternTextAlign>(
             title: 'Horizontal Alignment',
             segmentedKey: const Key('random_pattern_text_align_selector'),
@@ -744,14 +840,6 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                 pattern.updateConfig(textDecoration: deco),
           ),
           const SizedBox(height: 14),
-          PatternSymmetrySection(
-            symmetry: config.symmetry,
-            algorithm: config.algorithm,
-            halfDropOffset: config.halfDropOffset,
-            onChanged: (PatternSymmetry sym) =>
-                pattern.updateConfig(symmetry: sym),
-          ),
-          const SizedBox(height: 14),
           PatternDesignSlidersSection(
             config: config,
             isTextMode: true,
@@ -767,6 +855,15 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                 pattern.updateConfig(patternJitter: jitter),
           ),
         ] else ...<Widget>[
+          if (config.algorithm.styleVariantLabels.isNotEmpty) ...<Widget>[
+            PatternStyleSection(
+              algorithm: config.algorithm,
+              styleVariant: config.styleVariant,
+              onChanged: (int variant) =>
+                  pattern.updateConfig(styleVariant: variant),
+            ),
+            const SizedBox(height: 14),
+          ],
           CraftSegmentedSection<PatternComplexity>(
             title: 'Detail Level',
             segmentedKey: const Key('random_pattern_complexity_selector'),
@@ -777,14 +874,19 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
             onChanged: (PatternComplexity complexity) =>
                 pattern.updateConfig(complexity: complexity),
           ),
-          const SizedBox(height: 14),
-          PatternSymmetrySection(
-            symmetry: config.symmetry,
-            algorithm: config.algorithm,
-            halfDropOffset: config.halfDropOffset,
-            onChanged: (PatternSymmetry sym) =>
-                pattern.updateConfig(symmetry: sym),
-          ),
+          if (config.algorithm.supportsSymmetryControl) ...<Widget>[
+            const SizedBox(height: 14),
+            PatternSymmetrySection(
+              symmetry: config.symmetry,
+              symmetryDuplicate: config.symmetryDuplicate,
+              algorithm: config.algorithm,
+              halfDropOffset: config.halfDropOffset,
+              onChanged: (PatternSymmetry sym) =>
+                  pattern.updateConfig(symmetry: sym),
+              onDuplicateChanged: (bool duplicate) =>
+                  pattern.updateConfig(symmetryDuplicate: duplicate),
+            ),
+          ],
           const SizedBox(height: 14),
           PatternDesignSlidersSection(
             config: config,
@@ -941,10 +1043,33 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
         PatternBorderSection(
           borderStyle: config.borderStyle,
           borderThickness: config.borderThickness,
+          chartRows: chart.rows,
+          chartColumns: chart.columns,
+          algorithm: config.algorithm,
           onStyleChanged: (PatternBorderStyle style) =>
               pattern.updateConfig(borderStyle: style),
           onThicknessChanged: (int thickness) =>
               pattern.updateConfig(borderThickness: thickness),
+        ),
+        const SizedBox(height: 10),
+        SwitchListTile.adaptive(
+          key: const Key('random_pattern_fill_empty_only_switch'),
+          contentPadding: EdgeInsets.zero,
+          dense: !useTouch,
+          title: Text(
+            'Fill Empty Boxes Only',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            'Keep existing painted stitches and only fill unpainted boxes',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          value: config.fillEmptyOnly,
+          onChanged: (bool v) => pattern.updateConfig(fillEmptyOnly: v),
         ),
       ],
       _GeneratorTab.colors => <Widget>[
@@ -1096,7 +1221,12 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       previewRows: previewSize.rows,
       previewCols: previewSize.cols,
     );
-    const VoidCallback? onTapPreview = null;
+    final bool isText = config.algorithm == RandomPatternAlgorithm.textPattern;
+    final VoidCallback? onTapPreview = config.lockSeed
+        ? null
+        : (isText
+              ? () => _rollNewColorSeed(ensureAutoPalette: true)
+              : _rollNewSeed);
 
     return AdaptiveDialog(
       key: const Key('random_pattern_panel'),
@@ -1132,21 +1262,31 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final bool hasBoundedHeight = constraints.maxHeight.isFinite;
-          final bool isSplit =
+          final bool isWideSplit =
               hasBoundedHeight &&
               constraints.maxWidth >= 720.0 &&
               constraints.maxHeight >= 220.0;
+          final bool isCompactSplit =
+              hasBoundedHeight &&
+              !isWideSplit &&
+              constraints.maxWidth >= 540.0 &&
+              constraints.maxHeight >= 220.0;
+          final bool isSplit = isWideSplit || isCompactSplit;
+          final bool includeStructureTab = !isWideSplit && !isText;
+          final _GeneratorTab activeTab =
+              (!includeStructureTab && _selectedTab == _GeneratorTab.structure)
+              ? _GeneratorTab.style
+              : _selectedTab;
 
           if (isSplit) {
-            final double previewPaneWidth = (constraints.maxWidth * 0.385)
-                .clamp(260.0, 350.0);
-            final double previewHeight = (constraints.maxHeight * 0.46).clamp(
-              112.0,
-              260.0,
-            );
-            final double panePadding = constraints.maxHeight < 340.0
-                ? 12.0
-                : 16.0;
+            final double previewPaneWidth = isWideSplit
+                ? (constraints.maxWidth * 0.385).clamp(260.0, 350.0)
+                : (constraints.maxWidth * 0.43).clamp(218.0, 276.0);
+            final double previewHeight = isWideSplit
+                ? (constraints.maxHeight * 0.46).clamp(112.0, 260.0)
+                : (constraints.maxHeight * 0.46).clamp(84.0, 152.0);
+            final double panePadding =
+                (!isWideSplit || constraints.maxHeight < 340.0) ? 10.0 : 16.0;
             final double rightPaneWidth = math.max(
               0.0,
               constraints.maxWidth - previewPaneWidth - 1.0,
@@ -1176,25 +1316,31 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                             majorInterval: chart.majorGridInterval,
                             showGridBorders: chart.showGridBorders,
                             previewHeight: previewHeight,
+                            compactMetadata: !isWideSplit,
                             onTapPreview: onTapPreview,
                             onToggleLockSeed: () =>
                                 pattern.updateConfig(lockSeed: !config.lockSeed),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: isWideSplit ? 10 : 8),
                           _buildPreviewShuffleControls(config, useTouch),
-                          if (config.algorithm !=
-                              RandomPatternAlgorithm.textPattern) ...<Widget>[
-                            const SizedBox(height: 12),
-                            PatternStructureSection(
-                              algorithm: config.algorithm,
-                              onChanged: (RandomPatternAlgorithm algo) {
-                                _lastPatternAlgorithm = algo;
-                                pattern.updateConfig(algorithm: algo);
-                              },
-                            ),
-                          ] else ...<Widget>[
-                            const SizedBox(height: 12),
-                            _buildCustomTextField(),
+                          if (isWideSplit) ...<Widget>[
+                            if (config.algorithm !=
+                                RandomPatternAlgorithm.textPattern) ...<Widget>[
+                              const SizedBox(height: 12),
+                              PatternStructureSection(
+                                algorithm: config.algorithm,
+                                activeResolvedAlgorithm:
+                                    RandomPatternGenerator.resolveActiveAlgorithm(
+                                      cfg: config,
+                                      rows: chart.rows,
+                                      columns: chart.columns,
+                                    ),
+                                onChanged: _selectAlgorithm,
+                              ),
+                            ] else ...<Widget>[
+                              const SizedBox(height: 12),
+                              _buildCustomTextField(),
+                            ],
                           ],
                         ],
                       ),
@@ -1208,7 +1354,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             panePadding,
-                            12,
+                            10,
                             panePadding,
                             0,
                           ),
@@ -1217,29 +1363,35 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             panePadding,
-                            10,
+                            8,
                             panePadding,
-                            10,
+                            8,
                           ),
                           child: _buildTabSelector(
-                            math.max(0.0, rightPaneWidth - panePadding * 2),
-                            useTouch,
+                            availableWidth: math.max(
+                              0.0,
+                              rightPaneWidth - panePadding * 2,
+                            ),
+                            includeStructureTab: includeStructureTab,
+                            activeTab: activeTab,
                           ),
                         ),
                         const Divider(height: 1),
                         Expanded(
                           child: AdaptiveScrollView(
-                            key: ValueKey<_GeneratorTab>(_selectedTab),
-                            controller: _tabScrollControllers[_selectedTab],
+                            key: ValueKey<_GeneratorTab>(activeTab),
+                            controller: _tabScrollControllers[activeTab],
                             padding: EdgeInsets.fromLTRB(
                               panePadding,
-                              14,
+                              12,
                               panePadding,
                               16,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: _buildTabSections(
+                                activeTab: activeTab,
+                                inlineCustomTextInStyleTab: !isWideSplit,
                                 config: config,
                                 chart: chart,
                                 pattern: pattern,
@@ -1257,13 +1409,98 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
             );
           }
 
-          final double pad = constraints.maxWidth < 430.0 ? 12.0 : 16.0;
+          final double pad = constraints.maxWidth < 430.0 ? 10.0 : 14.0;
           final double contentWidth = math.max(
             0.0,
             constraints.maxWidth - pad * 2,
           );
+          final bool isPinnedPortrait =
+              hasBoundedHeight &&
+              constraints.maxHeight >= 460.0 &&
+              !ResponsiveLayout.isKeyboardOpen(context);
+
+          if (isPinnedPortrait) {
+            final double previewHeight = (constraints.maxHeight * 0.21).clamp(
+              92.0,
+              140.0,
+            );
+            return SizedBox(
+              height: constraints.maxHeight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Container(
+                    padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      border: Border(
+                        bottom: BorderSide(color: colorScheme.outlineVariant),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        PatternPreviewSection(
+                          chartRows: chart.rows,
+                          chartColumns: chart.columns,
+                          previewRows: previewSize.rows,
+                          previewColumns: previewSize.cols,
+                          previewCells: previewCells,
+                          config: config,
+                          palette: resolvedPalette,
+                          majorInterval: chart.majorGridInterval,
+                          showGridBorders: chart.showGridBorders,
+                          previewHeight: previewHeight,
+                          compactMetadata: true,
+                          onTapPreview: onTapPreview,
+                          onToggleLockSeed: () =>
+                              pattern.updateConfig(lockSeed: !config.lockSeed),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildPreviewShuffleControls(config, useTouch),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 8, pad, 0),
+                    child: _buildModeSelector(config, pattern),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
+                    child: _buildTabSelector(
+                      availableWidth: contentWidth,
+                      includeStructureTab: includeStructureTab,
+                      activeTab: activeTab,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: AdaptiveScrollView(
+                      key: ValueKey<_GeneratorTab>(activeTab),
+                      controller: _tabScrollControllers[activeTab],
+                      padding: EdgeInsets.fromLTRB(pad, 10, pad, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _buildTabSections(
+                          activeTab: activeTab,
+                          inlineCustomTextInStyleTab: true,
+                          config: config,
+                          chart: chart,
+                          pattern: pattern,
+                          chartColors: chartColors,
+                          resolvedPalette: resolvedPalette,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
           final double previewHeight = hasBoundedHeight
-              ? (constraints.maxHeight * 0.34).clamp(108.0, 164.0)
+              ? (constraints.maxHeight * 0.30).clamp(88.0, 140.0)
               : 108.0;
 
           final Widget singleColumnContent = Column(
@@ -1281,34 +1518,27 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
                 majorInterval: chart.majorGridInterval,
                 showGridBorders: chart.showGridBorders,
                 previewHeight: previewHeight,
+                compactMetadata: true,
                 onTapPreview: onTapPreview,
                 onToggleLockSeed: () =>
                     pattern.updateConfig(lockSeed: !config.lockSeed),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _buildPreviewShuffleControls(config, useTouch),
-              if (config.algorithm !=
-                  RandomPatternAlgorithm.textPattern) ...<Widget>[
-                const SizedBox(height: 12),
-                PatternStructureSection(
-                  algorithm: config.algorithm,
-                  onChanged: (RandomPatternAlgorithm algo) {
-                    _lastPatternAlgorithm = algo;
-                    pattern.updateConfig(algorithm: algo);
-                  },
-                ),
-              ] else ...<Widget>[
-                const SizedBox(height: 12),
-                _buildCustomTextField(),
-              ],
-              const SizedBox(height: 12),
-              _buildModeSelector(config, pattern),
               const SizedBox(height: 10),
-              _buildTabSelector(contentWidth, useTouch),
-              const SizedBox(height: 12),
+              _buildModeSelector(config, pattern),
+              const SizedBox(height: 8),
+              _buildTabSelector(
+                availableWidth: contentWidth,
+                includeStructureTab: includeStructureTab,
+                activeTab: activeTab,
+              ),
+              const SizedBox(height: 10),
               const Divider(height: 1),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ..._buildTabSections(
+                activeTab: activeTab,
+                inlineCustomTextInStyleTab: true,
                 config: config,
                 chart: chart,
                 pattern: pattern,
@@ -1327,7 +1557,7 @@ class _RandomPatternPanelState extends State<RandomPatternPanel> {
 
           return AdaptiveScrollView(
             controller: _narrowScrollController,
-            padding: EdgeInsets.fromLTRB(pad, 12, pad, 16),
+            padding: EdgeInsets.fromLTRB(pad, 10, pad, 14),
             child: singleColumnContent,
           );
         },

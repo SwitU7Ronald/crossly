@@ -58,12 +58,40 @@ enum RandomPatternAlgorithm {
     'Evergreen pine trees with star toppers and ornaments',
   ),
   sacredCross(
-    'Sacred Cross',
-    'Classic Christian crosses with sanctuary accents',
+    'Cathedral Cross',
+    'Traditional Celtic, flory, Byzantine, and gothic sanctuary crosses',
   ),
   stainedGlass(
-    'Stained Glass',
-    'Cathedral rose window and gothic arch leadwork',
+    'Church Stained Glass',
+    'Cathedral rose windows, gothic lancet arches, and leaded glasswork',
+  ),
+  templeMandala(
+    'Temple & Yantra',
+    'Traditional temple lotus mandalas, shikhar spires, Sri Yantra, and jaali',
+  ),
+  mosqueGirih(
+    'Mosque & Girih',
+    'Islamic geometric stars, girih rosettes, mihrab arches, and lattices',
+  ),
+  paperGarland(
+    'Paper Festoons',
+    'Draped church paper-strip swags, crisscross ribbons, and pleated bunting',
+  ),
+  paperRosette(
+    'Paper Stars & Fans',
+    'Pleated paper-strip fans, 3D folded stars, quilled scrolls, and lanterns',
+  ),
+  ribbonCanopy(
+    'Church Canopy',
+    'Radiating paper-strip ceiling canopies, cut-paper lace, and altar curtains',
+  ),
+  celticKnotwork(
+    'Celtic & Lace Knot',
+    'Interlaced woven ribbon knots, braided chains, and cathedral medallions',
+  ),
+  rangoliKolam(
+    'Rangoli & Kolam',
+    'Traditional looping kambi curves, festival lotus rangoli, and dot-grid knots',
   ),
   textPattern(
     'Text',
@@ -92,22 +120,181 @@ enum RandomPatternAlgorithm {
       this == RandomPatternAlgorithm.christmasTree ||
       this == RandomPatternAlgorithm.sacredCross ||
       this == RandomPatternAlgorithm.stainedGlass ||
+      this == RandomPatternAlgorithm.templeMandala ||
+      this == RandomPatternAlgorithm.mosqueGirih ||
+      this == RandomPatternAlgorithm.paperGarland ||
+      this == RandomPatternAlgorithm.paperRosette ||
+      this == RandomPatternAlgorithm.ribbonCanopy ||
+      this == RandomPatternAlgorithm.celticKnotwork ||
+      this == RandomPatternAlgorithm.rangoliKolam ||
       this == RandomPatternAlgorithm.autoMix;
+
+  /// Whether this algorithm responds to manual 2-way, 4-way, and 8-way symmetry controls.
+  bool get supportsSymmetryControl =>
+      this != RandomPatternAlgorithm.textPattern;
+
+  /// Whether this algorithm renders paper-strip / decorative ribbon craft geometry.
+  bool get isPaperStripDecor =>
+      this == RandomPatternAlgorithm.paperGarland ||
+      this == RandomPatternAlgorithm.paperRosette ||
+      this == RandomPatternAlgorithm.ribbonCanopy;
+
+  /// Named procedural sub-styles selectable via [RandomPatternConfig.styleVariant]
+  /// (`0 = Auto`, `1..N = specific style`).
+  List<String> get styleVariantLabels {
+    return switch (this) {
+      RandomPatternAlgorithm.autoMix => const <String>[],
+      RandomPatternAlgorithm.textPattern => const <String>[],
+      RandomPatternAlgorithm.paperGarland => const <String>[
+        'Scalloped Swags',
+        'Ribbon Canopy',
+        'Pleated Bunting',
+        'Twisted Streamers',
+      ],
+      RandomPatternAlgorithm.paperRosette => const <String>[
+        'Pleated Fan',
+        '3D Paper Star',
+        'Quilled Scroll',
+        'Paper Lanterns',
+      ],
+      RandomPatternAlgorithm.ribbonCanopy => const <String>[
+        'Ceiling Canopy',
+        'Cut-Paper Lace',
+        'Ribbon Braid',
+        'Altar Curtain',
+      ],
+      RandomPatternAlgorithm.celticKnotwork => const <String>[
+        'Woven Plait',
+        'Triquetra Ring',
+        'Shield Knot',
+        'Cathedral Loop',
+      ],
+      RandomPatternAlgorithm.rangoliKolam => const <String>[
+        'Lotus Rangoli',
+        'Sikku Loop',
+        'Diya Star',
+        'Kolam Lattice',
+      ],
+      RandomPatternAlgorithm.stainedGlass => const <String>[
+        'Rose Window',
+        'Gothic Lancet',
+        'Quatrefoil',
+        'Diamond Quarry',
+      ],
+      RandomPatternAlgorithm.sacredCross => const <String>[
+        'Celtic High Cross',
+        'Cross Flory',
+        'Byzantine Cross',
+        'Sanctuary Arch',
+      ],
+      RandomPatternAlgorithm.templeMandala => const <String>[
+        'Padma Lotus',
+        'Shikhar & Toran',
+        'Sri Yantra',
+        'Carved Jaali',
+      ],
+      RandomPatternAlgorithm.mosqueGirih => const <String>[
+        'Khatam 8-Star',
+        '12-Point Girih',
+        'Mihrab Arch',
+        'Mashrabiya',
+      ],
+      RandomPatternAlgorithm.diamondLattice => const <String>[
+        'Nested Diamond',
+        'Double Trellis',
+        'Beaded Ogee',
+        'Harlequin',
+      ],
+      RandomPatternAlgorithm.chevronZigzag => const <String>[
+        'Chevron Frieze',
+        'Herringbone',
+        'Diamond Frieze',
+        'Nested Wave',
+      ],
+      RandomPatternAlgorithm.mandalaMedallion => const <String>[
+        'Stepped Rings',
+        'Serrated Star',
+        'Concentric Halo',
+        'Radiant Cross',
+      ],
+      RandomPatternAlgorithm.floralBotanical => const <String>[
+        'Rose Medallion',
+        'Stem & Leaves',
+        'Corner Blossom',
+      ],
+      RandomPatternAlgorithm.nordicStar => const <String>[
+        'Selbu Rose',
+        'Spruce Sprig',
+        'Dotted Trellis',
+        'Eight-Point Star',
+      ],
+      RandomPatternAlgorithm.ginghamPlaid => const <String>[
+        'Classic Gingham',
+        'Tartan Plaid',
+        'Windowpane',
+        'Twill Tartan',
+      ],
+      RandomPatternAlgorithm.basketWeave => const <String>[
+        'Twill Draft',
+        'Block Check',
+        'Diamond Draft',
+        'Handloom Weave',
+      ],
+      RandomPatternAlgorithm.mosaicTile => const <String>[
+        'Medallion Tile',
+        'Moroccan Star',
+        'Stepped Square',
+        'Pinwheel',
+      ],
+      RandomPatternAlgorithm.tribalKilim => const <String>[
+        'Hooked Diamond',
+        'Chevron Feather',
+        'Hatched Trellis',
+        'Kilim Star',
+      ],
+      RandomPatternAlgorithm.polkaScatter => const <String>[
+        'Polka Dots',
+        'Diamond Confetti',
+        'Micro Stars',
+        'Ring Scatter',
+      ],
+      RandomPatternAlgorithm.heartSampler => const <String>[
+        'Classic Heart',
+        'Outlined Heart',
+        'Nested Heart',
+        'Split Quilt',
+      ],
+      RandomPatternAlgorithm.christmasTree => const <String>[
+        'Classic Pine',
+        'Garland Tree',
+        'Festive Wreath',
+        'Holiday Bell',
+        'Ribbon Gift',
+      ],
+    };
+  }
 
   /// Natural craft symmetry for this structure when [PatternSymmetry.auto] is active.
   PatternSymmetry get naturalSymmetry {
     return switch (this) {
       RandomPatternAlgorithm.nordicStar ||
+      RandomPatternAlgorithm.floralBotanical ||
+      RandomPatternAlgorithm.rangoliKolam => PatternSymmetry.radial,
       RandomPatternAlgorithm.mandalaMedallion ||
-      RandomPatternAlgorithm.floralBotanical => PatternSymmetry.radial,
+      RandomPatternAlgorithm.tribalKilim ||
+      RandomPatternAlgorithm.celticKnotwork => PatternSymmetry.fourWay,
+      RandomPatternAlgorithm.ribbonCanopy ||
+      RandomPatternAlgorithm.chevronZigzag ||
+      RandomPatternAlgorithm.sacredCross ||
+      RandomPatternAlgorithm.stainedGlass ||
+      RandomPatternAlgorithm.templeMandala ||
+      RandomPatternAlgorithm.mosqueGirih ||
+      RandomPatternAlgorithm.paperGarland ||
+      RandomPatternAlgorithm.paperRosette => PatternSymmetry.horizontal,
       RandomPatternAlgorithm.diamondLattice ||
       RandomPatternAlgorithm.mosaicTile ||
-      RandomPatternAlgorithm.tribalKilim => PatternSymmetry.fourWay,
-      RandomPatternAlgorithm.chevronZigzag ||
       RandomPatternAlgorithm.heartSampler ||
       RandomPatternAlgorithm.christmasTree ||
-      RandomPatternAlgorithm.sacredCross ||
-      RandomPatternAlgorithm.stainedGlass => PatternSymmetry.horizontal,
       RandomPatternAlgorithm.ginghamPlaid ||
       RandomPatternAlgorithm.basketWeave ||
       RandomPatternAlgorithm.polkaScatter ||
@@ -121,10 +308,10 @@ enum RandomPatternAlgorithm {
 enum PatternSymmetry {
   auto('Auto'),
   none('None'),
-  horizontal('Horizontal'),
-  vertical('Vertical'),
+  horizontal('2-Way (L/R)'),
+  vertical('2-Way (T/B)'),
   fourWay('4-Way'),
-  radial('8-Way Radial');
+  radial('8-Way');
 
   const PatternSymmetry(this.label);
 
@@ -159,7 +346,8 @@ enum PatternBorderStyle {
   none('None', 'Open edge with no perimeter border'),
   stripe('Edge Stripe', 'Clean parallel border rails with mitered corners'),
   checkered('Checkered', 'Alternating kilim blocks with corner anchors'),
-  zigzag('Zigzag Trim', 'Crisp stepped wave trim with accent jewel dots');
+  zigzag('Zigzag Trim', 'Crisp stepped wave trim with accent jewel dots'),
+  festoon('Festoon Lace', 'Scalloped paper-strip bunting and hanging tassels');
 
   const PatternBorderStyle(this.label, this.description);
 
@@ -185,15 +373,15 @@ enum PatternComplexity {
   final String description;
 }
 
-/// Background treatment for unpainted cloth vs. solid woven ground stitches.
+/// Background treatment for unpainted empty boxes vs. solid background fill.
 enum PatternGroundMode {
   unpainted(
-    'Open Cloth',
-    'Leaves background boxes unpainted for airy stitch work',
+    'Empty (Unpainted)',
+    'Leaves background boxes empty so only pattern stitches are painted',
   ),
   solidGround(
-    'Woven Ground',
-    'Fills background boxes with a contrasting cloth tone',
+    'Solid Color',
+    'Fills all remaining background boxes with a solid background color',
   );
 
   const PatternGroundMode(this.label, this.description);
@@ -277,7 +465,9 @@ enum PatternTextDecoration {
 class RandomPatternConfig {
   const RandomPatternConfig({
     this.algorithm = RandomPatternAlgorithm.autoMix,
+    this.styleVariant = defaultStyleVariant,
     this.symmetry = PatternSymmetry.auto,
+    this.symmetryDuplicate = false,
     this.borderStyle = PatternBorderStyle.none,
     this.borderThickness = defaultBorderWidth,
     this.complexity = PatternComplexity.intricate,
@@ -359,7 +549,11 @@ class RandomPatternConfig {
 
   static const int minColorCount = 2;
   static const int maxColorCount = 10;
-  static const int defaultColorCount = 2;
+  static const int defaultColorCount = 4;
+
+  static const int minStyleVariant = 0;
+  static const int maxStyleVariant = 5;
+  static const int defaultStyleVariant = 0;
 
   static const int minSeed = 0;
   static const int maxSeed = 999999;
@@ -369,8 +563,15 @@ class RandomPatternConfig {
   /// Selected procedural craft pattern grammar.
   final RandomPatternAlgorithm algorithm;
 
+  /// Explicit sub-style selector (`0 = Auto`, `1..5` selects a specific style).
+  final int styleVariant;
+
   /// Symmetry transformation mirrored across the inner motif field.
   final PatternSymmetry symmetry;
+
+  /// Whether to duplicate the complete motif into each side/quadrant/octant
+  /// (2-way, 4-way, or 8-way) rather than folding across the center.
+  final bool symmetryDuplicate;
 
   /// Decorative perimeter border style (`none`, `stripe`, `checkered`, `zigzag`).
   final PatternBorderStyle borderStyle;
@@ -476,7 +677,9 @@ class RandomPatternConfig {
   /// and normalizing [customColors] as unmodifiable opaque colors.
   RandomPatternConfig copyWith({
     RandomPatternAlgorithm? algorithm,
+    int? styleVariant,
     PatternSymmetry? symmetry,
+    bool? symmetryDuplicate,
     PatternBorderStyle? borderStyle,
     int? borderThickness,
     PatternComplexity? complexity,
@@ -527,7 +730,9 @@ class RandomPatternConfig {
 
     return RandomPatternConfig(
       algorithm: algorithm ?? this.algorithm,
+      styleVariant: styleVariant ?? this.styleVariant,
       symmetry: symmetry ?? this.symmetry,
+      symmetryDuplicate: symmetryDuplicate ?? this.symmetryDuplicate,
       borderStyle: borderStyle ?? this.borderStyle,
       borderThickness: borderThickness ?? this.borderThickness,
       complexity: complexity ?? this.complexity,
@@ -575,7 +780,9 @@ class RandomPatternConfig {
 
     return RandomPatternConfig(
       algorithm: algorithm,
+      styleVariant: styleVariant.clamp(minStyleVariant, maxStyleVariant),
       symmetry: symmetry,
+      symmetryDuplicate: symmetryDuplicate,
       borderStyle: borderStyle,
       borderThickness: borderThickness.clamp(minBorderWidth, maxBorderWidth),
       complexity: complexity,
@@ -661,7 +868,9 @@ class RandomPatternConfig {
     if (identical(this, other)) return true;
     if (other is! RandomPatternConfig) return false;
     return other.algorithm == algorithm &&
+        other.styleVariant == styleVariant &&
         other.symmetry == symmetry &&
+        other.symmetryDuplicate == symmetryDuplicate &&
         other.borderStyle == borderStyle &&
         other.borderThickness == borderThickness &&
         other.complexity == complexity &&
@@ -698,7 +907,9 @@ class RandomPatternConfig {
   @override
   int get hashCode => Object.hashAll(<Object?>[
     algorithm,
+    styleVariant,
     symmetry,
+    symmetryDuplicate,
     borderStyle,
     borderThickness,
     complexity,
@@ -738,7 +949,9 @@ class RandomPatternConfig {
   String toString() {
     return 'RandomPatternConfig('
         'algorithm: ${algorithm.name}, '
+        'styleVariant: $styleVariant, '
         'symmetry: ${symmetry.name}, '
+        'symmetryDuplicate: $symmetryDuplicate, '
         'border: ${borderStyle.name}@$borderThickness, '
         'complexity: ${complexity.name}, '
         'ground: ${groundMode.name}, '

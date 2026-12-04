@@ -8,34 +8,132 @@ import '../../../core/widgets/responsive_segmented_control.dart';
 import '../../color_palette/models/craft_palette.dart';
 import '../../color_palette/widgets/color_swatch_button.dart';
 import '../models/random_pattern_config.dart';
+import '../utils/random_pattern_generator.dart';
+import 'pattern_preview_section.dart';
 
 class PatternStructureSection extends StatelessWidget {
   const PatternStructureSection({
     super.key,
     required this.algorithm,
+    required this.activeResolvedAlgorithm,
     required this.onChanged,
   });
 
   final RandomPatternAlgorithm algorithm;
+  final RandomPatternAlgorithm activeResolvedAlgorithm;
   final ValueChanged<RandomPatternAlgorithm> onChanged;
+
+  static const List<RandomPatternAlgorithm> _paperDecorStructures =
+      <RandomPatternAlgorithm>[
+        RandomPatternAlgorithm.paperGarland,
+        RandomPatternAlgorithm.paperRosette,
+        RandomPatternAlgorithm.ribbonCanopy,
+      ];
+
+  static const List<RandomPatternAlgorithm> _architecturalStructures =
+      <RandomPatternAlgorithm>[
+        RandomPatternAlgorithm.stainedGlass,
+        RandomPatternAlgorithm.sacredCross,
+        RandomPatternAlgorithm.templeMandala,
+        RandomPatternAlgorithm.mosqueGirih,
+        RandomPatternAlgorithm.celticKnotwork,
+        RandomPatternAlgorithm.rangoliKolam,
+        RandomPatternAlgorithm.mandalaMedallion,
+        RandomPatternAlgorithm.mosaicTile,
+      ];
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    final List<RandomPatternAlgorithm> craftStructures =
+        RandomPatternAlgorithm.values
+            .where(
+              (RandomPatternAlgorithm algo) =>
+                  algo != RandomPatternAlgorithm.textPattern &&
+                  algo != RandomPatternAlgorithm.autoMix &&
+                  !_paperDecorStructures.contains(algo) &&
+                  !_architecturalStructures.contains(algo),
+            )
+            .toList(growable: false);
+
+    final bool isAutoMix = algorithm == RandomPatternAlgorithm.autoMix;
+    final String descriptionText = isAutoMix
+        ? 'Active: ${activeResolvedAlgorithm.label} — tap Auto Craft or Generate New to roll rare layered patterns, symmetries, borders & palettes.'
+        : algorithm.description;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const PatternSectionTitle(label: 'Pattern Structure'),
         const SizedBox(height: 6),
+        StyledChoiceChip(
+          label: isAutoMix
+              ? 'Auto Craft · ${activeResolvedAlgorithm.label}'
+              : RandomPatternAlgorithm.autoMix.label,
+          tooltip:
+              'Cycles through all ${RandomPatternGenerator.autoCraftStructures.length} decorative, architectural, and craft structures',
+          selected: isAutoMix,
+          icon: Icons.autorenew_rounded,
+          onSelected: () => onChanged(RandomPatternAlgorithm.autoMix),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Paper Strips & Church Decor',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: RandomPatternAlgorithm.values
-              .where(
-                (RandomPatternAlgorithm algo) =>
-                    algo != RandomPatternAlgorithm.textPattern,
-              )
+          children: _paperDecorStructures
+              .map((RandomPatternAlgorithm algo) {
+                return StyledChoiceChip(
+                  label: algo.label,
+                  selected: algo == algorithm,
+                  onSelected: () => onChanged(algo),
+                );
+              })
+              .toList(growable: false),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Traditional & Architectural',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: _architecturalStructures
+              .map((RandomPatternAlgorithm algo) {
+                return StyledChoiceChip(
+                  label: algo.label,
+                  selected: algo == algorithm,
+                  onSelected: () => onChanged(algo),
+                );
+              })
+              .toList(growable: false),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Craft & Textile Weaves',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: craftStructures
               .map((RandomPatternAlgorithm algo) {
                 return StyledChoiceChip(
                   label: algo.label,
@@ -47,7 +145,67 @@ class PatternStructureSection extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          algorithm.description,
+          descriptionText,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PatternStyleSection extends StatelessWidget {
+  const PatternStyleSection({
+    super.key,
+    required this.algorithm,
+    required this.styleVariant,
+    required this.onChanged,
+  });
+
+  final RandomPatternAlgorithm algorithm;
+  final int styleVariant;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> labels = algorithm.styleVariantLabels;
+    if (labels.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final int activeVariant =
+        styleVariant > 0 && styleVariant <= labels.length ? styleVariant : 0;
+    final String helperText = activeVariant == 0
+        ? 'Chooses a ${algorithm.label} variation automatically from the pattern seed.'
+        : 'Locked to "${labels[activeVariant - 1]}" style.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PatternSectionTitle(label: 'Design Style'),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: <Widget>[
+            StyledChoiceChip(
+              label: 'Auto',
+              selected: activeVariant == 0,
+              onSelected: () => onChanged(0),
+            ),
+            for (int i = 0; i < labels.length; i++)
+              StyledChoiceChip(
+                label: labels[i],
+                selected: activeVariant == i + 1,
+                onSelected: () => onChanged(i + 1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          helperText,
           style: theme.textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
@@ -62,12 +220,18 @@ class PatternBorderSection extends StatelessWidget {
     super.key,
     required this.borderStyle,
     required this.borderThickness,
+    required this.chartRows,
+    required this.chartColumns,
+    required this.algorithm,
     required this.onStyleChanged,
     required this.onThicknessChanged,
   });
 
   final PatternBorderStyle borderStyle;
   final int borderThickness;
+  final int chartRows;
+  final int chartColumns;
+  final RandomPatternAlgorithm algorithm;
   final ValueChanged<PatternBorderStyle> onStyleChanged;
   final ValueChanged<int> onThicknessChanged;
 
@@ -76,6 +240,14 @@ class PatternBorderSection extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final bool hasBorder = borderStyle != PatternBorderStyle.none;
+    final int maxAllowedThickness = resolveMaxBorderThickness(
+      rows: chartRows,
+      columns: chartColumns,
+      algorithm: algorithm,
+    );
+    final bool borderOmitted = hasBorder && maxAllowedThickness <= 0;
+    final bool borderClamped =
+        hasBorder && maxAllowedThickness > 0 && borderThickness > maxAllowedThickness;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,6 +326,18 @@ class PatternBorderSection extends StatelessWidget {
               ),
             ),
           ),
+          if (borderOmitted || borderClamped) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              borderOmitted
+                  ? 'Chart ($chartRows×$chartColumns) is too small to fit a border; border will be omitted.'
+                  : 'Border width clamped to $maxAllowedThickness ${maxAllowedThickness == 1 ? 'box' : 'boxes'} for this $chartRows×$chartColumns chart.',
+              key: const Key('random_pattern_border_clamp_note'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ],
       ],
     );
@@ -216,35 +400,43 @@ class PatternSymmetrySection extends StatelessWidget {
   const PatternSymmetrySection({
     super.key,
     required this.symmetry,
+    required this.symmetryDuplicate,
     required this.algorithm,
     required this.halfDropOffset,
     required this.onChanged,
+    required this.onDuplicateChanged,
   });
 
   final PatternSymmetry symmetry;
+  final bool symmetryDuplicate;
   final RandomPatternAlgorithm algorithm;
   final bool halfDropOffset;
   final ValueChanged<PatternSymmetry> onChanged;
+  final ValueChanged<bool> onDuplicateChanged;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    final bool useTouch = ResponsiveLayout.useCompactTouchTargets(context);
     final PatternSymmetry effective = symmetry.resolveEffective(
       algorithm,
       halfDropOffset: halfDropOffset,
     );
+    final bool canDuplicate = effective != PatternSymmetry.none;
 
     final String helperText = symmetry == PatternSymmetry.auto
         ? (algorithm == RandomPatternAlgorithm.autoMix
               ? 'Matches the natural symmetry of the selected craft structure.'
               : 'Using ${effective.label} symmetry for ${algorithm.label}.')
-        : 'Forces ${symmetry.label.toLowerCase()} symmetry across the inner motif field.';
+        : canDuplicate && symmetryDuplicate
+        ? 'Duplicates the full design symmetrically across ${effective.label} sides.'
+        : 'Mirrors the inner motif field using ${symmetry.label} symmetry.';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PatternSectionTitle(label: 'Symmetry'),
+        const PatternSectionTitle(label: 'Symmetry & Duplication'),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -259,6 +451,37 @@ class PatternSymmetrySection extends StatelessWidget {
               })
               .toList(growable: false),
         ),
+        if (canDuplicate) ...<Widget>[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: colorScheme.outline),
+            ),
+            child: SwitchListTile.adaptive(
+              key: const Key('random_pattern_symmetry_duplicate_switch'),
+              contentPadding: EdgeInsets.zero,
+              dense: !useTouch,
+              title: Text(
+                'Duplicate per Side',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                'Repeats the full motif from 2, 4, or 8 sides instead of folding the center',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              value: symmetryDuplicate,
+              onChanged: onDuplicateChanged,
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         Text(
           helperText,
@@ -303,7 +526,14 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.heartSampler => 'Heart Repeat Size',
       RandomPatternAlgorithm.christmasTree => 'Tree Repeat Size',
       RandomPatternAlgorithm.sacredCross => 'Cross Repeat Size',
-      RandomPatternAlgorithm.stainedGlass => 'Window Pane Size',
+      RandomPatternAlgorithm.stainedGlass => 'Window / Rose Scale',
+      RandomPatternAlgorithm.templeMandala => 'Temple Motif Size',
+      RandomPatternAlgorithm.mosqueGirih => 'Girih Tile Size',
+      RandomPatternAlgorithm.paperGarland => 'Festoon Swag Size',
+      RandomPatternAlgorithm.paperRosette => 'Paper Fan / Star Size',
+      RandomPatternAlgorithm.ribbonCanopy => 'Canopy Strip Scale',
+      RandomPatternAlgorithm.celticKnotwork => 'Knot Repeat Size',
+      RandomPatternAlgorithm.rangoliKolam => 'Rangoli Scale',
       RandomPatternAlgorithm.textPattern => 'Text Scale',
     };
   }
@@ -324,7 +554,14 @@ class PatternScaleSection extends StatelessWidget {
         RandomPatternAlgorithm.heartSampler => 'Heart Size (W × H)',
         RandomPatternAlgorithm.christmasTree => 'Tree Size (W × H)',
         RandomPatternAlgorithm.sacredCross => 'Cross Size (W × H)',
-        RandomPatternAlgorithm.stainedGlass => 'Pane Size (W × H)',
+        RandomPatternAlgorithm.stainedGlass => 'Rose / Pane Size (W × H)',
+        RandomPatternAlgorithm.templeMandala => 'Temple Size (W × H)',
+        RandomPatternAlgorithm.mosqueGirih => 'Girih Size (W × H)',
+        RandomPatternAlgorithm.paperGarland => 'Swag Size (W × H)',
+        RandomPatternAlgorithm.paperRosette => 'Fan / Star Size (W × H)',
+        RandomPatternAlgorithm.ribbonCanopy => 'Canopy Scale (W × H)',
+        RandomPatternAlgorithm.celticKnotwork => 'Knot Size (W × H)',
+        RandomPatternAlgorithm.rangoliKolam => 'Rangoli Size (W × H)',
         RandomPatternAlgorithm.autoMix => 'Motif Size (W × H)',
         RandomPatternAlgorithm.textPattern => 'Lettering Scale (W × H)',
       };
@@ -344,6 +581,13 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.christmasTree => 'Tree Width (Cols)',
       RandomPatternAlgorithm.sacredCross => 'Cross Width (Cols)',
       RandomPatternAlgorithm.stainedGlass => 'Pane Width (Cols)',
+      RandomPatternAlgorithm.templeMandala => 'Motif Width (Cols)',
+      RandomPatternAlgorithm.mosqueGirih => 'Tile Width (Cols)',
+      RandomPatternAlgorithm.paperGarland => 'Swag Span (Cols)',
+      RandomPatternAlgorithm.paperRosette => 'Fan / Star Width (Cols)',
+      RandomPatternAlgorithm.ribbonCanopy => 'Canopy Width (Cols)',
+      RandomPatternAlgorithm.celticKnotwork => 'Knot Width (Cols)',
+      RandomPatternAlgorithm.rangoliKolam => 'Rangoli Width (Cols)',
       RandomPatternAlgorithm.autoMix => 'Motif Width (Cols)',
       RandomPatternAlgorithm.textPattern => 'Lettering Width (Cols)',
     };
@@ -365,6 +609,13 @@ class PatternScaleSection extends StatelessWidget {
       RandomPatternAlgorithm.christmasTree => 'Tree Height (Rows)',
       RandomPatternAlgorithm.sacredCross => 'Cross Height (Rows)',
       RandomPatternAlgorithm.stainedGlass => 'Pane Height (Rows)',
+      RandomPatternAlgorithm.templeMandala => 'Motif Height (Rows)',
+      RandomPatternAlgorithm.mosqueGirih => 'Tile Height (Rows)',
+      RandomPatternAlgorithm.paperGarland => 'Swag Drop (Rows)',
+      RandomPatternAlgorithm.paperRosette => 'Fan / Star Height (Rows)',
+      RandomPatternAlgorithm.ribbonCanopy => 'Canopy Height (Rows)',
+      RandomPatternAlgorithm.celticKnotwork => 'Knot Height (Rows)',
+      RandomPatternAlgorithm.rangoliKolam => 'Rangoli Height (Rows)',
       RandomPatternAlgorithm.autoMix => 'Motif Height (Rows)',
       RandomPatternAlgorithm.textPattern => 'Lettering Height (Rows)',
     };
@@ -699,7 +950,11 @@ class PatternDesignSlidersSection extends StatelessWidget {
         const SizedBox(height: 8),
         PatternDesignSliderRow(
           sliderKey: const Key('random_pattern_stroke_thickness_slider'),
-          label: isTextMode ? 'Stroke Boldness' : 'Stroke Thickness',
+          label: isTextMode
+              ? 'Stroke Boldness'
+              : (config.algorithm.isPaperStripDecor
+                    ? 'Strip / Ribbon Width'
+                    : 'Stroke Thickness'),
           valueLabel: '${config.strokeThickness}×',
           valueLabelBuilder: (double v) => '${v.round()}×',
           isInteger: true,
@@ -712,7 +967,9 @@ class PatternDesignSlidersSection extends StatelessWidget {
           const SizedBox(height: 6),
           PatternDesignSliderRow(
             sliderKey: const Key('random_pattern_motif_spacing_slider'),
-            label: 'Motif Spacing',
+            label: config.algorithm.isPaperStripDecor
+                ? 'Strip / Garland Gap'
+                : 'Motif Spacing',
             valueLabel:
                 '${config.motifSpacing} ${config.motifSpacing == 1 ? 'box' : 'boxes'}',
             valueLabelBuilder: (double v) {
@@ -744,34 +1001,36 @@ class PatternDesignSlidersSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        PatternDesignSliderRow(
-          sliderKey: const Key('random_pattern_density_slider'),
-          label: 'Stitch Density',
-          valueLabel: '$densityPct%',
-          valueLabelBuilder: (double v) => '${(v * 100).round()}%',
-          value: config.density.clamp(
-            RandomPatternConfig.minDensity,
-            RandomPatternConfig.maxDensity,
+        if (!isTextMode) ...<Widget>[
+          const SizedBox(height: 6),
+          PatternDesignSliderRow(
+            sliderKey: const Key('random_pattern_density_slider'),
+            label: 'Stitch Density',
+            valueLabel: '$densityPct%',
+            valueLabelBuilder: (double v) => '${(v * 100).round()}%',
+            value: config.density.clamp(
+              RandomPatternConfig.minDensity,
+              RandomPatternConfig.maxDensity,
+            ),
+            min: RandomPatternConfig.minDensity,
+            max: RandomPatternConfig.maxDensity,
+            onChanged: onDensityChanged,
           ),
-          min: RandomPatternConfig.minDensity,
-          max: RandomPatternConfig.maxDensity,
-          onChanged: onDensityChanged,
-        ),
-        const SizedBox(height: 6),
-        PatternDesignSliderRow(
-          sliderKey: const Key('random_pattern_jitter_slider'),
-          label: 'Organic Variation',
-          valueLabel: '$jitterPct%',
-          valueLabelBuilder: (double v) => '${(v * 100).round()}%',
-          value: config.patternJitter.clamp(
-            RandomPatternConfig.minPatternJitter,
-            RandomPatternConfig.maxPatternJitter,
+          const SizedBox(height: 6),
+          PatternDesignSliderRow(
+            sliderKey: const Key('random_pattern_jitter_slider'),
+            label: 'Organic Variation',
+            valueLabel: '$jitterPct%',
+            valueLabelBuilder: (double v) => '${(v * 100).round()}%',
+            value: config.patternJitter.clamp(
+              RandomPatternConfig.minPatternJitter,
+              RandomPatternConfig.maxPatternJitter,
+            ),
+            min: RandomPatternConfig.minPatternJitter,
+            max: RandomPatternConfig.maxPatternJitter,
+            onChanged: onPatternJitterChanged,
           ),
-          min: RandomPatternConfig.minPatternJitter,
-          max: RandomPatternConfig.maxPatternJitter,
-          onChanged: onPatternJitterChanged,
-        ),
+        ],
       ],
     );
   }
@@ -970,11 +1229,15 @@ class PatternPaletteSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         CraftSegmentedSection<PatternGroundMode>(
-          title: 'Background Cloth',
+          title: 'Background Fill',
           segmentedKey: const Key('random_pattern_ground_selector'),
           value: config.groundMode,
           values: PatternGroundMode.values,
           labelOf: (PatternGroundMode item) => item.label,
+          compactLabelOf: (PatternGroundMode item) => switch (item) {
+            PatternGroundMode.unpainted => 'Empty',
+            PatternGroundMode.solidGround => 'Solid',
+          },
           description: config.groundMode.description,
           onChanged: onGroundModeChanged,
         ),
@@ -1103,9 +1366,20 @@ class _AutoPaletteControls extends StatelessWidget {
               colorSeed == 0
                   ? 'New Color Palette'
                   : 'New Color Palette (#$colorSeed)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
+              minimumSize: Size(
+                0,
+                ResponsiveLayout.interactiveTargetSize(
+                  context,
+                  desktopSize: 34.0,
+                ),
+              ),
+              tapTargetSize: ResponsiveLayout.useCompactTouchTargets(context)
+                  ? MaterialTapTargetSize.padded
+                  : MaterialTapTargetSize.shrinkWrap,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               textStyle: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
@@ -1188,11 +1462,11 @@ class _CustomPaletteControls extends StatelessWidget {
     final bool useCompactTouch = ResponsiveLayout.useCompactTouchTargets(
       context,
     );
-    final double swatchSize = ResponsiveLayout.interactiveTargetSize(
-      context,
-      desktopSize: 28.0,
-    );
-    final double swatchSpacing = useCompactTouch ? 8.0 : 6.0;
+    final double swatchSize = useCompactTouch ? 34.0 : 28.0;
+    final double? swatchHitSize = useCompactTouch
+        ? ResponsiveLayout.minTouchTargetSize
+        : null;
+    final double swatchSpacing = useCompactTouch ? 4.0 : 6.0;
     final ButtonStyle actionStyle = TextButton.styleFrom(
       padding: EdgeInsets.symmetric(
         horizontal: useCompactTouch ? 10 : 8,
@@ -1263,6 +1537,7 @@ class _CustomPaletteControls extends StatelessWidget {
                   semanticLabel: '${entry.label} $hex',
                   selected: isSelected,
                   size: swatchSize,
+                  hitSize: swatchHitSize,
                   onTap: () => onToggleColor(entry.color),
                 );
               })

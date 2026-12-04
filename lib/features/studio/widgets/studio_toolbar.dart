@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:typed_data';
+
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive_layout.dart';
+import '../../../core/utils/web_file_utils.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/responsive_segmented_control.dart';
 import '../../chart_canvas/models/chart_tool.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -11,11 +16,14 @@ import '../../import_export/repositories/chart_file_repository.dart';
 import '../../import_export/widgets/export_chart_dialog.dart';
 import '../../import_export/widgets/import_chart_dialog.dart';
 import '../../random_pattern/repositories/random_pattern_repository.dart';
+import '../../random_pattern/utils/image_pattern_converter.dart';
 import '../../random_pattern/widgets/random_pattern_panel.dart';
 import 'view_options_dialog.dart';
 
 enum _OverflowMenuAction {
   generate,
+  generateText,
+  generatePhoto,
   clearGrid,
   importChart,
   exportChart,
@@ -240,8 +248,25 @@ class _StudioToolbarState extends State<StudioToolbar> {
               patternRepository: widget.patternRepository,
               chartRepository: chart,
               paletteRepository: widget.paletteRepository,
+              initialTextMode: false,
             ),
           );
+        }
+      case _OverflowMenuAction.generateText:
+        if (_lastHasBoxes) {
+          _openDialogAndRestoreFocus(
+            () => showRandomPatternDialog(
+              context,
+              patternRepository: widget.patternRepository,
+              chartRepository: chart,
+              paletteRepository: widget.paletteRepository,
+              initialTextMode: true,
+            ),
+          );
+        }
+      case _OverflowMenuAction.generatePhoto:
+        if (_lastHasBoxes) {
+          _openDialogAndRestoreFocus(() => _importPhotoPattern(chart));
         }
       case _OverflowMenuAction.clearGrid:
         if (_lastHasPaintedCells) {
@@ -312,6 +337,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
     required double targetSize,
   }) {
     final ChartCanvasRepository chart = widget.chartRepository;
+    final String mod = ResponsiveLayout.primaryShortcutModifier();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -320,7 +346,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
           icon: Icons.undo,
           label: showLabels ? 'Undo' : null,
           semanticLabel: 'Undo',
-          tooltip: _tooltipWithShortcut(context, 'Undo', 'Ctrl/Cmd+Z'),
+          tooltip: _tooltipWithShortcut(context, 'Undo', '$mod+Z'),
           targetSize: targetSize,
           onPressed: chart.canUndo
               ? () {
@@ -334,7 +360,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
           icon: Icons.redo,
           label: showLabels ? 'Redo' : null,
           semanticLabel: 'Redo',
-          tooltip: _tooltipWithShortcut(context, 'Redo', 'Ctrl/Cmd+Shift+Z'),
+          tooltip: _tooltipWithShortcut(context, 'Redo', '$mod+Shift+Z'),
           targetSize: targetSize,
           onPressed: chart.canRedo
               ? () {
@@ -353,25 +379,153 @@ class _StudioToolbarState extends State<StudioToolbar> {
     required double targetSize,
   }) {
     final ChartCanvasRepository chart = widget.chartRepository;
-    return _ToolbarActionButton(
-      icon: Icons.auto_awesome_rounded,
-      label: showLabels ? 'Generate' : null,
-      semanticLabel: 'Generate Pattern',
-      tooltip: _lastHasBoxes
-          ? 'Open Pattern Generator'
-          : 'Enter valid dimensions first',
-      targetSize: targetSize,
-      onPressed: _lastHasBoxes
-          ? () => _openDialogAndRestoreFocus(
-              () => showRandomPatternDialog(
-                context,
-                patternRepository: widget.patternRepository,
-                chartRepository: chart,
-                paletteRepository: widget.paletteRepository,
-              ),
-            )
-          : null,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _ToolbarActionButton(
+          icon: Icons.auto_awesome_rounded,
+          label: showLabels ? 'Pattern' : null,
+          semanticLabel: 'Generate Pattern',
+          tooltip: _lastHasBoxes
+              ? 'Generate Pattern'
+              : 'Enter valid dimensions first',
+          targetSize: targetSize,
+          onPressed: _lastHasBoxes
+              ? () => _openDialogAndRestoreFocus(
+                  () => showRandomPatternDialog(
+                    context,
+                    patternRepository: widget.patternRepository,
+                    chartRepository: chart,
+                    paletteRepository: widget.paletteRepository,
+                    initialTextMode: false,
+                  ),
+                )
+              : null,
+        ),
+        const SizedBox(width: 4),
+        _ToolbarActionButton(
+          icon: Icons.text_fields_rounded,
+          label: showLabels ? 'Text' : null,
+          semanticLabel: 'Generate Text',
+          tooltip: _lastHasBoxes
+              ? 'Generate Text'
+              : 'Enter valid dimensions first',
+          targetSize: targetSize,
+          onPressed: _lastHasBoxes
+              ? () => _openDialogAndRestoreFocus(
+                  () => showRandomPatternDialog(
+                    context,
+                    patternRepository: widget.patternRepository,
+                    chartRepository: chart,
+                    paletteRepository: widget.paletteRepository,
+                    initialTextMode: true,
+                  ),
+                )
+              : null,
+        ),
+        const SizedBox(width: 4),
+        _ToolbarActionButton(
+          icon: Icons.image_rounded,
+          label: showLabels ? 'Photo' : null,
+          semanticLabel: 'Pattern from Photo',
+          tooltip: _lastHasBoxes
+              ? 'Generate Pattern from Photo'
+              : 'Enter valid dimensions first',
+          targetSize: targetSize,
+          onPressed: _lastHasBoxes
+              ? () =>
+                    _openDialogAndRestoreFocus(() => _importPhotoPattern(chart))
+              : null,
+        ),
+      ],
     );
+  }
+
+  Future<void> _importPhotoPattern(ChartCanvasRepository chart) async {
+    final ({String name, Uint8List bytes})? picked =
+        await WebFileUtils.pickBinaryFile();
+    if (picked == null || !mounted) return;
+
+    int selectedColors = 2;
+    final int? chosenColors = await showDialog<int>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setDialogState) {
+            final bool useTouch = ResponsiveLayout.useCompactTouchTargets(
+              context,
+            );
+            final double buttonHeight = ResponsiveLayout.interactiveTargetSize(
+              context,
+              desktopSize: 40.0,
+            );
+            return AdaptiveDialog(
+              title: 'Photo Pattern Colors',
+              leadingIcon: Icons.image_rounded,
+              maxWidth: 420.0,
+              body: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Select maximum colors (2–10) for "${picked.name}":',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <int>[2, 3, 4, 5, 6, 7, 8, 9, 10]
+                        .map((int count) {
+                          return StyledChoiceChip(
+                            label: '$count',
+                            useTabular: true,
+                            selected: selectedColors == count,
+                            onSelected: () {
+                              setDialogState(() => selectedColors = count);
+                            },
+                          );
+                        })
+                        .toList(growable: false),
+                  ),
+                ],
+              ),
+              secondaryAction: TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: TextButton.styleFrom(
+                  minimumSize: Size(0, buttonHeight),
+                  tapTargetSize: useTouch
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Cancel'),
+              ),
+              primaryAction: FilledButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(selectedColors),
+                style: FilledButton.styleFrom(
+                  minimumSize: Size(0, buttonHeight),
+                  tapTargetSize: useTouch
+                      ? MaterialTapTargetSize.padded
+                      : MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Generate'),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (chosenColors == null || !mounted) return;
+    final List<Color?> cells = await ImagePatternConverter.convertToCells(
+      bytes: picked.bytes,
+      rows: chart.rows,
+      columns: chart.columns,
+      maxColors: chosenColors,
+    );
+    if (!mounted) return;
+    chart.applyGeneratedCells(cells);
   }
 
   Widget _buildClearGridButton({
@@ -406,7 +560,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
           icon: Icons.file_upload_outlined,
           label: 'Import',
           semanticLabel: 'Import chart',
-          tooltip: 'Import chart (.sws.json)',
+          tooltip: 'Import chart (${AppConstants.chartFileExtension})',
           targetSize: targetSize,
           onPressed: () => _openDialogAndRestoreFocus(
             () => showImportChartDialog(
@@ -440,6 +594,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
     required double targetSize,
     required bool showStepButtons,
     required bool showFitButton,
+    bool showFitLabel = true,
   }) {
     final ChartCanvasRepository chart = widget.chartRepository;
     return ListenableBuilder(
@@ -477,7 +632,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
               _ToolbarActionButton(
                 key: StudioToolbar.zoomFitKey,
                 icon: Icons.fit_screen,
-                label: 'Fit',
+                label: showFitLabel ? 'Fit' : null,
                 semanticLabel: 'Fit chart to viewport',
                 tooltip: _tooltipWithShortcut(
                   context,
@@ -513,13 +668,14 @@ class _StudioToolbarState extends State<StudioToolbar> {
   Widget _buildViewButton({
     required BuildContext context,
     required double targetSize,
+    bool showLabel = true,
   }) {
     return _ToolbarGroup(
       children: <Widget>[
         _ToolbarActionButton(
           key: StudioToolbar.viewOptionsKey,
           icon: Icons.tune,
-          label: 'View',
+          label: showLabel ? 'View' : null,
           semanticLabel: 'View options',
           tooltip: 'Configure view options',
           targetSize: targetSize,
@@ -575,6 +731,28 @@ class _StudioToolbarState extends State<StudioToolbar> {
               );
               entries.add(
                 PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.generateText,
+                  enabled: _lastHasBoxes,
+                  child: _OverflowMenuRow(
+                    icon: Icons.text_fields_rounded,
+                    label: 'Generate Text',
+                    enabled: _lastHasBoxes,
+                  ),
+                ),
+              );
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
+                  value: _OverflowMenuAction.generatePhoto,
+                  enabled: _lastHasBoxes,
+                  child: _OverflowMenuRow(
+                    icon: Icons.image_rounded,
+                    label: 'Pattern from Photo',
+                    enabled: _lastHasBoxes,
+                  ),
+                ),
+              );
+              entries.add(
+                PopupMenuItem<_OverflowMenuAction>(
                   key: StudioToolbar.clearGridKey,
                   value: _OverflowMenuAction.clearGrid,
                   enabled: _lastHasPaintedCells,
@@ -594,7 +772,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
                 value: _OverflowMenuAction.importChart,
                 child: _OverflowMenuRow(
                   icon: Icons.file_upload_outlined,
-                  label: 'Import Chart (.sws.json)',
+                  label: 'Import Chart (${AppConstants.chartFileExtension})',
                 ),
               ),
             );
@@ -731,10 +909,10 @@ class _StudioToolbarState extends State<StudioToolbar> {
 
         final Widget content;
 
-        final double tierAThreshold = useTouch ? 1160.0 : 1060.0;
-        final double tierBThreshold = useTouch ? 1110.0 : 870.0;
-        final double tierCThreshold = useTouch ? 600.0 : 560.0;
-        final double tierDThreshold = useTouch ? 420.0 : 400.0;
+        final double tierAThreshold = useTouch ? 1410.0 : 1265.0;
+        final double tierBThreshold = useTouch ? 950.0 : 880.0;
+        final double tierCThreshold = useTouch ? 595.0 : 540.0;
+        final double tierDThreshold = useTouch ? 415.0 : 380.0;
 
         if (effectiveWidth >= tierAThreshold) {
           // Tier A: Desktop / Wide — full single-row grouped toolbar.
@@ -780,8 +958,14 @@ class _StudioToolbarState extends State<StudioToolbar> {
             ],
           );
         } else if (effectiveWidth >= tierBThreshold) {
-          // Tier B: Compact Desktop (e.g. 1024x768) — single crisp row without
-          // orphan View wrapping.
+          // Tier B: Compact Desktop (e.g. 1024x768) & Large Tablet — single crisp row
+          // without orphan View/More wrapping.
+          final bool showToolLabels =
+              effectiveWidth >= (useTouch ? 1180.0 : 980.0);
+          final bool showClearLabel =
+              effectiveWidth >= (useTouch ? 1230.0 : 1120.0);
+          final bool showViewAndMoreLabels =
+              effectiveWidth >= (useTouch ? 1140.0 : 1070.0);
           content = Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -790,7 +974,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
             children: <Widget>[
               _buildToolsGroup(
                 context: context,
-                showLabels: true,
+                showLabels: showToolLabels,
                 targetSize: targetSize,
               ),
               _ToolbarGroup(
@@ -808,7 +992,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
                   ),
                   _buildClearGridButton(
                     context: context,
-                    showLabels: true,
+                    showLabels: showClearLabel,
                     targetSize: targetSize,
                   ),
                 ],
@@ -819,11 +1003,15 @@ class _StudioToolbarState extends State<StudioToolbar> {
                 showStepButtons: true,
                 showFitButton: true,
               ),
-              _buildViewButton(context: context, targetSize: targetSize),
+              _buildViewButton(
+                context: context,
+                targetSize: targetSize,
+                showLabel: showViewAndMoreLabels,
+              ),
               _buildOverflowMenuButton(
                 context: context,
                 targetSize: targetSize,
-                showLabel: true,
+                showLabel: showViewAndMoreLabels,
                 includeGenerateAndClear: false,
                 includeZoomStepsAndFit: false,
                 includeViewOptions: false,
@@ -832,9 +1020,9 @@ class _StudioToolbarState extends State<StudioToolbar> {
           );
         } else if (effectiveWidth >= tierCThreshold) {
           // Tier C: Tablet (e.g. 768x1024) & Short Landscape (e.g. 667x375) —
-          // 1 clean row with >=44px touch targets and More overflow menu.
+          // 1 clean row with touch targets and More overflow menu.
           final bool showSeparateView =
-              effectiveWidth >= (useTouch ? 710.0 : 685.0);
+              effectiveWidth >= (useTouch ? 710.0 : 660.0);
           content = Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -866,7 +1054,7 @@ class _StudioToolbarState extends State<StudioToolbar> {
               _buildOverflowMenuButton(
                 context: context,
                 targetSize: targetSize,
-                showLabel: effectiveWidth >= (useTouch ? 650.0 : 620.0),
+                showLabel: effectiveWidth >= (useTouch ? 655.0 : 610.0),
                 includeGenerateAndClear: true,
                 includeZoomStepsAndFit: false,
                 includeViewOptions: !showSeparateView,
@@ -915,6 +1103,8 @@ class _StudioToolbarState extends State<StudioToolbar> {
         } else {
           // Tier E: Compact Mobile (e.g. 320x568, 390x844) — clean 2-row
           // zero-overflow layout exposing all tools, Undo/Redo, Zoom, and More.
+          final bool compactZoomFitLabel =
+              innerWidth >= 355.0 && textScale <= 1.2;
           content = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -953,11 +1143,12 @@ class _StudioToolbarState extends State<StudioToolbar> {
                     targetSize: targetSize,
                     showStepButtons: true,
                     showFitButton: true,
+                    showFitLabel: compactZoomFitLabel,
                   ),
                   _buildOverflowMenuButton(
                     context: context,
                     targetSize: targetSize,
-                    showLabel: innerWidth >= 340.0 && textScale <= 1.2,
+                    showLabel: innerWidth >= 310.0 && textScale <= 1.25,
                     includeGenerateAndClear: true,
                     includeZoomStepsAndFit: false,
                     includeViewOptions: true,

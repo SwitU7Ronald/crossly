@@ -81,7 +81,13 @@ class _StatsBarState extends State<StatsBar> {
           context,
           constraints: constraints,
         );
+        final bool isCompactHeight = ResponsiveLayout.isCompactHeight(
+          context,
+          constraints: constraints,
+        );
         final bool isCompact = bp.isMobile || isShortLandscape;
+        final bool useScrollableStrip =
+            isCompact || constraints.maxWidth < 960.0 || isCompactHeight;
         final double textScale = MediaQuery.textScalerOf(context)
             .scale(1.0)
             .clamp(1.0, 1.5);
@@ -187,18 +193,23 @@ class _StatsBarState extends State<StatsBar> {
           chartRepository: chartRepository,
           dims: dims,
           boxMinDec: boxMinDec,
-          minPinnedWidth: isCompact
+          minPinnedWidth: useScrollableStrip
               ? null
               : (bp.isTablet ? 240.0 : 276.0) * textScale,
-          maxPinnedWidth: isCompact
+          maxPinnedWidth: useScrollableStrip
               ? null
               : (bp.isTablet ? 300.0 : 350.0) * textScale,
         );
 
         final Widget barBody;
-        if (isCompact) {
+        if (useScrollableStrip) {
           barBody = _ScrollableStatsStrip(
-            children: <Widget>[...summaryItems, hoveredChip],
+            children: <Widget>[
+              ...summaryItems,
+              if (bp.isTablet && !isCompact)
+                _LiveScaleReadout(chartRepository: chartRepository),
+              hoveredChip,
+            ],
           );
         } else {
           final bool showRightScale = bp.isWide;

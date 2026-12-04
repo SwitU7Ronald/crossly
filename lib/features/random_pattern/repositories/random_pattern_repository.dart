@@ -18,6 +18,10 @@ class RandomPatternRepository extends ChangeNotifier {
   static final math.Random _seedRng = math.Random();
 
   RandomPatternConfig _config;
+  bool _hasGeneratedPattern = false;
+
+  /// Whether a pattern has been generated onto a chart in this session.
+  bool get hasGeneratedPattern => _hasGeneratedPattern;
 
   /// Active procedural Random Pattern Generator configuration.
   RandomPatternConfig get config => _config;
@@ -57,7 +61,9 @@ class RandomPatternRepository extends ChangeNotifier {
   /// Updates selected fields of [config] and notifies listeners if changed.
   void updateConfig({
     RandomPatternAlgorithm? algorithm,
+    int? styleVariant,
     PatternSymmetry? symmetry,
+    bool? symmetryDuplicate,
     PatternBorderStyle? borderStyle,
     int? borderThickness,
     PatternComplexity? complexity,
@@ -93,7 +99,9 @@ class RandomPatternRepository extends ChangeNotifier {
     setConfig(
       _config.copyWith(
         algorithm: algorithm,
+        styleVariant: styleVariant,
         symmetry: symmetry,
+        symmetryDuplicate: symmetryDuplicate,
         borderStyle: borderStyle,
         borderThickness: borderThickness,
         complexity: complexity,
@@ -177,6 +185,256 @@ class RandomPatternRepository extends ChangeNotifier {
     return nextSeed;
   }
 
+  /// Advances `Auto Craft` (`autoMix`) to a fresh seed that rotates cleanly to
+  /// the next pattern structure in [RandomPatternGenerator.autoCraftStructures]
+  /// and chooses structure-aware parameters so symmetry, rotation, spacing,
+  /// and tiling stay crisp and visually coherent.
+  int rotateAutoCraftSeed({
+    bool randomizeParams = true,
+    bool randomStep = false,
+  }) {
+    final int nextSeed = RandomPatternGenerator.nextAutoCraftSeed(
+      currentSeed: _config.seed,
+      rng: _seedRng,
+      randomStep: randomStep,
+    );
+    if (!randomizeParams) {
+      setConfig(
+        _config.copyWith(
+          algorithm: RandomPatternAlgorithm.autoMix,
+          styleVariant: 0,
+          seed: nextSeed,
+        ),
+      );
+      return nextSeed;
+    }
+
+    final int nextColorSeed = _nextRandomSeed(
+      _config.colorSeed == 0 ? null : _config.colorSeed,
+    );
+    final RandomPatternConfig probeCfg = _config.copyWith(
+      algorithm: RandomPatternAlgorithm.autoMix,
+      styleVariant: 0,
+      seed: nextSeed,
+      symmetryDuplicate: false,
+    );
+    const int refSize = 60;
+    final RandomPatternAlgorithm activeAlg =
+        RandomPatternGenerator.resolveActiveAlgorithm(
+          cfg: probeCfg,
+          rows: refSize,
+          columns: refSize,
+        );
+    final bool willBeComposite = RandomPatternGenerator.isAutoCraftComposite(
+      probeCfg,
+      rows: refSize,
+      columns: refSize,
+    );
+
+    const Set<RandomPatternAlgorithm> uprightMotifs = <RandomPatternAlgorithm>{
+      RandomPatternAlgorithm.sacredCross,
+      RandomPatternAlgorithm.stainedGlass,
+      RandomPatternAlgorithm.templeMandala,
+      RandomPatternAlgorithm.mosqueGirih,
+      RandomPatternAlgorithm.paperGarland,
+      RandomPatternAlgorithm.paperRosette,
+      RandomPatternAlgorithm.ribbonCanopy,
+      RandomPatternAlgorithm.heartSampler,
+      RandomPatternAlgorithm.christmasTree,
+    };
+    const Set<RandomPatternAlgorithm> runnerWeaves = <RandomPatternAlgorithm>{
+      RandomPatternAlgorithm.tribalKilim,
+      RandomPatternAlgorithm.chevronZigzag,
+      RandomPatternAlgorithm.ginghamPlaid,
+      RandomPatternAlgorithm.basketWeave,
+    };
+    const Set<RandomPatternAlgorithm> radialCapable = <RandomPatternAlgorithm>{
+      RandomPatternAlgorithm.nordicStar,
+      RandomPatternAlgorithm.floralBotanical,
+      RandomPatternAlgorithm.rangoliKolam,
+      RandomPatternAlgorithm.diamondLattice,
+      RandomPatternAlgorithm.mosaicTile,
+    };
+    const Set<RandomPatternAlgorithm> connectedWeaves =
+        <RandomPatternAlgorithm>{
+          RandomPatternAlgorithm.paperGarland,
+          RandomPatternAlgorithm.ribbonCanopy,
+          RandomPatternAlgorithm.celticKnotwork,
+          RandomPatternAlgorithm.ginghamPlaid,
+          RandomPatternAlgorithm.basketWeave,
+          RandomPatternAlgorithm.tribalKilim,
+          RandomPatternAlgorithm.chevronZigzag,
+        };
+    const Set<RandomPatternAlgorithm> rotationCapable =
+        <RandomPatternAlgorithm>{
+          RandomPatternAlgorithm.diamondLattice,
+          RandomPatternAlgorithm.mosaicTile,
+          RandomPatternAlgorithm.polkaScatter,
+          RandomPatternAlgorithm.nordicStar,
+          RandomPatternAlgorithm.ginghamPlaid,
+          RandomPatternAlgorithm.basketWeave,
+        };
+    const Set<RandomPatternAlgorithm> staggerFriendly =
+        <RandomPatternAlgorithm>{
+          RandomPatternAlgorithm.polkaScatter,
+          RandomPatternAlgorithm.diamondLattice,
+          RandomPatternAlgorithm.heartSampler,
+          RandomPatternAlgorithm.christmasTree,
+          RandomPatternAlgorithm.floralBotanical,
+          RandomPatternAlgorithm.paperRosette,
+          RandomPatternAlgorithm.mosaicTile,
+        };
+    const Set<RandomPatternAlgorithm> dupCapable = <RandomPatternAlgorithm>{
+      RandomPatternAlgorithm.nordicStar,
+      RandomPatternAlgorithm.floralBotanical,
+      RandomPatternAlgorithm.mosaicTile,
+      RandomPatternAlgorithm.diamondLattice,
+    };
+    const Set<RandomPatternAlgorithm> aspectFriendly = <RandomPatternAlgorithm>{
+      RandomPatternAlgorithm.ginghamPlaid,
+      RandomPatternAlgorithm.basketWeave,
+      RandomPatternAlgorithm.tribalKilim,
+      RandomPatternAlgorithm.chevronZigzag,
+      RandomPatternAlgorithm.paperGarland,
+      RandomPatternAlgorithm.ribbonCanopy,
+      RandomPatternAlgorithm.diamondLattice,
+    };
+
+    final bool linked =
+        willBeComposite ||
+        !aspectFriendly.contains(activeAlg) ||
+        _seedRng.nextInt(3) != 0;
+    final int minTile = willBeComposite ? 12 : 10;
+    final int nextW = linked
+        ? (minTile + _seedRng.nextInt(23 - minTile))
+        : (10 + _seedRng.nextInt(11));
+    int nextH = nextW;
+    if (!linked) {
+      final int loH = (nextW / 1.4).ceil().clamp(10, 18);
+      final int hiH = (nextW * 1.4).floor().clamp(loH, 18);
+      nextH = loH + _seedRng.nextInt(hiH - loH + 1);
+    }
+
+    final List<PatternSymmetry> symChoices;
+    if (uprightMotifs.contains(activeAlg)) {
+      symChoices = const <PatternSymmetry>[
+        PatternSymmetry.auto,
+        PatternSymmetry.auto,
+        PatternSymmetry.horizontal,
+      ];
+    } else if (runnerWeaves.contains(activeAlg)) {
+      symChoices = const <PatternSymmetry>[
+        PatternSymmetry.auto,
+        PatternSymmetry.auto,
+        PatternSymmetry.fourWay,
+      ];
+    } else if (radialCapable.contains(activeAlg) &&
+        linked &&
+        !willBeComposite) {
+      symChoices = const <PatternSymmetry>[
+        PatternSymmetry.auto,
+        PatternSymmetry.auto,
+        PatternSymmetry.fourWay,
+        PatternSymmetry.fourWay,
+        PatternSymmetry.radial,
+      ];
+    } else {
+      symChoices = const <PatternSymmetry>[
+        PatternSymmetry.auto,
+        PatternSymmetry.auto,
+        PatternSymmetry.fourWay,
+      ];
+    }
+    final PatternSymmetry nextSym =
+        symChoices[_seedRng.nextInt(symChoices.length)];
+
+    final bool nextHalfDrop =
+        !willBeComposite &&
+        staggerFriendly.contains(activeAlg) &&
+        (nextSym == PatternSymmetry.auto || nextSym == PatternSymmetry.none) &&
+        _seedRng.nextInt(4) == 0;
+
+    final bool nextDup =
+        !willBeComposite &&
+        !nextHalfDrop &&
+        nextSym == PatternSymmetry.fourWay &&
+        dupCapable.contains(activeAlg) &&
+        _seedRng.nextInt(5) == 0;
+
+    final int minDim = nextW < nextH ? nextW : nextH;
+    final List<int> strokePool = minDim >= 16
+        ? const <int>[1, 1, 1, 2, 2, 3]
+        : const <int>[1, 1, 1, 2];
+    final int nextStroke = strokePool[_seedRng.nextInt(strokePool.length)];
+
+    int nextSpacing = 0;
+    if (!willBeComposite &&
+        !connectedWeaves.contains(activeAlg) &&
+        minDim >= 12) {
+      const List<int> spacingPool = <int>[0, 0, 0, 1, 2];
+      nextSpacing = spacingPool[_seedRng.nextInt(spacingPool.length)];
+    }
+
+    int nextRotation = 0;
+    if (!willBeComposite &&
+        !nextHalfDrop &&
+        rotationCapable.contains(activeAlg)) {
+      const List<int> rotPool = <int>[0, 0, 0, 45, 90];
+      nextRotation = rotPool[_seedRng.nextInt(rotPool.length)];
+    }
+
+    final PatternComplexity nextComplexity = _seedRng.nextInt(3) == 0
+        ? PatternComplexity.balanced
+        : PatternComplexity.intricate;
+
+    const List<PatternBorderStyle> borderChoices = <PatternBorderStyle>[
+      PatternBorderStyle.none,
+      PatternBorderStyle.none,
+      PatternBorderStyle.none,
+      PatternBorderStyle.stripe,
+      PatternBorderStyle.checkered,
+      PatternBorderStyle.zigzag,
+      PatternBorderStyle.festoon,
+      PatternBorderStyle.festoon,
+    ];
+    final PatternBorderStyle nextBorder =
+        borderChoices[_seedRng.nextInt(borderChoices.length)];
+    final int nextBorderW = nextBorder == PatternBorderStyle.none
+        ? _config.borderThickness
+        : (1 + _seedRng.nextInt(2));
+
+    final PatternGroundMode nextGround = _seedRng.nextInt(10) < 3
+        ? PatternGroundMode.unpainted
+        : PatternGroundMode.solidGround;
+    final int nextColorCount = 3 + _seedRng.nextInt(4); // 3..6 colors
+    final double nextVibrancy = 0.65 + _seedRng.nextDouble() * 0.35;
+
+    setConfig(
+      _config.copyWith(
+        algorithm: RandomPatternAlgorithm.autoMix,
+        styleVariant: 0,
+        seed: nextSeed,
+        colorSeed: nextColorSeed,
+        symmetry: nextSym,
+        symmetryDuplicate: nextDup,
+        linkTileDimensions: linked,
+        tileWidth: nextW,
+        tileHeight: nextH,
+        halfDropOffset: nextHalfDrop,
+        strokeThickness: nextStroke,
+        motifSpacing: nextSpacing,
+        patternRotation: nextRotation,
+        complexity: nextComplexity,
+        borderStyle: nextBorder,
+        borderThickness: nextBorderW,
+        groundMode: nextGround,
+        colorCount: nextColorCount,
+        colorVibrancy: nextVibrancy,
+      ),
+    );
+    return nextSeed;
+  }
+
   /// Generates a fresh random Auto Palette color seed in `[0, 999999]`
   /// without changing the pattern geometry [seed].
   int randomizeColorSeed() {
@@ -235,6 +493,7 @@ class RandomPatternRepository extends ChangeNotifier {
     );
 
     chart.applyGeneratedCells(nextCells);
+    _hasGeneratedPattern = true;
 
     final bool configChanged = _config != effective;
     _config = effective;

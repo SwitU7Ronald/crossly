@@ -1,3 +1,5 @@
+import '../../../core/constants/app_constants.dart';
+
 /// Supported chart export file formats.
 enum ExportFormat {
   pdf(
@@ -18,11 +20,11 @@ enum ExportFormat {
     description: 'Infinite-resolution vector graphics for design tools',
     mimeType: 'image/svg+xml',
   ),
-  json(
-    extension: '.sws.json',
-    label: 'Project (.sws.json)',
-    description: 'Save full project state to re-open and edit later',
-    mimeType: 'application/json',
+  crossly(
+    extension: AppConstants.chartFileExtension,
+    label: 'Project (${AppConstants.chartFileExtension})',
+    description: 'Save full Crossly project to re-open and edit later',
+    mimeType: 'application/octet-stream',
   );
 
   const ExportFormat({

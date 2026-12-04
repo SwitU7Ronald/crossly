@@ -734,6 +734,109 @@ abstract final class RandomPatternGenerator {
             Color(0xFF9E2A2B),
           ],
         ];
+      case RandomPatternAlgorithm.templeMandala:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFC81D25),
+            Color(0xFFE8871E),
+            Color(0xFFEAB308),
+            Color(0xFF0F766E),
+            Color(0xFF1E3A8A),
+            Color(0xFF9A3412),
+          ],
+          <Color>[
+            Color(0xFFB45309),
+            Color(0xFF991B1B),
+            Color(0xFFF59E0B),
+            Color(0xFF166534),
+            Color(0xFF1E40AF),
+            Color(0xFF7C2D12),
+          ],
+          <Color>[
+            Color(0xFF9F1239),
+            Color(0xFFD97706),
+            Color(0xFF0D9488),
+            Color(0xFF312E81),
+            Color(0xFFDC2626),
+            Color(0xFFCA8A04),
+          ],
+        ];
+      case RandomPatternAlgorithm.mosqueGirih:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFF0E7490),
+            Color(0xFF1D4ED8),
+            Color(0xFFD97706),
+            Color(0xFF15803D),
+            Color(0xFF1E293B),
+            Color(0xFF9A3412),
+          ],
+          <Color>[
+            Color(0xFF1E3A8A),
+            Color(0xFF0D9488),
+            Color(0xFFEAB308),
+            Color(0xFF0F172A),
+            Color(0xFFB45309),
+            Color(0xFF047857),
+          ],
+          <Color>[
+            Color(0xFF0F766E),
+            Color(0xFF1E293B),
+            Color(0xFFF59E0B),
+            Color(0xFF2563EB),
+            Color(0xFF7C2D12),
+            Color(0xFF16A34A),
+          ],
+        ];
+      case RandomPatternAlgorithm.paperGarland:
+      case RandomPatternAlgorithm.paperRosette:
+      case RandomPatternAlgorithm.ribbonCanopy:
+      case RandomPatternAlgorithm.rangoliKolam:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFC81D25),
+            Color(0xFFEAB308),
+            Color(0xFF1D4ED8),
+            Color(0xFF15803D),
+            Color(0xFFDB2777),
+            Color(0xFF0D9488),
+          ],
+          <Color>[
+            Color(0xFF1D4ED8),
+            Color(0xFFF59E0B),
+            Color(0xFFDC2626),
+            Color(0xFFFAF8F2),
+            Color(0xFF7C3AED),
+            Color(0xFF10B981),
+          ],
+          <Color>[
+            Color(0xFFBE123C),
+            Color(0xFFFBBF24),
+            Color(0xFF0284C7),
+            Color(0xFF16A34A),
+            Color(0xFFEA580C),
+            Color(0xFF6D28D9),
+          ],
+        ];
+      case RandomPatternAlgorithm.celticKnotwork:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFF15803D),
+            Color(0xFFEAB308),
+            Color(0xFF1E3A8A),
+            Color(0xFFB91C1C),
+            Color(0xFF0F766E),
+            Color(0xFF4B5563),
+          ],
+          <Color>[
+            Color(0xFF1E293B),
+            Color(0xFFD97706),
+            Color(0xFF047857),
+            Color(0xFF1D4ED8),
+            Color(0xFF9F1239),
+            Color(0xFF78350F),
+          ],
+        ];
       case RandomPatternAlgorithm.mandalaMedallion:
       case RandomPatternAlgorithm.stainedGlass:
         return const <List<Color>>[
@@ -894,6 +997,112 @@ abstract final class RandomPatternGenerator {
             Color(0xFF006BB6),
           ],
         ];
+      case RandomPatternAlgorithm.templeMandala:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFF6ECD8),
+            Color(0xFFC81D25),
+            Color(0xFFE8871E),
+            Color(0xFF0F766E),
+            Color(0xFF1E3A8A),
+            Color(0xFFEAB308),
+          ],
+          <Color>[
+            Color(0xFF2B1B17),
+            Color(0xFFFAF3E0),
+            Color(0xFFF59E0B),
+            Color(0xFFEF4444),
+            Color(0xFF14B8A6),
+            Color(0xFF60A5FA),
+          ],
+        ];
+      case RandomPatternAlgorithm.mosqueGirih:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFF4EDE0),
+            Color(0xFF0E7490),
+            Color(0xFF1D4ED8),
+            Color(0xFFD97706),
+            Color(0xFF15803D),
+            Color(0xFF1E293B),
+          ],
+          <Color>[
+            Color(0xFF0F172A),
+            Color(0xFFF8FAFC),
+            Color(0xFF2DD4BF),
+            Color(0xFFFBBF24),
+            Color(0xFF60A5FA),
+            Color(0xFF34D399),
+          ],
+        ];
+      case RandomPatternAlgorithm.stainedGlass:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFF1B2028),
+            Color(0xFFF59E0B),
+            Color(0xFFEF4444),
+            Color(0xFF3B82F6),
+            Color(0xFF10B981),
+            Color(0xFFA855F7),
+          ],
+          <Color>[
+            Color(0xFFF3EBDC),
+            Color(0xFF1F242B),
+            Color(0xFFC81D25),
+            Color(0xFF1D4ED8),
+            Color(0xFFD97706),
+            Color(0xFF15803D),
+          ],
+        ];
+      case RandomPatternAlgorithm.paperGarland:
+      case RandomPatternAlgorithm.paperRosette:
+      case RandomPatternAlgorithm.ribbonCanopy:
+      case RandomPatternAlgorithm.rangoliKolam:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFFAF6EE),
+            Color(0xFFC81D25),
+            Color(0xFFEAB308),
+            Color(0xFF1D4ED8),
+            Color(0xFF15803D),
+            Color(0xFFDB2777),
+          ],
+          <Color>[
+            Color(0xFF152238),
+            Color(0xFFFAF8F2),
+            Color(0xFFF59E0B),
+            Color(0xFFEF4444),
+            Color(0xFF38BDF8),
+            Color(0xFF34D399),
+          ],
+          <Color>[
+            Color(0xFFFDF2F8),
+            Color(0xFF9D174D),
+            Color(0xFFD97706),
+            Color(0xFF0369A1),
+            Color(0xFF15803D),
+            Color(0xFF6D28D9),
+          ],
+        ];
+      case RandomPatternAlgorithm.celticKnotwork:
+        return const <List<Color>>[
+          <Color>[
+            Color(0xFFF4EDE0),
+            Color(0xFF166534),
+            Color(0xFFD97706),
+            Color(0xFF1E3A8A),
+            Color(0xFF991B1B),
+            Color(0xFF1F2937),
+          ],
+          <Color>[
+            Color(0xFF132A1E),
+            Color(0xFFF5EFE0),
+            Color(0xFFFBBF24),
+            Color(0xFF34D399),
+            Color(0xFF60A5FA),
+            Color(0xFFFB7185),
+          ],
+        ];
       case RandomPatternAlgorithm.autoMix:
       case RandomPatternAlgorithm.nordicStar:
       case RandomPatternAlgorithm.mandalaMedallion:
@@ -905,7 +1114,6 @@ abstract final class RandomPatternGenerator {
       case RandomPatternAlgorithm.mosaicTile:
       case RandomPatternAlgorithm.polkaScatter:
       case RandomPatternAlgorithm.sacredCross:
-      case RandomPatternAlgorithm.stainedGlass:
         return _wovenGroundPalettes;
     }
   }
@@ -985,10 +1193,13 @@ abstract final class RandomPatternGenerator {
       columns: columns,
     );
 
-    final PatternSymmetry effectiveSymmetry = cfg.symmetry.resolveEffective(
-      activeAlgorithm,
-      halfDropOffset: cfg.halfDropOffset,
-    );
+    final PatternSymmetry effectiveSymmetry =
+        activeAlgorithm == RandomPatternAlgorithm.textPattern
+            ? PatternSymmetry.none
+            : cfg.symmetry.resolveEffective(
+                activeAlgorithm,
+                halfDropOffset: cfg.halfDropOffset,
+              );
 
     final _BorderLayout border = _computeBorderLayout(
       rows: rows,
@@ -1025,9 +1236,17 @@ abstract final class RandomPatternGenerator {
     if (rotDeg != 0 && buf.innerRows > 1 && buf.innerCols > 1) {
       final int ih = buf.innerRows;
       final int iw = buf.innerCols;
+      final bool isCanvasRelative = _isFullCanvasCentered(
+        activeAlgorithm,
+        cfg,
+      );
       final double halfDiag = 0.5 * math.sqrt(iw * iw + ih * ih);
-      final int padR = math.max(0, (halfDiag - ih * 0.5).ceil() + 2);
-      final int padC = math.max(0, (halfDiag - iw * 0.5).ceil() + 2);
+      final int padR = isCanvasRelative
+          ? 0
+          : math.max(0, (halfDiag - ih * 0.5).ceil() + 2);
+      final int padC = isCanvasRelative
+          ? 0
+          : math.max(0, (halfDiag - iw * 0.5).ceil() + 2);
       final int virtH = ih + 2 * padR;
       final int virtW = iw + 2 * padC;
 
@@ -1064,22 +1283,27 @@ abstract final class RandomPatternGenerator {
       );
     }
 
-    // 3. Apply organic hand-woven jitter & symmetric density thinning.
-    if (cfg.patternJitter > 0.01) {
-      _applyPatternJitter(
-        buf,
-        cfg.patternJitter,
-        math.Random(cfg.seed ^ 0x9E3779B9),
-      );
-    }
+    // 3. Apply organic hand-woven jitter & symmetric density thinning
+    // (skipped for textPattern so lettering stays crisp and legible).
+    if (activeAlgorithm != RandomPatternAlgorithm.textPattern) {
+      if (cfg.patternJitter > 0.01) {
+        _applyPatternJitter(
+          buf,
+          cfg.patternJitter,
+          math.Random(cfg.seed ^ 0x9E3779B9),
+        );
+        // Re-enforce symmetry after jitter so user-selected symmetry stays exact.
+        _applyInnerSymmetry(buf, effectiveSymmetry);
+      }
 
-    if (cfg.density < 0.999) {
-      _applyDensityThinning(
-        buf: buf,
-        cfg: cfg,
-        border: border,
-        effectiveSymmetry: effectiveSymmetry,
-      );
+      if (cfg.density < 0.999) {
+        _applyDensityThinning(
+          buf: buf,
+          cfg: cfg,
+          border: border,
+          effectiveSymmetry: effectiveSymmetry,
+        );
+      }
     }
 
     // 4. Fill unpainted cells ONLY when Woven Ground (solidGround) is active.
@@ -1106,6 +1330,40 @@ abstract final class RandomPatternGenerator {
     return buf.cells;
   }
 
+  /// Whether [cfg] triggers a rare 2-layer Auto Craft composite design
+  /// (background field weave + framed architectural/paper-strip hero centerpiece).
+  static bool isAutoCraftComposite(
+    RandomPatternConfig cfg, {
+    required int rows,
+    required int columns,
+  }) {
+    if (cfg.algorithm != RandomPatternAlgorithm.autoMix) return false;
+    if (cfg.symmetryDuplicate) return false;
+    if (math.min(rows, columns) < 20) return false;
+    final RandomPatternAlgorithm active = _resolveAlgorithm(
+      cfg: cfg,
+      rows: rows,
+      columns: columns,
+    );
+    const Set<RandomPatternAlgorithm> compositeHeroes =
+        <RandomPatternAlgorithm>{
+          RandomPatternAlgorithm.mandalaMedallion,
+          RandomPatternAlgorithm.templeMandala,
+          RandomPatternAlgorithm.mosqueGirih,
+          RandomPatternAlgorithm.stainedGlass,
+          RandomPatternAlgorithm.paperRosette,
+          RandomPatternAlgorithm.rangoliKolam,
+          RandomPatternAlgorithm.floralBotanical,
+          RandomPatternAlgorithm.nordicStar,
+          RandomPatternAlgorithm.ribbonCanopy,
+          RandomPatternAlgorithm.celticKnotwork,
+          RandomPatternAlgorithm.sacredCross,
+        };
+    if (!compositeHeroes.contains(active)) return false;
+    final int rareRoll = (cfg.seed ^ 0x9E3779B9).abs() % 10;
+    return rareRoll < 3;
+  }
+
   static void _synthesizeInner({
     required _StitchBuffer buf,
     required RandomPatternAlgorithm activeAlgorithm,
@@ -1113,6 +1371,249 @@ abstract final class RandomPatternGenerator {
     required _CraftPalette craft,
     required Color? groundColor,
     required PatternSymmetry effectiveSymmetry,
+  }) {
+    final bool isComposite = isAutoCraftComposite(
+      cfg,
+      rows: buf.innerRows,
+      columns: buf.innerCols,
+    );
+    final bool useDuplicate =
+        !isComposite &&
+        cfg.symmetryDuplicate &&
+        activeAlgorithm != RandomPatternAlgorithm.textPattern &&
+        effectiveSymmetry != PatternSymmetry.none &&
+        effectiveSymmetry != PatternSymmetry.auto &&
+        buf.innerRows >= 4 &&
+        buf.innerCols >= 4;
+
+    if (useDuplicate) {
+      final bool splitRows =
+          effectiveSymmetry == PatternSymmetry.vertical ||
+          effectiveSymmetry == PatternSymmetry.fourWay ||
+          effectiveSymmetry == PatternSymmetry.radial;
+      final bool splitCols =
+          effectiveSymmetry == PatternSymmetry.horizontal ||
+          effectiveSymmetry == PatternSymmetry.fourWay ||
+          effectiveSymmetry == PatternSymmetry.radial;
+      final int subRows = splitRows ? (buf.innerRows + 1) ~/ 2 : buf.innerRows;
+      final int subCols = splitCols ? (buf.innerCols + 1) ~/ 2 : buf.innerCols;
+      final int clampedTw = math.min(
+        cfg.tileWidth,
+        math.max(RandomPatternConfig.minTileSize, subCols),
+      );
+      final int clampedTh = math.min(
+        cfg.tileHeight,
+        math.max(RandomPatternConfig.minTileSize, subRows),
+      );
+      final RandomPatternConfig subCfg = cfg.copyWith(
+        linkTileDimensions: false,
+        tileWidth: clampedTw,
+        tileHeight: clampedTh,
+      );
+      final _StitchBuffer subBuf = _StitchBuffer(
+        rows: subRows,
+        columns: subCols,
+        border: _BorderLayout.none(subRows, subCols),
+      );
+      _synthesizeWithRareAutoComposite(
+        buf: subBuf,
+        activeAlgorithm: activeAlgorithm,
+        cfg: subCfg,
+        craft: craft,
+        groundColor: groundColor,
+      );
+      for (int r = 0; r < subRows; r++) {
+        for (int c = 0; c < subCols; c++) {
+          final int role = subBuf.innerRoleAt(r, c);
+          final Color? col = subBuf.innerColorAt(r, c);
+          if (role != _roleEmpty && col != null) {
+            buf.setInner(r, c, col, role);
+          }
+        }
+      }
+    } else {
+      _synthesizeWithRareAutoComposite(
+        buf: buf,
+        activeAlgorithm: activeAlgorithm,
+        cfg: cfg,
+        craft: craft,
+        groundColor: groundColor,
+      );
+    }
+
+    _applyInnerSymmetry(buf, effectiveSymmetry);
+  }
+
+  static void _synthesizeWithRareAutoComposite({
+    required _StitchBuffer buf,
+    required RandomPatternAlgorithm activeAlgorithm,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required Color? groundColor,
+  }) {
+    if (!isAutoCraftComposite(
+      cfg,
+      rows: buf.innerRows,
+      columns: buf.innerCols,
+    )) {
+      _synthesizeAlgorithm(
+        buf: buf,
+        activeAlgorithm: activeAlgorithm,
+        cfg: cfg,
+        craft: craft,
+        groundColor: groundColor,
+      );
+      return;
+    }
+
+    // Rare Auto Craft 2-Layer Heirloom Composition:
+    // Layer 1: Seamless geometric field lattice behind the central medallion
+    const List<RandomPatternAlgorithm> fieldChoices = <RandomPatternAlgorithm>[
+      RandomPatternAlgorithm.diamondLattice,
+      RandomPatternAlgorithm.mosaicTile,
+      RandomPatternAlgorithm.basketWeave,
+      RandomPatternAlgorithm.celticKnotwork,
+      RandomPatternAlgorithm.nordicStar,
+      RandomPatternAlgorithm.rangoliKolam,
+    ];
+    final int rareMix = (cfg.seed ^ 0x517CC1B7).abs();
+    final RandomPatternAlgorithm fieldAlgo =
+        fieldChoices[rareMix % fieldChoices.length];
+    final int? fieldStyleOverride = switch (fieldAlgo) {
+      RandomPatternAlgorithm.celticKnotwork => 3,
+      RandomPatternAlgorithm.rangoliKolam => 3,
+      _ => null,
+    };
+    final RandomPatternConfig fieldCfg = cfg.copyWith(
+      algorithm: fieldAlgo,
+      styleVariant: fieldStyleOverride ?? 0,
+      complexity: PatternComplexity.simple,
+      motifSpacing: 0,
+      halfDropOffset: false,
+      seed: cfg.seed ^ 0x3C6EF372,
+    );
+    _synthesizeAlgorithm(
+      buf: buf,
+      activeAlgorithm: fieldAlgo,
+      cfg: fieldCfg,
+      craft: craft,
+      groundColor: groundColor,
+    );
+
+    // Layer 2: Framed Hero Architectural / Radial Centerpiece
+    final int h = buf.innerRows;
+    final int w = buf.innerCols;
+    final double cy = (h - 1) * 0.5;
+    final double cx = (w - 1) * 0.5;
+    final int heroRadius = (math.min(h, w) * 0.34).round().clamp(6, 28);
+    final int heroSize = math.max(9, heroRadius * 2 - 3);
+    final double ringOuter = heroRadius.toDouble();
+    final double ringInner = math.max(3.0, heroRadius - 1.6);
+
+    for (int r = 0; r < h; r++) {
+      for (int c = 0; c < w; c++) {
+        final double dist = math.sqrt((r - cy) * (r - cy) + (c - cx) * (c - cx));
+        if (dist <= ringOuter + 1.1) {
+          buf.clearInner(r, c);
+        }
+        if (dist >= ringInner && dist <= ringOuter) {
+          final bool isJewelRing =
+              (dist - (ringOuter - 0.5)).abs() < 0.65 || craft.count == 1;
+          buf.setInner(
+            r,
+            c,
+            isJewelRing ? craft.primary : craft.accent,
+            isJewelRing ? _rolePrimary : _roleAccent,
+          );
+        }
+      }
+    }
+
+    final _StitchBuffer heroBuf = _StitchBuffer(
+      rows: heroSize,
+      columns: heroSize,
+      border: _BorderLayout.none(heroSize, heroSize),
+    );
+    final int? heroStyleOverride = switch (activeAlgorithm) {
+      RandomPatternAlgorithm.stainedGlass => 0,
+      RandomPatternAlgorithm.sacredCross => 1,
+      RandomPatternAlgorithm.ribbonCanopy => rareMix.isEven ? 0 : 1,
+      RandomPatternAlgorithm.templeMandala => rareMix.isEven ? 0 : 2,
+      RandomPatternAlgorithm.rangoliKolam => rareMix.isEven ? 0 : 2,
+      RandomPatternAlgorithm.paperRosette => rareMix.isEven ? 0 : 1,
+      RandomPatternAlgorithm.mosqueGirih => 1,
+      RandomPatternAlgorithm.celticKnotwork => 1,
+      _ => null,
+    };
+    final RandomPatternConfig heroCfg = cfg.copyWith(
+      algorithm: activeAlgorithm,
+      styleVariant: heroStyleOverride ?? 0,
+      linkTileDimensions: true,
+      tileWidth: heroSize,
+      tileHeight: heroSize,
+      motifSpacing: 0,
+      halfDropOffset: false,
+    );
+    _synthesizeAlgorithm(
+      buf: heroBuf,
+      activeAlgorithm: activeAlgorithm,
+      cfg: heroCfg,
+      craft: craft,
+      groundColor: groundColor,
+    );
+
+    final int topOff = (h - heroSize) ~/ 2;
+    final int leftOff = (w - heroSize) ~/ 2;
+    final double heroMaxR = heroSize * 0.5 - 0.5;
+    final double heroMid = (heroSize - 1) * 0.5;
+    for (int hr = 0; hr < heroSize; hr++) {
+      for (int hc = 0; hc < heroSize; hc++) {
+        final double d = math.sqrt(
+          (hr - heroMid) * (hr - heroMid) + (hc - heroMid) * (hc - heroMid),
+        );
+        if (d > heroMaxR) continue;
+        final int role = heroBuf.innerRoleAt(hr, hc);
+        final Color? col = heroBuf.innerColorAt(hr, hc);
+        if (role != _roleEmpty && col != null) {
+          buf.setInner(topOff + hr, leftOff + hc, col, role);
+        }
+      }
+    }
+
+    // Extra-rare corner filigree medallions only when generously clear of center ring
+    final int rareRoll = (cfg.seed ^ 0x9E3779B9).abs() % 10;
+    final int cornerOff = math.max(2, (math.min(h, w) * 0.08).round());
+    final bool hasCornerClearance =
+        math.min(h, w) >= 32 &&
+        (cornerOff + 3) < (math.min(h, w) * 0.5 - ringOuter - 2.0);
+    if (rareRoll == 0 && hasCornerClearance) {
+      final List<(int, int)> corners = <(int, int)>[
+        (cornerOff, cornerOff),
+        (cornerOff, w - 1 - cornerOff),
+        (h - 1 - cornerOff, cornerOff),
+        (h - 1 - cornerOff, w - 1 - cornerOff),
+      ];
+      for (final (int cr, int cc) in corners) {
+        for (int dr = -2; dr <= 2; dr++) {
+          for (int dc = -2; dc <= 2; dc++) {
+            final int manh = dr.abs() + dc.abs();
+            if (manh > 2) continue;
+            final Color col = manh == 0
+                ? craft.accent
+                : (manh == 1 ? craft.primary : craft.secondary);
+            buf.setInner(cr + dr, cc + dc, col, _roleAccent);
+          }
+        }
+      }
+    }
+  }
+
+  static void _synthesizeAlgorithm({
+    required _StitchBuffer buf,
+    required RandomPatternAlgorithm activeAlgorithm,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required Color? groundColor,
   }) {
     final math.Random rng = math.Random(cfg.seed);
 
@@ -1151,13 +1652,57 @@ abstract final class RandomPatternGenerator {
         _generateSacredCross(buf: buf, cfg: cfg, craft: craft, rng: rng);
       case RandomPatternAlgorithm.stainedGlass:
         _generateStainedGlass(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.templeMandala:
+        _generateTempleMandala(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.mosqueGirih:
+        _generateMosqueGirih(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.paperGarland:
+        _generatePaperGarland(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.paperRosette:
+        _generatePaperRosette(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.ribbonCanopy:
+        _generateRibbonCanopy(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.celticKnotwork:
+        _generateCelticKnotwork(buf: buf, cfg: cfg, craft: craft, rng: rng);
+      case RandomPatternAlgorithm.rangoliKolam:
+        _generateRangoliKolam(buf: buf, cfg: cfg, craft: craft, rng: rng);
       case RandomPatternAlgorithm.textPattern:
         _generateTextPattern(buf: buf, cfg: cfg, craft: craft);
       case RandomPatternAlgorithm.autoMix:
         _generateStarLattice(buf: buf, cfg: cfg, craft: craft, rng: rng);
     }
+  }
 
-    _applyInnerSymmetry(buf, effectiveSymmetry);
+  static bool _isFullCanvasCentered(
+    RandomPatternAlgorithm activeAlgorithm,
+    RandomPatternConfig cfg,
+  ) {
+    if (activeAlgorithm == RandomPatternAlgorithm.mandalaMedallion ||
+        activeAlgorithm == RandomPatternAlgorithm.tribalKilim ||
+        activeAlgorithm == RandomPatternAlgorithm.chevronZigzag) {
+      return true;
+    }
+    if (activeAlgorithm == RandomPatternAlgorithm.textPattern) {
+      return !cfg.textRepeatTile;
+    }
+    final math.Random variantRng = math.Random(cfg.seed);
+    return switch (activeAlgorithm) {
+      RandomPatternAlgorithm.stainedGlass =>
+        _pickVariant(4, cfg, variantRng) == 0,
+      RandomPatternAlgorithm.templeMandala => () {
+        final int v = _pickVariant(4, cfg, variantRng);
+        return v == 0 || v == 2;
+      }(),
+      RandomPatternAlgorithm.mosqueGirih =>
+        _pickVariant(4, cfg, variantRng) == 1,
+      RandomPatternAlgorithm.ribbonCanopy =>
+        _pickVariant(4, cfg, variantRng) != 2,
+      RandomPatternAlgorithm.rangoliKolam => () {
+        final int v = _pickVariant(4, cfg, variantRng);
+        return v == 0 || v == 2;
+      }(),
+      _ => false,
+    };
   }
 
   static void _sampleRotatedInto({
@@ -1192,6 +1737,65 @@ abstract final class RandomPatternGenerator {
     }
   }
 
+  /// Ordered list of all non-text pattern structures cycled by Auto Craft.
+  static const List<RandomPatternAlgorithm> autoCraftStructures =
+      <RandomPatternAlgorithm>[
+        RandomPatternAlgorithm.paperGarland,
+        RandomPatternAlgorithm.paperRosette,
+        RandomPatternAlgorithm.ribbonCanopy,
+        RandomPatternAlgorithm.stainedGlass,
+        RandomPatternAlgorithm.sacredCross,
+        RandomPatternAlgorithm.templeMandala,
+        RandomPatternAlgorithm.mosqueGirih,
+        RandomPatternAlgorithm.celticKnotwork,
+        RandomPatternAlgorithm.rangoliKolam,
+        RandomPatternAlgorithm.mandalaMedallion,
+        RandomPatternAlgorithm.nordicStar,
+        RandomPatternAlgorithm.floralBotanical,
+        RandomPatternAlgorithm.mosaicTile,
+        RandomPatternAlgorithm.diamondLattice,
+        RandomPatternAlgorithm.tribalKilim,
+        RandomPatternAlgorithm.chevronZigzag,
+        RandomPatternAlgorithm.basketWeave,
+        RandomPatternAlgorithm.ginghamPlaid,
+        RandomPatternAlgorithm.heartSampler,
+        RandomPatternAlgorithm.christmasTree,
+        RandomPatternAlgorithm.polkaScatter,
+      ];
+
+  /// Resolves the concrete pattern structure that [cfg] synthesizes on a
+  /// `rows × columns` chart (expanding [RandomPatternAlgorithm.autoMix]).
+  static RandomPatternAlgorithm resolveActiveAlgorithm({
+    required RandomPatternConfig cfg,
+    required int rows,
+    required int columns,
+  }) => _resolveAlgorithm(cfg: cfg, rows: rows, columns: columns);
+
+  /// Generates a fresh seed in `[0, 999999]` that advances Auto Craft to
+  /// another pattern structure in [autoCraftStructures].
+  ///
+  /// When [randomStep] is `false`, steps sequentially to the next structure;
+  /// when `true`, jumps randomly to a different structure across all 21 types.
+  static int nextAutoCraftSeed({
+    required int currentSeed,
+    required math.Random rng,
+    bool randomStep = false,
+  }) {
+    final int len = autoCraftStructures.length;
+    final int currentIdx = (currentSeed ^ _autoMixSeedMix).abs() % len;
+    final int delta = randomStep && len > 1 ? (1 + rng.nextInt(len - 1)) : 1;
+    final int targetIdx = (currentIdx + delta) % len;
+    const int span = RandomPatternConfig.maxSeed + 1;
+    final int base = rng.nextInt(span);
+    for (int offset = 0; offset < 512; offset++) {
+      final int candidate = (base + offset) % span;
+      if (((candidate ^ _autoMixSeedMix).abs() % len) == targetIdx) {
+        return candidate;
+      }
+    }
+    return base;
+  }
+
   static RandomPatternAlgorithm _resolveAlgorithm({
     required RandomPatternConfig cfg,
     required int rows,
@@ -1202,39 +1806,7 @@ abstract final class RandomPatternGenerator {
     }
 
     final int pickSeed = cfg.seed ^ _autoMixSeedMix;
-    final double aspect =
-        math.max(rows, columns) / math.max(1, math.min(rows, columns));
-
-    if (aspect >= 1.55) {
-      const List<RandomPatternAlgorithm> elongatedChoices =
-          <RandomPatternAlgorithm>[
-            RandomPatternAlgorithm.tribalKilim,
-            RandomPatternAlgorithm.chevronZigzag,
-            RandomPatternAlgorithm.nordicStar,
-            RandomPatternAlgorithm.floralBotanical,
-            RandomPatternAlgorithm.ginghamPlaid,
-          ];
-      return elongatedChoices[pickSeed % elongatedChoices.length];
-    }
-
-    const List<RandomPatternAlgorithm> balancedChoices =
-        <RandomPatternAlgorithm>[
-          RandomPatternAlgorithm.nordicStar,
-          RandomPatternAlgorithm.mandalaMedallion,
-          RandomPatternAlgorithm.floralBotanical,
-          RandomPatternAlgorithm.chevronZigzag,
-          RandomPatternAlgorithm.tribalKilim,
-          RandomPatternAlgorithm.diamondLattice,
-          RandomPatternAlgorithm.ginghamPlaid,
-          RandomPatternAlgorithm.basketWeave,
-          RandomPatternAlgorithm.mosaicTile,
-          RandomPatternAlgorithm.polkaScatter,
-          RandomPatternAlgorithm.heartSampler,
-          RandomPatternAlgorithm.christmasTree,
-          RandomPatternAlgorithm.sacredCross,
-          RandomPatternAlgorithm.stainedGlass,
-        ];
-    return balancedChoices[pickSeed % balancedChoices.length];
+    return autoCraftStructures[pickSeed.abs() % autoCraftStructures.length];
   }
 
   static ({Color? groundColor, List<Color> fgColors})
@@ -1317,7 +1889,14 @@ abstract final class RandomPatternGenerator {
       RandomPatternAlgorithm.heartSampler ||
       RandomPatternAlgorithm.christmasTree ||
       RandomPatternAlgorithm.sacredCross ||
-      RandomPatternAlgorithm.stainedGlass => true,
+      RandomPatternAlgorithm.stainedGlass ||
+      RandomPatternAlgorithm.templeMandala ||
+      RandomPatternAlgorithm.mosqueGirih ||
+      RandomPatternAlgorithm.paperGarland ||
+      RandomPatternAlgorithm.paperRosette ||
+      RandomPatternAlgorithm.ribbonCanopy ||
+      RandomPatternAlgorithm.celticKnotwork ||
+      RandomPatternAlgorithm.rangoliKolam => true,
       RandomPatternAlgorithm.textPattern => textRepeatTile,
       RandomPatternAlgorithm.mandalaMedallion ||
       RandomPatternAlgorithm.tribalKilim ||
@@ -1614,6 +2193,31 @@ abstract final class RandomPatternGenerator {
           return tri ? c3 : c2;
         }
         return null;
+
+      case PatternBorderStyle.festoon:
+        if (t == 1) {
+          return s.isEven ? c1 : (multi ? c2 : null);
+        }
+        if (d == 0) return c1;
+        final int scallopPeriod = math.max(4, t * 2);
+        final int u = s % scallopPeriod;
+        final double xNorm = (u / math.max(1, scallopPeriod - 1)) * 2.0 - 1.0;
+        final int arcD = (1 + (t - 1) * (1.0 - xNorm * xNorm)).round().clamp(
+          1,
+          t - 1,
+        );
+        if (d == arcD) {
+          return multi ? c2 : c1;
+        }
+        if (d < arcD && complexity == PatternComplexity.intricate && u.isEven) {
+          return tri ? c3 : (multi ? c2 : null);
+        }
+        if (d == t - 1 &&
+            complexity != PatternComplexity.simple &&
+            (xNorm.abs() < 0.25)) {
+          return tri ? c3 : c1;
+        }
+        return null;
     }
   }
 
@@ -1656,7 +2260,25 @@ abstract final class RandomPatternGenerator {
           return tri ? c3 : (multi ? c2 : c1);
         }
         return null;
+      case PatternBorderStyle.festoon:
+        if (d == 0) return c1;
+        if (dr == dc) return tri ? c3 : (multi ? c2 : c1);
+        if ((dr + dc) == t - 1) return multi ? c2 : c1;
+        return null;
     }
+  }
+
+  static int _pickVariant(
+    int count,
+    RandomPatternConfig cfg,
+    math.Random rng,
+  ) {
+    final int rolled = rng.nextInt(count);
+    if (cfg.algorithm != RandomPatternAlgorithm.autoMix &&
+        cfg.styleVariant > 0) {
+      return (cfg.styleVariant - 1) % count;
+    }
+    return rolled;
   }
 
   static int _triWave(int s, int maxAmp) {
@@ -1664,6 +2286,55 @@ abstract final class RandomPatternGenerator {
     final int period = maxAmp * 2;
     final int m = s % period;
     return m <= maxAmp ? m : period - m;
+  }
+
+  static _TileAxisPlan _planTileAxis({
+    required int innerLen,
+    required int tileLen,
+    required int spacing,
+    required bool fitComplete,
+  }) {
+    if (innerLen <= 0 || tileLen <= 0) {
+      return _TileAxisPlan(marginStart: 0, activeLen: innerLen, offset: 0);
+    }
+    if (innerLen < tileLen) {
+      return _TileAxisPlan(
+        marginStart: 0,
+        activeLen: innerLen,
+        offset: (tileLen - innerLen) ~/ 2,
+      );
+    }
+    final int stride = tileLen + spacing;
+    final int kFloor = (innerLen + spacing) ~/ stride;
+    final int completeSpan = kFloor * stride - spacing;
+    final int leftover = innerLen - completeSpan;
+    if (leftover == 0) {
+      return _TileAxisPlan(marginStart: 0, activeLen: innerLen, offset: 0);
+    }
+    if (fitComplete && leftover < (tileLen * 0.72).round()) {
+      return _TileAxisPlan(
+        marginStart: leftover ~/ 2,
+        activeLen: completeSpan,
+        offset: 0,
+      );
+    }
+    final int minNeed = kFloor + 1;
+    final int span = minNeed * stride - spacing;
+    final int clip = math.max(0, span - innerLen);
+    final int offset = clip ~/ 2;
+    if (offset >= tileLen && kFloor >= 1) {
+      return _TileAxisPlan(
+        marginStart: leftover ~/ 2,
+        activeLen: completeSpan,
+        offset: 0,
+      );
+    }
+    return _TileAxisPlan(marginStart: 0, activeLen: innerLen, offset: offset);
+  }
+
+  static int _symTileIndex(double delta, int stride) {
+    final double q = delta / stride;
+    return q >= 0 ? (q + 1e-9).round() : (q - 1e-9).round();
   }
 
   // ---------------------------------------------------------------------------
@@ -1683,20 +2354,43 @@ abstract final class RandomPatternGenerator {
     final int strideH = th + spacing;
     final double hx = tw * 0.5;
     final double hy = th * 0.5;
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final double strokeNorm =
         0.13 +
         ((cfg.strokeThickness - 1) / math.max(4, math.min(tw, th))) * 0.65;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: false,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: false,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd)
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop =
+            (cfg.halfDropOffset && tileCol.isOdd && buf.innerRows >= th)
             ? (strideH ~/ 2)
             : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
         if (lx >= tw || ly >= th) continue;
 
         final double dx = (lx + 0.5 - hx).abs() / math.max(1.0, hx);
@@ -1789,18 +2483,40 @@ abstract final class RandomPatternGenerator {
     final int strideH = th + spacing;
     final int halfW = math.max(2, tw ~/ 2);
     final int halfH = math.max(2, th ~/ 2);
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final int stripeW = math.max(1, math.min(tw ~/ 3, (cfg.strokeThickness + 1) ~/ 2));
     final int stripeH = math.max(1, math.min(th ~/ 3, (cfg.strokeThickness + 1) ~/ 2));
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: false,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: false,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      final int tileRow = ir ~/ strideH;
-      final int ly = ir % strideH;
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      final int effR = (ir - rowPlan.marginStart) + rowPlan.offset;
+      final int tileRow = effR ~/ strideH;
+      final int ly = effR % strideH;
       if (ly >= th) continue;
 
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int lx = ic % strideW;
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int lx = effC % strideW;
         if (lx >= tw) continue;
 
         final Color warpCol = craft.colorAt(0);
@@ -1916,21 +2632,44 @@ abstract final class RandomPatternGenerator {
     final int strideH = th + spacing;
     final double cx = (tw - 1) * 0.5;
     final double cy = (th - 1) * 0.5;
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final int grout = math.max(
       1,
       math.min(math.min(tw, th) ~/ 4, 1 + ((cfg.strokeThickness - 1) ~/ 2)),
     );
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: false,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: false,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd)
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop =
+            (cfg.halfDropOffset && tileCol.isOdd && buf.innerRows >= th)
             ? (strideH ~/ 2)
             : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
         if (lx >= tw || ly >= th) continue;
 
         final double dx = (lx - cx).abs();
@@ -2020,20 +2759,43 @@ abstract final class RandomPatternGenerator {
     final int strideH = th + spacing;
     final int halfH = strideH ~/ 2;
     final int minDim = math.min(tw, th);
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final double baseRadius = math.max(
       0.8,
       (minDim * (cfg.complexity == PatternComplexity.simple ? 0.22 : 0.30)) +
           (cfg.strokeThickness - 1) * 0.4,
     ).clamp(0.8, minDim * 0.46);
+    final bool useHalfDrop = cfg.halfDropOffset && buf.innerRows >= th;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd) ? halfH : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop = (useHalfDrop && tileCol.isOdd) ? halfH : 0;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
         if (lx >= tw || ly >= th) continue;
 
         // Deterministic per-cell jitter for organic confetti scatter
@@ -2111,7 +2873,7 @@ abstract final class RandomPatternGenerator {
     final int strideW = tw + spacing;
     final int strideH = th + spacing;
     final int halfH = strideH ~/ 2;
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
 
     // Parametric implicit heart scaled cleanly to any tw x th (5..64)
     final double rx = math.max(1.8, (tw - 1) * 0.46);
@@ -2120,14 +2882,37 @@ abstract final class RandomPatternGenerator {
     final double cy = (th - 1) * 0.54;
     final double wallNorm =
         0.16 + ((cfg.strokeThickness - 1) / math.max(4, math.min(tw, th))) * 0.55;
+    final bool useHalfDrop = cfg.halfDropOffset && buf.innerRows >= th;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd) ? halfH : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop = (useHalfDrop && tileCol.isOdd) ? halfH : 0;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
         if (lx >= tw || ly >= th) continue;
 
         final Color heartCol = craft.colorAt(tileCol + tileRow);
@@ -2288,9 +3073,12 @@ abstract final class RandomPatternGenerator {
       ],
     ];
 
-    final int variant = rng.nextInt(5);
-    final int tw = math.max(7, cfg.tileWidth);
-    final int th = math.max(9, cfg.tileHeight);
+    final int variant = _pickVariant(5, cfg, rng);
+    final List<String> treeMask = smallMasks[variant];
+    final int maskH = treeMask.length;
+    final int maskW = treeMask.first.length;
+    final int tw = math.max(maskW, cfg.tileWidth);
+    final int th = math.max(maskH, cfg.tileHeight);
     final int spacing = cfg.motifSpacing;
     final int strideW = tw + spacing;
     final int strideH = th + spacing;
@@ -2299,20 +3087,40 @@ abstract final class RandomPatternGenerator {
     final bool showSnow = cfg.complexity == PatternComplexity.intricate;
     final bool useSmallMask = tw <= 11 && th <= 12;
 
-    final List<String> treeMask = smallMasks[variant];
-    final int maskH = treeMask.length;
-    final int maskW = treeMask.first.length;
     final int padX = math.max(0, (tw - maskW) ~/ 2);
     final int padY = math.max(0, (th - maskH) ~/ 2);
     final int strokeW = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
+    final bool useHalfDrop = cfg.halfDropOffset && buf.innerRows >= th;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: !useHalfDrop,
+    );
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd) ? halfH : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop = (useHalfDrop && tileCol.isOdd) ? halfH : 0;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
         if (lx >= tw || ly >= th) continue;
 
         final Color treeCol = craft.primary;
@@ -2463,8 +3271,65 @@ abstract final class RandomPatternGenerator {
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Sacred Cross
+  // 7. Cathedral Cross (Celtic, Flory, Byzantine & Sanctuary Arch)
   // ---------------------------------------------------------------------------
+
+  static void _forEachTileCell({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required int tw,
+    required int th,
+    bool fitCols = false,
+    bool fitRows = false,
+    required void Function(
+      int ir,
+      int ic,
+      int lx,
+      int ly,
+      int tileRow,
+      int tileCol,
+    ) onCell,
+  }) {
+    final int spacing = cfg.motifSpacing;
+    final int strideW = tw + spacing;
+    final int strideH = th + spacing;
+    final int halfH = strideH ~/ 2;
+    final bool useHalfDrop = cfg.halfDropOffset && buf.innerRows >= th;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: buf.innerCols,
+      tileLen: tw,
+      spacing: spacing,
+      fitComplete: fitCols && !useHalfDrop,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: buf.innerRows,
+      tileLen: th,
+      spacing: spacing,
+      fitComplete: fitRows && !useHalfDrop,
+    );
+
+    for (
+      int ir = rowPlan.marginStart;
+      ir < rowPlan.marginStart + rowPlan.activeLen;
+      ir++
+    ) {
+      for (
+        int ic = colPlan.marginStart;
+        ic < colPlan.marginStart + colPlan.activeLen;
+        ic++
+      ) {
+        final int effC = (ic - colPlan.marginStart) + colPlan.offset;
+        final int tileCol = effC ~/ strideW;
+        final int drop = (useHalfDrop && tileCol.isOdd) ? halfH : 0;
+        final int effR = (ir - rowPlan.marginStart) + rowPlan.offset + drop;
+        final int tileRow = effR ~/ strideH;
+        final int lx = effC % strideW;
+        final int ly = effR % strideH;
+        if (lx >= tw || ly >= th) continue;
+        onCell(ir, ic, lx, ly, tileRow, tileCol);
+      }
+    }
+  }
 
   static void _generateSacredCross({
     required _StitchBuffer buf,
@@ -2472,94 +3337,209 @@ abstract final class RandomPatternGenerator {
     required _CraftPalette craft,
     required math.Random rng,
   }) {
-    final int variant = rng.nextInt(5);
+    final int variant = _pickVariant(4, cfg, rng);
     final int tw = math.max(5, cfg.tileWidth);
     final int th = math.max(5, cfg.tileHeight);
-    final int spacing = cfg.motifSpacing;
-    final int strideW = tw + spacing;
-    final int strideH = th + spacing;
-    final int halfH = strideH ~/ 2;
-    final bool showJewel = cfg.complexity != PatternComplexity.simple;
-    final bool showRays = cfg.complexity == PatternComplexity.intricate;
-    final int beamHalf = math.max(0, (cfg.strokeThickness - 1) ~/ 2);
+    final int minTile = math.min(tw, th);
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int strokeBoost = math.max(0, (cfg.strokeThickness - 1) ~/ 2);
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd) ? halfH : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
-        if (lx >= tw || ly >= th) continue;
-
-        final Color beamColor = craft.colorAt(
-          (tileCol + tileRow) % math.max(1, craft.count),
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: true,
+      fitRows: true,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final Color beamCol = craft.colorAt(
+          (tileCol + tileRow).isEven ? 0 : (craft.count > 3 ? 3 : 0),
         );
-        final Color jewelColor = craft.colorAt(tileCol + tileRow + 1);
-        final Color rayColor = craft.colorAt(tileCol + tileRow + 2);
+        final Color trimCol = craft.colorAt(1 + ((tileCol + tileRow).abs() % math.max(1, craft.count - 1)));
+        final Color jewelCol = craft.colorAt(2 + ((tileCol * 2 + tileRow).abs() % math.max(1, craft.count)));
 
-        final int cx = tw ~/ 2;
-        final int crossBarY = variant == 2 ? th ~/ 2 : math.max(1, (th * 0.34).round());
-        final int dx = (lx - cx).abs();
-        final int dy = (ly - crossBarY).abs();
-        final int armW = math.max(1, (tw * 0.36).round());
-        final int stemTop = 1;
-        final int stemBottom = th - 2;
-        final int halfBeam = math.min(math.max(0, tw ~/ 6), beamHalf);
+        final double cx = (tw - 1) * 0.5;
+        final double cy = variant == 0 || variant == 3
+            ? (th - 1) * 0.38
+            : (th - 1) * 0.5;
+        final double dx = (lx - cx).abs();
+        final double dy = (ly - cy).abs();
+        final double nx = dx / math.max(1.0, tw * 0.5);
+        final double ny = (ly - cy) / math.max(1.0, th * 0.5);
+        final double any = ny.abs();
 
-        final bool onVBeam =
-            dx <= halfBeam && ly >= stemTop && ly <= stemBottom;
-        final bool onHBeam =
-            dy <= halfBeam && (lx - cx).abs() <= armW;
-        final bool onBase =
-            variant == 0 &&
-            ly == stemBottom &&
-            dx <= math.max(1, armW ~/ 2);
-        final bool onCelticRing =
-            variant == 1 &&
-            ((math.sqrt(dx * dx + dy * dy) - math.max(2.0, armW * 0.65)).abs() <=
-                0.75);
-        final bool onJerusalemMini =
-            variant == 2 &&
-            dx >= halfBeam + 2 &&
-            dx <= armW &&
-            dy >= halfBeam + 2 &&
-            dy <= armW &&
-            ((dx - (armW + halfBeam + 2) ~/ 2).abs() == 0 ||
-                (dy - (armW + halfBeam + 2) ~/ 2).abs() == 0);
-        final bool onBudTips =
-            variant == 3 &&
-            ((ly == stemTop && dx <= halfBeam + 1) ||
-                (ly == stemBottom && dx <= halfBeam + 1) ||
-                (dx == armW && dy <= halfBeam + 1));
-        final bool onSteeple =
-            variant == 4 &&
-            ly >= crossBarY + 2 &&
-            dx <= ((ly - crossBarY) * armW ~/ math.max(1, stemBottom - crossBarY));
-
-        if (dx <= math.min(1, halfBeam) && dy <= math.min(1, halfBeam) && showJewel) {
-          buf.setInner(ir, ic, jewelColor, _roleAccent);
-        } else if (onVBeam ||
-            onHBeam ||
-            onBase ||
-            onCelticRing ||
-            onJerusalemMini ||
-            onBudTips ||
-            onSteeple) {
-          buf.setInner(ir, ic, beamColor, _rolePrimary);
-        } else if (showRays &&
-            ((lx == 0 && ly == 0) ||
-                (lx == tw - 1 && ly == 0) ||
-                (lx == 0 && ly == th - 1) ||
-                (lx == tw - 1 && ly == th - 1))) {
-          buf.setInner(ir, ic, rayColor, _roleAccent);
+        if (minTile <= 7) {
+          final double armSpan = 0.72;
+          final bool vArm = dx <= 0.6 + strokeBoost && any <= armSpan;
+          final bool hArm = dy <= 0.6 + strokeBoost && nx <= armSpan;
+          if (dx <= 0.6 && dy <= 0.6 && showDetails) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          } else if (vArm || hArm) {
+            buf.setInner(ir, ic, beamCol, _rolePrimary);
+          } else if (variant == 1 && showDetails && (dx - 1.5).abs() < 0.6 && (dy - 1.5).abs() < 0.6) {
+            buf.setInner(ir, ic, trimCol, _roleSecondary);
+          }
+          return;
         }
-      }
-    }
+
+        final double halfW = tw * 0.5;
+        final double halfH = th * 0.5;
+        final double beamHalf = (math.max(0.75, minTile * 0.08) + strokeBoost * 0.65)
+            .clamp(0.75, minTile * 0.24);
+        final double armExtentX = halfW * 0.78;
+        final double topExtentY = cy - math.max(1.0, th * 0.08);
+        final double botExtentY = (th - 1 - cy) - math.max(1.0, th * 0.08);
+
+        if (variant == 0) {
+          // Celtic High Cross with flared terminals, halo ring & stepped plinth
+          final double flareV = ly <= cy
+              ? (topExtentY > 0 ? (dy / topExtentY).clamp(0.0, 1.0) : 0.0)
+              : (botExtentY > 0 ? (dy / botExtentY).clamp(0.0, 1.0) : 0.0);
+          final double flareH = (dx / math.max(1.0, armExtentX)).clamp(0.0, 1.0);
+          final double vHalf = beamHalf * (1.0 + 0.55 * flareV * flareV);
+          final double hHalf = beamHalf * (1.0 + 0.55 * flareH * flareH);
+
+          final bool onV = dx <= vHalf &&
+              ly >= cy - topExtentY &&
+              ly <= cy + botExtentY;
+          final bool onH = dy <= hHalf && dx <= armExtentX;
+          final double ringR = math.min(armExtentX, topExtentY) * 0.64;
+          final double rad = math.sqrt(dx * dx + dy * dy);
+          final bool onHalo =
+              (rad - ringR).abs() <= math.max(0.85, beamHalf * 0.75);
+          final bool onPlinth =
+              ly >= th - 2 - (minTile >= 18 ? 1 : 0) &&
+              dx <= armExtentX * 0.62;
+
+          if (dx <= beamHalf * 0.65 && dy <= beamHalf * 0.65 && showDetails) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          } else if (onV || onH) {
+            final bool innerKnot =
+                showOrnate &&
+                ((dx < 0.6 && dy > beamHalf && (dy.round().isEven)) ||
+                    (dy < 0.6 && dx > beamHalf && (dx.round().isEven)));
+            buf.setInner(
+              ir,
+              ic,
+              innerKnot ? trimCol : beamCol,
+              innerKnot ? _roleSecondary : _rolePrimary,
+            );
+          } else if (onHalo) {
+            buf.setInner(ir, ic, trimCol, _roleSecondary);
+          } else if (onPlinth) {
+            buf.setInner(ir, ic, beamCol, _rolePrimary);
+          }
+        } else if (variant == 1) {
+          // Cross Flory / Patonce (flared triple-lobed altar cross)
+          final double maxArm = math.min(halfW, halfH) * 0.84;
+          final double u = math.min(dx, dy);
+          final double v = math.max(dx, dy);
+          final double t = (v / math.max(1.0, maxArm)).clamp(0.0, 1.0);
+          final double floryW = t > 0.76
+              ? beamHalf * (1.75 - (t - 0.88).abs() * 2.2)
+              : beamHalf * (0.95 + 0.35 * t);
+          final bool onCross = v <= maxArm && u <= floryW;
+          final bool onCornerQuatrefoil =
+              showDetails &&
+              (dx - maxArm * 0.62).abs() + (dy - maxArm * 0.62).abs() <=
+                  math.max(1.2, minTile * 0.14);
+
+          if (dx + dy <= beamHalf * 1.15 && showDetails) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          } else if (onCross) {
+            final bool isOutline =
+                showOrnate && u > floryW - 0.9 && v > beamHalf * 1.2;
+            buf.setInner(
+              ir,
+              ic,
+              isOutline ? trimCol : beamCol,
+              isOutline ? _roleSecondary : _rolePrimary,
+            );
+          } else if (onCornerQuatrefoil) {
+            buf.setInner(
+              ir,
+              ic,
+              showOrnate ? jewelCol : trimCol,
+              _roleAccent,
+            );
+          }
+        } else if (variant == 2) {
+          // Jerusalem / Byzantine Potent Cross with 4 corner crosslets
+          final double maxArm = math.min(halfW, halfH) * 0.82;
+          final double u = math.min(dx, dy);
+          final double v = math.max(dx, dy);
+          final bool onMain = v <= maxArm && u <= beamHalf;
+          final bool onSerif =
+              v >= maxArm - math.max(1.0, beamHalf * 1.1) &&
+              v <= maxArm &&
+              u <= beamHalf * 2.3;
+          final double subC = maxArm * 0.56;
+          final double sdx = (dx - subC).abs();
+          final double sdy = (dy - subC).abs();
+          final double subArm = math.max(1.2, maxArm * 0.22);
+          final bool onSub =
+              showDetails &&
+              ((sdx <= 0.65 && sdy <= subArm) ||
+                  (sdy <= 0.65 && sdx <= subArm));
+          final bool onFrame =
+              showOrnate &&
+              (lx == 0 || ly == 0 || lx == tw - 1 || ly == th - 1);
+
+          if (dx <= 0.7 && dy <= 0.7 && showDetails) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          } else if (onMain || onSerif) {
+            buf.setInner(ir, ic, beamCol, _rolePrimary);
+          } else if (onSub) {
+            buf.setInner(ir, ic, trimCol, _roleSecondary);
+          } else if (onFrame) {
+            buf.setInner(ir, ic, trimCol, _roleSecondary);
+          }
+        } else {
+          // Gothic Sanctuary Arch & Stepped Cross
+          final double archMargin = math.max(1.0, tw * 0.08);
+          final double archHalfW = halfW - archMargin;
+          final double archSpringY = th * 0.42;
+          final double archY = ly < archSpringY
+              ? archSpringY -
+                    (archSpringY - 1.0) *
+                        math.pow((1.0 - (dx / math.max(1.0, archHalfW))).clamp(0.0, 1.0), 0.68)
+              : archSpringY;
+          final bool onArchWall =
+              (ly >= archSpringY &&
+                  (dx - archHalfW).abs() <= 0.75 + strokeBoost * 0.5) ||
+              (ly < archSpringY &&
+                  dx <= archHalfW + 0.5 &&
+                  (ly - archY).abs() <= 0.9 + strokeBoost * 0.5);
+          final bool onBaseLine = ly == th - 1 && dx <= archHalfW;
+          final bool onV =
+              dx <= beamHalf && ly >= th * 0.22 && ly <= th - 2;
+          final bool onH = dy <= beamHalf && dx <= archHalfW * 0.62;
+          final bool onStep =
+              ly >= th - 3 &&
+              ly <= th - 2 &&
+              dx <= archHalfW * (ly == th - 2 ? 0.48 : 0.28);
+
+          if (dx <= 0.7 && dy <= 0.7 && showDetails) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          } else if (onV || onH || onStep) {
+            buf.setInner(ir, ic, beamCol, _rolePrimary);
+          } else if (onArchWall || onBaseLine) {
+            buf.setInner(ir, ic, trimCol, _roleSecondary);
+          } else if (showOrnate &&
+              ly < archSpringY &&
+              dx < archHalfW &&
+              ly > archY + 1.0 &&
+              ((dx - dy).abs() < 0.7)) {
+            buf.setInner(ir, ic, jewelCol, _roleAccent);
+          }
+        }
+      },
+    );
   }
 
   // ---------------------------------------------------------------------------
-  // 8. Stained Glass
+  // 8. Church Stained Glass (Rose Window, Gothic Lancets, Quatrefoil & Quarry)
   // ---------------------------------------------------------------------------
 
   static void _generateStainedGlass({
@@ -2568,87 +3548,1583 @@ abstract final class RandomPatternGenerator {
     required _CraftPalette craft,
     required math.Random rng,
   }) {
-    final int tw = math.max(5, cfg.tileWidth);
-    final int th = math.max(6, cfg.tileHeight);
-    final int spacing = cfg.motifSpacing;
-    final int strideW = tw + spacing;
-    final int strideH = th + spacing;
-    final int halfH = strideH ~/ 2;
-    final double hx = tw * 0.5;
-    final double hy = th * 0.5;
-    final int variant = rng.nextInt(5);
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
     final int leadBoxes = math.max(
       1,
-      math.min(math.min(tw, th) ~/ 4, 1 + ((cfg.strokeThickness - 1) ~/ 2)),
+      (1 + ((cfg.strokeThickness - 1) ~/ 3)).clamp(1, 3),
     );
-    final double leadTol = 0.11 + (leadBoxes - 1) * 0.08;
+    final bool showTracery = cfg.complexity != PatternComplexity.simple;
+    final bool showFoliate = cfg.complexity == PatternComplexity.intricate;
 
-    for (int ir = 0; ir < buf.innerRows; ir++) {
-      for (int ic = 0; ic < buf.innerCols; ic++) {
-        final int tileCol = ic ~/ strideW;
-        final int drop = (cfg.halfDropOffset && tileCol.isOdd) ? halfH : 0;
-        final int tileRow = (ir + drop) ~/ strideH;
-        final int lx = ic % strideW;
-        final int ly = (ir + drop) % strideH;
-        if (lx >= tw || ly >= th) continue;
+    if (variant == 0) {
+      // Grand Cathedral Rose Window (centered across inner canvas)
+      final int h = buf.innerRows;
+      final int w = buf.innerCols;
+      final double cx = (w - 1) * 0.5;
+      final double cy = (h - 1) * 0.5;
+      final double radius = math.max(3.0, math.min(w, h) * 0.48);
+      final int sectors =
+          ((cfg.tileWidth + cfg.tileHeight) * 0.5 >= 18 && math.min(w, h) >= 22)
+          ? 12
+          : 8;
+      final double leadWidth = (0.85 + (leadBoxes - 1) * 0.55);
 
-        final double dx = (lx + 0.5 - hx) / math.max(1.0, hx);
-        final double dy = (ly + 0.5 - hy) / math.max(1.0, hy);
-        final double dist = math.sqrt(dx * dx + dy * dy);
-        final double manhattan = dx.abs() + dy.abs();
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = c - cx;
+          final double dy = r - cy;
+          final double dist = math.sqrt(dx * dx + dy * dy);
+          final double rNorm = dist / radius;
+          final double theta = math.atan2(dy, dx);
+          final double sectorAngle = (2.0 * math.pi) / sectors;
+          final double normAngle = ((theta + math.pi) % sectorAngle) / sectorAngle;
+          final double spokeDist = (normAngle - 0.5).abs() * 2.0 * dist * (sectorAngle * 0.5);
+          final int sectorIdx = (((theta + math.pi) / sectorAngle).floor()) % sectors;
 
-        final bool isOuterFrame =
-            lx < leadBoxes ||
-            ly < leadBoxes ||
-            lx >= tw - leadBoxes ||
-            ly >= th - leadBoxes;
-        final bool onCenterX = (lx - tw ~/ 2).abs() < leadBoxes;
-        final bool onCenterY = (ly - th ~/ 2).abs() < leadBoxes;
-
-        final bool isVariantLead = switch (variant) {
-          0 =>
-            (cfg.complexity != PatternComplexity.simple &&
-                    (onCenterX || onCenterY)) ||
-                (cfg.complexity == PatternComplexity.intricate &&
-                    (dist - 0.58).abs() < leadTol),
-          1 =>
-            onCenterX ||
-                (ly < th ~/ 2 &&
-                    (dx.abs() + (dy + 0.35).abs() - 0.85).abs() < leadTol),
-          2 => (manhattan - 0.85).abs() < leadTol || (onCenterX && onCenterY),
-          3 =>
-            ((dx.abs() - 0.4).abs() < leadTol && dy.abs() < 0.55) ||
-                ((dy.abs() - 0.4).abs() < leadTol && dx.abs() < 0.55),
-          _ =>
-            (dx.abs() - dy.abs()).abs() < leadTol ||
-                (cfg.complexity != PatternComplexity.simple && onCenterY),
-        };
-
-        if (isOuterFrame || isVariantLead) {
-          buf.setInner(ir, ic, craft.primary, _rolePrimary);
-          continue;
-        }
-
-        if (dist < 0.34) {
-          buf.setInner(ir, ic, craft.accent, _roleAccent);
-        } else {
-          final int sector = switch (variant) {
-            1 => (lx < hx ? 0 : 1) + (ly < hy ? 0 : 2),
-            2 => manhattan < 0.85 ? 0 : 1,
-            3 => (dx.abs() < 0.45 && dy.abs() < 0.45) ? 2 : (lx < hx ? 0 : 1),
-            4 => (dx * dy >= 0 ? 0 : 1) + (ly < hy ? 0 : 1),
-            _ => (lx < hx ? 0 : 1) + (ly < hy ? 0 : 2),
-          };
-          final int fgSpan = math.max(1, craft.count - 1);
-          final Color paneColor = craft.count == 1
-              ? craft.primary
-              : craft.colorAt(
-                  1 + ((tileCol + tileRow + variant + sector) % fgSpan),
+          if (rNorm > 1.02) {
+            // Corner gothic spandrels
+            final int dr = math.min(r, h - 1 - r);
+            final int dc = math.min(c, w - 1 - c);
+            final int spandrelSpan = math.max(2, (radius * 0.28).round());
+            if (showTracery && dr + dc <= spandrelSpan) {
+              final bool isLead = dr == 0 || dc == 0 || (dr + dc == spandrelSpan);
+              if (isLead) {
+                buf.setInner(r, c, craft.primary, _rolePrimary);
+              } else if (!singleFg) {
+                buf.setInner(
+                  r,
+                  c,
+                  craft.colorAt(1 + ((dr + dc) % math.max(1, craft.count - 1))),
+                  _roleSecondary,
                 );
-          buf.setInner(ir, ic, paneColor, _roleSecondary);
+              }
+            }
+            continue;
+          }
+
+          final bool onOuterRim = (dist - radius).abs() <= leadWidth;
+          final bool onMidRim = (rNorm - 0.64).abs() * radius <= leadWidth * 0.9;
+          final bool onInnerRim = (rNorm - 0.28).abs() * radius <= leadWidth * 0.85;
+          final bool onSpoke = rNorm >= 0.26 && rNorm <= 0.98 && spokeDist <= leadWidth * 0.78;
+          // Scalloped gothic petal arch near outer rim
+          final double petalArch = 0.88 - 0.14 * math.sin(normAngle * math.pi);
+          final bool onPetalCap =
+              showTracery && rNorm >= 0.64 && (rNorm - petalArch).abs() * radius <= leadWidth * 0.72;
+
+          if (onOuterRim || onMidRim || onInnerRim || onSpoke || onPetalCap) {
+            buf.setInner(r, c, craft.primary, _rolePrimary);
+          } else if (rNorm < 0.28) {
+            final bool hubCross =
+                showFoliate && (dx.abs() < 0.65 || dy.abs() < 0.65);
+            if (hubCross) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (!singleFg || rNorm < 0.12) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            }
+          } else if (singleFg) {
+            // In 2-color mode, keep panes crisp against ground with subtle shaded alternate sectors
+            if (showFoliate &&
+                rNorm > 0.34 &&
+                rNorm < 0.60 &&
+                (normAngle - 0.5).abs() < 0.12) {
+              buf.setInner(r, c, craft.primary, _roleAccent);
+            } else if (sectorIdx.isEven && rNorm > 0.68 && (r + c).isEven) {
+              buf.setInner(r, c, craft.primary, _roleSecondary);
+            }
+          } else {
+            final int ringBand = rNorm < 0.64 ? 0 : 1;
+            final int glassIdx = 1 + ((sectorIdx + ringBand * 2) % math.max(1, craft.count - 1));
+            final Color glass = craft.colorAt(glassIdx);
+            final bool isMullion =
+                showFoliate &&
+                rNorm > 0.34 &&
+                rNorm < 0.60 &&
+                ((normAngle - 0.5).abs() < 0.14);
+            buf.setInner(
+              r,
+              c,
+              isMullion ? craft.accent : glass,
+              isMullion ? _roleAccent : _roleSecondary,
+            );
+          }
         }
       }
+      return;
     }
+
+    final int tw = math.max(6, cfg.tileWidth);
+    final int th = math.max(6, cfg.tileHeight);
+    final double hx = tw * 0.5;
+    final double hy = th * 0.5;
+    final double leadTol = 0.11 + (leadBoxes - 1) * 0.06;
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: variant != 3,
+      fitRows: variant != 3,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double dx = (lx + 0.5 - hx) / math.max(1.0, hx);
+        final double dy = (ly + 0.5 - hy) / math.max(1.0, hy);
+        final double ax = dx.abs();
+        final double ay = dy.abs();
+        final int fgSpan = math.max(1, craft.count - 1);
+
+        if (variant == 1) {
+          // Gothic Pointed Lancet Arch Window with Rose Oculus head
+          final bool onFrame =
+              lx < leadBoxes ||
+              ly < leadBoxes ||
+              lx >= tw - leadBoxes ||
+              ly >= th - leadBoxes;
+          final double springY = 0.42;
+          final double archCurve =
+              springY - 0.78 * math.pow((1.0 - ax * 1.15).clamp(0.0, 1.0), 0.7);
+          final bool onLancetArch =
+              (dy >= springY && (ax - 0.86).abs() < leadTol) ||
+              (dy < springY && ax <= 0.88 && (dy - archCurve).abs() < leadTol * 1.1);
+          final bool onCenterMullion =
+              showTracery && ax < leadTol * 0.9 && dy >= -0.05 && dy <= 0.95;
+          final double oculusDist = math.sqrt(dx * dx + (dy + 0.25) * (dy + 0.25));
+          final bool onOculus =
+              showTracery && (oculusDist - 0.22).abs() < leadTol * 0.85;
+          final bool onQuarryLead =
+              showFoliate &&
+              dy > 0.0 &&
+              ((lx + ly) % 4 == 0 || (lx - ly).abs() % 4 == 0);
+
+          if (onFrame || onLancetArch || onCenterMullion || onOculus || onQuarryLead) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (oculusDist < 0.22 && showTracery) {
+            if (!singleFg || oculusDist < 0.10) {
+              buf.setInner(ir, ic, craft.accent, _roleAccent);
+            }
+          } else if (!singleFg) {
+            final bool insideArch =
+                ax < 0.86 && (dy >= springY || dy > archCurve);
+            final int paneSlot = insideArch
+                ? (dx < 0 ? 0 : 1) + ((dy * 2.5).floor().clamp(0, 3))
+                : 3;
+            final Color paneCol = craft.colorAt(
+              1 + ((tileCol + tileRow + paneSlot) % fgSpan),
+            );
+            buf.setInner(ir, ic, paneCol, _roleSecondary);
+          } else if (!(ax < 0.86 && (dy >= springY || dy > archCurve)) &&
+              showTracery &&
+              (lx + ly).isEven) {
+            buf.setInner(ir, ic, craft.primary, _roleSecondary);
+          }
+        } else if (variant == 2) {
+          // Gothic Quatrefoil Stone Tracery
+          final double lobeR = 0.46;
+          final double lobeOff = 0.36;
+          final double dTop = math.sqrt(dx * dx + (dy + lobeOff) * (dy + lobeOff));
+          final double dBot = math.sqrt(dx * dx + (dy - lobeOff) * (dy - lobeOff));
+          final double dL = math.sqrt((dx + lobeOff) * (dx + lobeOff) + dy * dy);
+          final double dR = math.sqrt((dx - lobeOff) * (dx - lobeOff) + dy * dy);
+          final double dMin = math.min(math.min(dTop, dBot), math.min(dL, dR));
+          final bool onQuatrefoil = (dMin - lobeR).abs() <= leadTol * 1.15;
+          final bool onInnerCross =
+              showFoliate && dMin < lobeR && (ax < leadTol * 0.7 || ay < leadTol * 0.7);
+          final bool onFrame =
+              lx < leadBoxes ||
+              ly < leadBoxes ||
+              (cfg.motifSpacing > 0 && (lx >= tw - leadBoxes || ly >= th - leadBoxes));
+
+          if (onFrame || onQuatrefoil || onInnerCross) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (dMin < lobeR) {
+            final bool core = (ax + ay) < 0.34;
+            if (singleFg) {
+              if (core && (ax < 0.14 || ay < 0.14)) {
+                buf.setInner(ir, ic, craft.primary, _roleAccent);
+              }
+            } else {
+              final Color col = core
+                  ? craft.accent
+                  : craft.colorAt(1 + ((tileCol + tileRow + (ax > ay ? 0 : 1)) % fgSpan));
+              buf.setInner(ir, ic, col, core ? _roleAccent : _roleSecondary);
+            }
+          } else if (showTracery) {
+            if (!singleFg) {
+              buf.setInner(
+                ir,
+                ic,
+                craft.colorAt(1 + ((tileCol + tileRow + 2) % fgSpan)),
+                _roleSecondary,
+              );
+            } else if ((lx + ly).isEven) {
+              buf.setInner(ir, ic, craft.primary, _roleSecondary);
+            }
+          }
+        } else {
+          // Cathedral Leaded Diamond Quarry & Fleur
+          final double manh = ax + ay;
+          final bool onDiamond = (manh - 0.92).abs() <= leadTol * 1.15;
+          final bool onInnerDiamond =
+              showTracery && (manh - 0.48).abs() <= leadTol * 0.85;
+          final bool onAxis =
+              showFoliate && (ax < leadTol * 0.65 || ay < leadTol * 0.65);
+
+          if (onDiamond || onInnerDiamond || onAxis) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (manh < 0.24) {
+            if (!singleFg || manh < 0.14) {
+              buf.setInner(ir, ic, craft.accent, _roleAccent);
+            }
+          } else if (!singleFg) {
+            final int band = manh < 0.48 ? 0 : (manh < 0.92 ? 1 : 2);
+            final int quad = (dx >= 0 ? 0 : 1) + (dy >= 0 ? 0 : 2);
+            final Color glass = craft.colorAt(
+              1 + ((tileCol + tileRow + band + quad) % fgSpan),
+            );
+            buf.setInner(ir, ic, glass, _roleSecondary);
+          } else if (showFoliate && manh > 0.92 && (lx + ly).isEven) {
+            buf.setInner(ir, ic, craft.primary, _roleSecondary);
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8B. Temple & Yantra (Padma Mandala, Shikhar & Toran, Sri Yantra, Jaali)
+  // ---------------------------------------------------------------------------
+
+  static void _generateTempleMandala({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int strokeW = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
+
+    if (variant == 0 || variant == 2) {
+      // Centered Temple Mandala: Variant 0 = Padma Lotus Sanctum, Variant 2 = Sri Yantra
+      final int h = buf.innerRows;
+      final int w = buf.innerCols;
+      final double cx = (w - 1) * 0.5;
+      final double cy = (h - 1) * 0.5;
+      final double halfSpan = math.max(3.0, math.min(w, h) * 0.48);
+      final double avgTile = (cfg.tileWidth + cfg.tileHeight) * 0.5;
+      final double petalFreq = avgTile >= 20 ? 16.0 : 8.0;
+      final double wallPx = 0.85 + (strokeW - 1) * 0.45;
+
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = c - cx;
+          final double dy = r - cy;
+          final double ax = dx.abs();
+          final double ay = dy.abs();
+          final double cheb = math.max(ax, ay) / halfSpan;
+          final double rad = math.sqrt(dx * dx + dy * dy) / halfSpan;
+          final double theta = math.atan2(dy, dx);
+
+          // Bhupura Sacred Square Enclosure with 4 stepped Gopuram T-gates
+          final bool inGateAxis = math.min(ax, ay) / halfSpan < 0.24;
+          final bool inGateWing = math.min(ax, ay) / halfSpan < 0.36;
+          final bool onGate =
+              showDetails &&
+              ((cheb >= 0.84 && cheb <= 1.0 && inGateWing && !inGateAxis) ||
+                  (cheb >= 0.76 && cheb <= 0.92 && inGateAxis));
+          final bool onBhupura =
+              (cheb - 0.88).abs() * halfSpan <= wallPx && !inGateAxis;
+          final bool onInnerBhupura =
+              showOrnate &&
+              (cheb - 0.78).abs() * halfSpan <= wallPx * 0.75 &&
+              !inGateAxis;
+
+          if (onBhupura || onGate) {
+            buf.setInner(r, c, craft.primary, _rolePrimary);
+            continue;
+          }
+          if (onInnerBhupura) {
+            buf.setInner(r, c, craft.secondary, _roleSecondary);
+            continue;
+          }
+
+          if (rad > 0.74) continue;
+
+          if (variant == 0) {
+            // Padma Sanctum: 8/16-petal lotus around central Bindu
+            final double petalWave = math.sin(theta * (petalFreq * 0.5)).abs();
+            final double outerLotusR = 0.52 + 0.20 * petalWave;
+            final double innerLotusR = 0.26 + 0.14 * math.cos(theta * 4.0).abs();
+
+            if (rad <= 0.11) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            } else if ((rad - innerLotusR).abs() * halfSpan <= wallPx * 0.85) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (rad < innerLotusR) {
+              if (!singleFg) {
+                buf.setInner(r, c, craft.secondary, _roleSecondary);
+              }
+            } else if ((rad - outerLotusR).abs() * halfSpan <= wallPx * 0.9) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (rad < outerLotusR) {
+              final int pIdx =
+                  ((theta + math.pi) / (2.0 * math.pi) * (petalFreq * 0.5))
+                      .floor();
+              if (!singleFg) {
+                final Color pCol = craft.colorAt(
+                  1 + (pIdx % math.max(1, craft.count - 1)),
+                );
+                buf.setInner(r, c, pCol, _roleSecondary);
+              } else if (pIdx.isEven && (r + c).isEven) {
+                buf.setInner(r, c, craft.primary, _roleSecondary);
+              }
+            }
+          } else {
+            // Sri Yantra: concentric lotus collar + interlocking Shiva/Shakti triangles
+            final double collarR = 0.58 + 0.12 * math.sin(theta * 8.0).abs();
+            final bool onCollar =
+                (rad - collarR).abs() * halfSpan <= wallPx * 0.85 ||
+                (rad - 0.52).abs() * halfSpan <= wallPx * 0.8;
+
+            // Upward & downward interlocking equilateral-style triangle SDFs
+            final double nx = dx / (halfSpan * 0.50);
+            final double ny = dy / (halfSpan * 0.50);
+            final double upTri = math.max(ny - 0.78, (nx.abs() * 0.866 - ny * 0.5) - 0.62);
+            final double downTri = math.max(-ny - 0.78, (nx.abs() * 0.866 + ny * 0.5) - 0.62);
+            final double upInner = math.max(ny - 0.44, (nx.abs() * 0.866 - ny * 0.5) - 0.34);
+            final double downInner = math.max(-ny - 0.44, (nx.abs() * 0.866 + ny * 0.5) - 0.34);
+            final double triTol = 0.085 * wallPx;
+
+            if (rad <= 0.09) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            } else if (onCollar) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (rad < 0.52 &&
+                (upTri.abs() < triTol ||
+                    downTri.abs() < triTol ||
+                    (showDetails &&
+                        (upInner.abs() < triTol || downInner.abs() < triTol)))) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (!singleFg && rad < collarR && rad > 0.52) {
+              buf.setInner(r, c, craft.secondary, _roleSecondary);
+            } else if (!singleFg && showOrnate && rad < 0.52 && (upTri < 0 || downTri < 0)) {
+              buf.setInner(
+                r,
+                c,
+                (upTri < 0 && downTri < 0) ? craft.accent : craft.secondary,
+                _roleSecondary,
+              );
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    final int tw = math.max(6, cfg.tileWidth);
+    final int th = math.max(6, cfg.tileHeight);
+    final double tol = 0.10 + (strokeW - 1) * 0.05;
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: true,
+      fitRows: true,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double cx = (tw - 1) * 0.5;
+        final double cy = (th - 1) * 0.5;
+        final double dx = (lx - cx) / math.max(1.0, tw * 0.5);
+        final double dy = (ly - cy) / math.max(1.0, th * 0.5);
+        final double ax = dx.abs();
+        final double ny = ly / math.max(1.0, th - 1);
+
+        if (variant == 1) {
+          // Temple Shikhar & Toran Archway
+          if (ny < 0.14) {
+            // Kalash & Amalaka finial
+            final bool onKalash =
+                (ny < 0.07 && ax < 0.09) ||
+                (ny >= 0.07 && ax <= 0.22);
+            if (onKalash) {
+              buf.setInner(ir, ic, craft.accent, _roleAccent);
+            }
+          } else if (ny < 0.58) {
+            // Curvilinear stepped Nagara Shikhar spire
+            final double t = (ny - 0.14) / 0.44;
+            final double spireSpan = 0.18 + 0.68 * math.pow(t, 0.72);
+            if (ax <= spireSpan) {
+              final bool isBhumiRib = ((ly) % math.max(2, strokeW + 1) == 0);
+              final bool isCentralSpine = showDetails && ax < 0.14;
+              buf.setInner(
+                ir,
+                ic,
+                isCentralSpine
+                    ? craft.accent
+                    : (isBhumiRib ? craft.primary : craft.secondary),
+                isCentralSpine ? _roleAccent : (isBhumiRib ? _rolePrimary : _roleSecondary),
+              );
+            }
+          } else {
+            // Sanctum Base with Cusped Toran Arch & Lamp
+            final bool onPlinth = ny > 0.90 && ax <= 0.94;
+            final bool onPillar = ax >= 0.58 && ax <= 0.82 && ny <= 0.90;
+            final double archT = (ny - 0.58) / 0.32;
+            final double archOpen = 0.42 * math.sin(archT * math.pi * 0.65).clamp(0.15, 1.0);
+            final bool onToran = ax <= 0.58 && ax >= archOpen;
+            final bool onLamp =
+                showDetails && ax < 0.14 && (ny - 0.76).abs() < 0.09;
+
+            if (onLamp) {
+              buf.setInner(ir, ic, craft.accent, _roleAccent);
+            } else if (onPlinth || onPillar) {
+              buf.setInner(ir, ic, craft.primary, _rolePrimary);
+            } else if (onToran) {
+              buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+            }
+          }
+        } else {
+          // Carved Sandstone Temple Jaali (interlocking scalloped lattice)
+          final double ay = dy.abs();
+          final double rad = math.sqrt(ax * ax + ay * ay);
+          final double theta = math.atan2(ay, ax);
+          final double scallop = 0.74 + 0.11 * math.cos(theta * 8.0);
+          final bool onFrame =
+              lx < strokeW ||
+              ly < strokeW ||
+              (cfg.motifSpacing > 0 && (lx >= tw - strokeW || ly >= th - strokeW));
+          final bool onScallopRing = (rad - scallop).abs() <= tol * 1.1;
+          final bool onInnerFlower =
+              showDetails && (rad - (0.30 + 0.10 * math.sin(theta * 4.0).abs())).abs() <= tol;
+
+          if (onFrame || onScallopRing) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (rad < 0.14) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (onInnerFlower) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          } else if (showOrnate && rad > scallop && (ax + ay) > 1.25) {
+            buf.setInner(
+              ir,
+              ic,
+              craft.colorAt(1 + ((tileCol + tileRow) % math.max(1, craft.count - 1))),
+              _roleSecondary,
+            );
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8C. Mosque & Girih (Khatam Star, 12-Point Girih Rosette, Mihrab, Mashrabiya)
+  // ---------------------------------------------------------------------------
+
+  static void _generateMosqueGirih({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int strokeW = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
+
+    if (variant == 1) {
+      // Grand 12-Point Girih Rosette (centered full-canvas Islamic geometric star)
+      final int h = buf.innerRows;
+      final int w = buf.innerCols;
+      final double cx = (w - 1) * 0.5;
+      final double cy = (h - 1) * 0.5;
+      final double radius = math.max(4.0, math.min(w, h) * 0.48);
+      final int points =
+          ((cfg.tileWidth + cfg.tileHeight) * 0.5 >= 18 && math.min(w, h) >= 24)
+          ? 12
+          : 8;
+      final double ribbonW = (0.78 + (strokeW - 1) * 0.45);
+      final double sectorA = (2.0 * math.pi) / points;
+
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = c - cx;
+          final double dy = r - cy;
+          final double dist = math.sqrt(dx * dx + dy * dy);
+          final double rNorm = dist / radius;
+          final double theta = math.atan2(dy, dx);
+          final double foldA = (((theta + math.pi) % sectorA) - sectorA * 0.5).abs();
+          final int rayIdx = ((theta + math.pi) / sectorA).floor();
+
+          // Sharp polygonal star envelope via two intersecting linear boundaries
+          final double starInner =
+              0.24 / math.max(0.35, math.cos(foldA - 0.12));
+          final double starMid =
+              0.46 / math.max(0.35, math.cos(sectorA * 0.5 - foldA));
+          final double girihOuter =
+              0.78 / math.max(0.45, math.cos(foldA));
+
+          final bool onStarInner = (rNorm - starInner).abs() * radius <= ribbonW;
+          final bool onStarMid = (rNorm - starMid).abs() * radius <= ribbonW;
+          final bool onGirihOuter =
+              showDetails && (rNorm - girihOuter).abs() * radius <= ribbonW;
+          final bool onRayRib =
+              showOrnate &&
+              rNorm >= starInner &&
+              rNorm <= girihOuter &&
+              (foldA * dist) <= ribbonW * 0.72;
+          final bool onOuterCircle = (rNorm - 0.96).abs() * radius <= ribbonW;
+
+          if (onStarInner || onStarMid || onGirihOuter || onRayRib || onOuterCircle) {
+            buf.setInner(r, c, craft.primary, _rolePrimary);
+          } else if (rNorm < starInner * 0.82) {
+            buf.setInner(r, c, craft.accent, _roleAccent);
+          } else if (singleFg) {
+            if (rNorm < starMid && rayIdx.isEven && (r + c).isEven) {
+              buf.setInner(r, c, craft.primary, _roleSecondary);
+            }
+          } else if (rNorm < starMid) {
+            buf.setInner(
+              r,
+              c,
+              craft.colorAt(1 + (rayIdx % math.max(1, craft.count - 1))),
+              _roleSecondary,
+            );
+          } else if (rNorm < girihOuter) {
+            buf.setInner(
+              r,
+              c,
+              craft.colorAt(2 + (rayIdx % math.max(1, craft.count - 1))),
+              _roleExtra,
+            );
+          } else if (rNorm <= 0.96 && showDetails) {
+            buf.setInner(r, c, craft.secondary, _roleSecondary);
+          }
+        }
+      }
+      return;
+    }
+
+    final int tw = math.max(6, cfg.tileWidth);
+    final int th = math.max(6, cfg.tileHeight);
+    final double tol = 0.095 + (strokeW - 1) * 0.05;
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: variant == 2,
+      fitRows: variant == 2,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double hx = tw * 0.5;
+        final double hy = th * 0.5;
+        final double dx = (lx + 0.5 - hx) / math.max(1.0, hx);
+        final double dy = (ly + 0.5 - hy) / math.max(1.0, hy);
+        final double ax = dx.abs();
+        final double ay = dy.abs();
+
+        if (variant == 0) {
+          // Classic Khatam 8-Point Star & Cross (Moroccan Zellij)
+          // Star is union of axis-aligned square (max(ax, ay) <= s) and 45-deg square ((ax+ay)/sqrt(2) <= s)
+          final double starMetric = math.min(
+            math.max(ax, ay),
+            (ax + ay) * 0.70710678,
+          );
+          final double cornerStar = math.min(
+            math.max(1.0 - ax, 1.0 - ay),
+            ((1.0 - ax) + (1.0 - ay)) * 0.70710678,
+          );
+          final double starR = 0.62;
+          final bool onStarEdge = (starMetric - starR).abs() <= tol * 1.1;
+          final bool onInnerStar =
+              showDetails && (starMetric - 0.30).abs() <= tol * 0.85;
+          final bool onCornerEdge =
+              showDetails && (cornerStar - 0.30).abs() <= tol * 0.85;
+
+          if (onStarEdge || onInnerStar || onCornerEdge) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (starMetric < 0.30) {
+            if (!singleFg || starMetric < 0.16) {
+              buf.setInner(ir, ic, craft.accent, _roleAccent);
+            }
+          } else if (!singleFg && starMetric < starR) {
+            final int sector = (ax > ay ? 0 : 1) + ((dx * dy >= 0) ? 0 : 2);
+            buf.setInner(
+              ir,
+              ic,
+              craft.colorAt(1 + ((tileCol + tileRow + (showOrnate ? sector : 0)) % math.max(1, craft.count - 1))),
+              _roleSecondary,
+            );
+          } else if (cornerStar < 0.30 && showDetails && !singleFg) {
+            buf.setInner(ir, ic, craft.extra, _roleExtra);
+          }
+        } else if (variant == 2) {
+          // Moorish Mihrab Arch & Hanging Sanctuary Lamp (Mishkat)
+          final double ny = ly / math.max(1.0, th - 1);
+          final bool onOuterBorder =
+              lx < strokeW || ly < strokeW || lx >= tw - strokeW || ly >= th - strokeW;
+          // Pointed ogee / horseshoe Mihrab arch
+          final double springY = 0.46;
+          final double archCurve =
+              springY - 0.34 * math.pow((1.0 - ax * 1.32).clamp(0.0, 1.0), 0.75);
+          final bool inArchColumns = ny >= springY && (ax - 0.66).abs() <= tol * 1.15;
+          final bool onArchRim =
+              ny <= springY && ax <= 0.72 && (ny - archCurve).abs() <= tol * 1.1;
+          final bool insideArch =
+              ax < 0.66 && (ny >= springY || ny > archCurve);
+
+          // Hanging lamp suspended from arch peak
+          final bool onChain = showDetails && ax < 0.08 && ny > 0.14 && ny < 0.42;
+          final bool onLamp =
+              showDetails &&
+              ax <= 0.18 &&
+              ny >= 0.42 &&
+              ny <= 0.60 &&
+              (ax + (ny - 0.51).abs() * 1.4 <= 0.26);
+
+          if (onOuterBorder || inArchColumns || onArchRim) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onLamp) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (onChain) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          } else if (!insideArch && showOrnate && ((lx + ly) % 3 == 0)) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          } else if (insideArch && showDetails && ny > 0.76 && ((lx + ly).isEven)) {
+            buf.setInner(ir, ic, craft.extra, _roleExtra);
+          }
+        } else {
+          // Mashrabiya Hexagonal / Octagonal Courtyard Lattice
+          final double oct = math.max(math.max(ax, ay), (ax + ay) * 0.70710678);
+          final bool onOuter = (oct - 0.88).abs() <= tol;
+          final bool onMid = (oct - 0.52).abs() <= tol;
+          final bool onDiag =
+              showDetails && ((ax - ay).abs() <= tol * 0.85 && oct >= 0.22);
+
+          if (onOuter || onMid || onDiag) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (oct < 0.22) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (!singleFg && oct < 0.52) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          } else if (!singleFg && showOrnate && oct < 0.88) {
+            buf.setInner(ir, ic, craft.extra, _roleExtra);
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8D. Paper Festoons (Church Paper-Strip Swags, Ribbons & Pleated Bunting)
+  // ---------------------------------------------------------------------------
+
+  static void _generatePaperGarland({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int tw = math.max(8, cfg.tileWidth);
+    final int th = math.max(8, cfg.tileHeight);
+    final double stripHalf =
+        (0.08 + (cfg.strokeThickness - 1) * 0.032).clamp(0.07, 0.34);
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: false,
+      fitRows: true,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double u = ((lx + 0.5) / tw) * 2.0 - 1.0; // -1..1
+        final double v = (ly + 0.5) / th; // 0..1
+        final Color stripA = craft.colorAt(tileCol + tileRow);
+        final Color stripB = craft.colorAt(tileCol + tileRow + 1);
+        final Color accent = craft.colorAt(tileCol + tileRow + 2);
+
+        if (variant == 0) {
+          // Scalloped Paper Swags & Hanging Tassels
+          final bool onTopCord = v <= stripHalf * 1.1;
+          final double swag1 = 0.22 + 0.58 * (1.0 - u * u);
+          final double swag2 = 0.14 + 0.30 * (1.0 - u * u);
+          final bool onSwag1 = (v - swag1).abs() <= stripHalf;
+          final bool onSwag2 =
+              showDetails && (v - swag2).abs() <= stripHalf * 0.78;
+          final bool onScallopFringe =
+              showOrnate &&
+              v > swag1 + stripHalf &&
+              v <= swag1 + stripHalf + 0.14 &&
+              ((lx + tileCol).isEven);
+          final bool onCenterTassel =
+              showDetails &&
+              u.abs() < 0.16 &&
+              v > swag1 + stripHalf * 0.5 &&
+              v <= 0.96 &&
+              (u.abs() + (v - 0.86).abs() * 0.7 <= 0.18 || u.abs() < 0.06);
+          final bool onCornerDrop =
+              showOrnate && u.abs() > 0.82 && v > 0.15 && v <= 0.52;
+
+          if (onTopCord) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onSwag1) {
+            buf.setInner(ir, ic, stripA, _rolePrimary);
+          } else if (onSwag2) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg && (lx + ly).isOdd ? craft.primary : stripB,
+              _roleSecondary,
+            );
+          } else if (onCenterTassel || onCornerDrop || onScallopFringe) {
+            if (!singleFg || onCenterTassel) {
+              buf.setInner(ir, ic, accent, _roleAccent);
+            }
+          }
+        } else if (variant == 1) {
+          // Criss-Cross Woven Paper Ribbon Canopy
+          final double vSym = v * 2.0 - 1.0; // -1..1
+          final double d1 = (u - vSym).abs();
+          final double d2 = (u + vSym).abs();
+          final double wRib = stripHalf * 1.35;
+          final bool onR1 = d1 <= wRib;
+          final bool onR2 = d2 <= wRib;
+          final bool onEdgeTrim =
+              showDetails &&
+              ((d1 - wRib).abs() < 0.06 || (d2 - wRib).abs() < 0.06);
+          final bool r1OnTop = (tileCol + tileRow).isEven;
+
+          if (onR1 && onR2) {
+            if (showOrnate && (u.abs() + vSym.abs()) < wRib * 0.95) {
+              buf.setInner(ir, ic, accent, _roleAccent);
+            } else {
+              buf.setInner(
+                ir,
+                ic,
+                r1OnTop ? stripA : stripB,
+                r1OnTop ? _rolePrimary : _roleSecondary,
+              );
+            }
+          } else if (onR1) {
+            if (!singleFg || d1 <= wRib * 0.72 || (lx + ly).isEven) {
+              buf.setInner(ir, ic, stripA, _rolePrimary);
+            }
+          } else if (onR2) {
+            if (!singleFg || (lx + ly).isEven) {
+              buf.setInner(ir, ic, stripB, _roleSecondary);
+            }
+          } else if (onEdgeTrim && !singleFg) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (showOrnate &&
+              (u.abs() > 0.78 && vSym.abs() < 0.14 ||
+                  vSym.abs() > 0.78 && u.abs() < 0.14)) {
+            buf.setInner(ir, ic, accent, _roleAccent);
+          }
+        } else if (variant == 2) {
+          // Pleated Paper Pennant Bunting
+          final bool onCord = v <= math.max(0.08, stripHalf * 0.85);
+          final int halfTw = math.max(3, tw ~/ 2);
+          final double subU = ((lx % halfTw) + 0.5) / halfTw * 2.0 - 1.0;
+          final int flagIdx = tileCol * 2 + (lx >= halfTw ? 1 : 0) + tileRow;
+          final double flagTop = math.max(0.08, stripHalf * 0.85);
+          const double flagBot = 0.88;
+          final double tFlag =
+              ((v - flagTop) / (flagBot - flagTop)).clamp(0.0, 1.0);
+          final double halfSpan = (1.0 - tFlag) * 0.92;
+          final bool inFlag =
+              v > flagTop && v <= flagBot && subU.abs() <= halfSpan;
+
+          if (onCord) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (inFlag) {
+            final bool onRim = subU.abs() >= halfSpan - 0.14;
+            final bool isPleat =
+                showDetails &&
+                ((singleFg && !onRim && (lx % 2 == 0)) ||
+                    (showOrnate && !onRim && (subU.abs() < 0.16)));
+            if (singleFg) {
+              if (onRim || (flagIdx.isEven && (lx + ly).isEven) || isPleat) {
+                buf.setInner(ir, ic, craft.primary, _rolePrimary);
+              }
+            } else {
+              final Color fCol = craft.colorAt(flagIdx);
+              buf.setInner(
+                ir,
+                ic,
+                isPleat ? craft.accent : fCol,
+                isPleat ? _roleAccent : _roleSecondary,
+              );
+            }
+          } else if (showDetails && v > flagBot && subU.abs() < 0.18) {
+            buf.setInner(ir, ic, accent, _roleAccent);
+          }
+        } else {
+          // Twisted Helical Crepe-Paper Streamers
+          final double phase = (tileCol + tileRow) * 0.5 * math.pi;
+          final double angle = u * math.pi + phase;
+          final double yA = 0.5 + 0.34 * math.sin(angle);
+          final double yB = 0.5 - 0.34 * math.sin(angle);
+          final bool onA = (v - yA).abs() <= stripHalf * 1.15;
+          final bool onB = (v - yB).abs() <= stripHalf * 1.15;
+          final bool aInFront = math.cos(angle) >= 0;
+
+          if (onA && onB) {
+            buf.setInner(
+              ir,
+              ic,
+              aInFront ? stripA : stripB,
+              aInFront ? _rolePrimary : _roleSecondary,
+            );
+          } else if (onA) {
+            buf.setInner(ir, ic, stripA, _rolePrimary);
+          } else if (onB) {
+            if (!singleFg || (lx + ly).isEven) {
+              buf.setInner(ir, ic, stripB, _roleSecondary);
+            }
+          } else if (showDetails &&
+              (v - 0.5).abs() < 0.10 &&
+              (u.abs() < 0.14 || (u.abs() - 0.92).abs() < 0.08)) {
+            buf.setInner(ir, ic, accent, _roleAccent);
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8E. Paper Stars & Fans (Pleated Fans, 3D Paper Stars, Quilling & Lanterns)
+  // ---------------------------------------------------------------------------
+
+  static void _generatePaperRosette({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int tw = math.max(7, cfg.tileWidth);
+    final int th = math.max(7, cfg.tileHeight);
+    final int minTile = math.min(tw, th);
+    final double strokeW =
+        (0.08 + (cfg.strokeThickness - 1) * 0.035).clamp(0.07, 0.32);
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: true,
+      fitRows: true,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double hx = tw * 0.5;
+        final double hy = th * 0.5;
+        final double dx = (lx + 0.5 - hx) / math.max(1.0, hx);
+        final double dy = (ly + 0.5 - hy) / math.max(1.0, hy);
+        final double ax = dx.abs();
+        final double ay = dy.abs();
+        final double rad = math.sqrt(dx * dx + dy * dy);
+        final double theta = math.atan2(dy, dx);
+        final Color colA = craft.colorAt(tileCol + tileRow);
+        final Color colB = craft.colorAt(tileCol + tileRow + 1);
+        final Color colC = craft.colorAt(tileCol + tileRow + 2);
+
+        if (variant == 0) {
+          final int pleats = minTile >= 16 ? 16 : 12;
+          final double pAngle = (2.0 * math.pi) / pleats;
+          final double norm = ((theta + math.pi) % pAngle) / pAngle;
+          final double saw = (norm - 0.5).abs() * 2.0;
+          final int pleatIdx = ((theta + math.pi) / pAngle).floor();
+          final double outerR = 0.78 + 0.16 * saw;
+
+          if (rad <= 0.18) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          } else if (showDetails && (rad - 0.42).abs() <= strokeW * 0.85) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (rad <= outerR) {
+            final bool onOuterRim = (outerR - rad) <= strokeW;
+            if (onOuterRim) {
+              buf.setInner(ir, ic, colA, _rolePrimary);
+            } else if (pleatIdx.isEven) {
+              buf.setInner(ir, ic, colA, _rolePrimary);
+            } else if (!singleFg) {
+              buf.setInner(ir, ic, colB, _roleSecondary);
+            } else if (showOrnate && (lx + ly).isEven) {
+              buf.setInner(ir, ic, colA, _roleSecondary);
+            }
+          } else if (showOrnate && ax > 0.78 && ay > 0.78) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          }
+        } else if (variant == 1) {
+          const int rays = 8;
+          const double sectorA = (2.0 * math.pi) / rays;
+          final double rel = ((theta + math.pi) % sectorA) - sectorA * 0.5;
+          final double absRel = rel.abs() / (sectorA * 0.5);
+          final int rayIdx = ((theta + math.pi) / sectorA).floor();
+          final bool isMajorRay = rayIdx.isEven;
+          final double maxReach = isMajorRay ? 0.94 : (showDetails ? 0.68 : 0.94);
+          final double starWall =
+              (0.24 + (maxReach - 0.24) * (1.0 - absRel * 0.92));
+
+          if (rad <= 0.16) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          } else if (rad <= starWall) {
+            final bool onRidge = absRel < 0.14;
+            final bool lightSide = rel >= 0;
+            if (onRidge && showOrnate) {
+              buf.setInner(ir, ic, colC, _roleAccent);
+            } else if (lightSide) {
+              buf.setInner(ir, ic, colA, _rolePrimary);
+            } else if (!singleFg) {
+              buf.setInner(ir, ic, colB, _roleSecondary);
+            } else if ((starWall - rad) <= strokeW) {
+              buf.setInner(ir, ic, colA, _rolePrimary);
+            }
+          }
+        } else if (variant == 2) {
+          final double u = math.min(ax, ay);
+          final double v = math.max(ax, ay);
+          final double diagDist = (ax - ay).abs();
+          final double petalAxis = (ax + ay) * 0.70710678;
+          final double loopWidth =
+              0.28 * math.sin((petalAxis.clamp(0.0, 1.15) / 1.15) * math.pi);
+          final bool onDiagScroll =
+              petalAxis >= 0.16 &&
+              petalAxis <= 1.08 &&
+              (diagDist - loopWidth).abs() <= strokeW * 0.85;
+          final bool onCardScroll =
+              showDetails &&
+              v >= 0.18 &&
+              v <= 0.90 &&
+              (u - 0.20 * math.sin(((v - 0.18) / 0.72) * math.pi)).abs() <=
+                  strokeW * 0.75;
+          final bool onCornerFrame =
+              showOrnate && (ax > 0.88 || ay > 0.88) && (ax + ay > 1.45);
+
+          if (rad <= 0.14) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          } else if (onDiagScroll) {
+            buf.setInner(ir, ic, colA, _rolePrimary);
+          } else if (onCardScroll) {
+            buf.setInner(ir, ic, singleFg ? colA : colB, _roleSecondary);
+          } else if (onCornerFrame) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          }
+        } else {
+          final double ny = (ly + 0.5) / th;
+          final bool onCord = ax <= strokeW * 0.65 && ny <= 0.20;
+          final bool onCap =
+              ((ny - 0.20).abs() <= strokeW * 0.6 ||
+                  (ny - 0.78).abs() <= strokeW * 0.6) &&
+              ax <= 0.34;
+          final double bodyDy = (ny - 0.49) / 0.29;
+          final double bodyRad =
+              math.sqrt((dx / 0.72) * (dx / 0.72) + bodyDy * bodyDy);
+          final bool inLantern = ny > 0.20 && ny < 0.78 && bodyRad <= 1.0;
+          final bool onTassel =
+              ny >= 0.79 &&
+              ny <= 0.96 &&
+              ax <= 0.26 * (0.4 + 0.6 * ((ny - 0.79) / 0.17)) &&
+              (!showDetails || (lx % 2 == 0) || ny < 0.85);
+
+          if (onCord || onCap) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (inLantern) {
+            final bool onRib =
+                (bodyRad >= 1.0 - strokeW * 1.1) ||
+                (ax <= strokeW * 0.65) ||
+                (showDetails && ((dx.abs() - 0.36).abs() <= strokeW * 0.55)) ||
+                (showOrnate && (ny - 0.49).abs() <= strokeW * 0.55);
+            if (onRib) {
+              buf.setInner(ir, ic, colA, _rolePrimary);
+            } else if (!singleFg) {
+              buf.setInner(
+                ir,
+                ic,
+                ((ny * 5).floor().isEven) ? colB : colC,
+                _roleSecondary,
+              );
+            }
+          } else if (onTassel) {
+            buf.setInner(ir, ic, colC, _roleAccent);
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8F. Church Canopy (Radiating Paper-Strip Ceiling, Cut-Paper Lace & Altar)
+  // ---------------------------------------------------------------------------
+
+  static void _generateRibbonCanopy({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int strokeW = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
+    final int h = buf.innerRows;
+    final int w = buf.innerCols;
+    final double cx = (w - 1) * 0.5;
+    final double cy = (h - 1) * 0.5;
+    final double halfSpan = math.max(3.0, math.min(w, h) * 0.49);
+    final double stripPx = 0.85 + (strokeW - 1) * 0.55;
+
+    if (variant == 0) {
+      final int spokes =
+          ((cfg.tileWidth + cfg.tileHeight) * 0.5 >= 18 && math.min(w, h) >= 24)
+          ? 16
+          : 8;
+      final double sectorA = (2.0 * math.pi) / spokes;
+      final double bandStep =
+          math.max(0.18, ((cfg.tileWidth + cfg.tileHeight) * 0.5) / 48.0).clamp(
+            0.18,
+            0.38,
+          );
+
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = c - cx;
+          final double dy = r - cy;
+          final double dist = math.sqrt(dx * dx + dy * dy);
+          final double rNorm = dist / halfSpan;
+          final double theta = math.atan2(dy, dx);
+          final double sectorPhase = ((theta + math.pi) % sectorA) / sectorA;
+          final int sectorIdx = ((theta + math.pi) / sectorA).floor();
+          final double spokeDist =
+              math.min(sectorPhase, 1.0 - sectorPhase) * dist * sectorA;
+
+          final double sag = 0.09 * math.sin(sectorPhase * math.pi);
+          final bool onSwag1 = ((rNorm + sag) - 0.86).abs() * halfSpan <= stripPx;
+          final bool onSwag2 =
+              showDetails &&
+              ((rNorm + sag * 0.8) - (0.86 - bandStep)).abs() * halfSpan <=
+                  stripPx * 0.9;
+          final bool onSwag3 =
+              showOrnate &&
+              ((rNorm + sag * 0.5) - (0.86 - bandStep * 2)).abs() * halfSpan <=
+                  stripPx * 0.8;
+          final bool onSpoke = rNorm >= 0.14 && spokeDist <= stripPx * 0.82;
+          final bool onCenterStar =
+              rNorm <= 0.18 &&
+              (rNorm <= 0.10 || (sectorPhase - 0.5).abs() > 0.25);
+
+          if (onCenterStar) {
+            buf.setInner(r, c, craft.accent, _roleAccent);
+          } else if (onSpoke) {
+            buf.setInner(
+              r,
+              c,
+              singleFg ? craft.primary : craft.colorAt(sectorIdx),
+              _rolePrimary,
+            );
+          } else if (onSwag1 || onSwag2 || onSwag3) {
+            final int bandId = onSwag1 ? 1 : (onSwag2 ? 2 : 3);
+            buf.setInner(
+              r,
+              c,
+              singleFg ? craft.primary : craft.colorAt(sectorIdx + bandId),
+              _roleSecondary,
+            );
+          } else if (showOrnate &&
+              !singleFg &&
+              rNorm > 0.90 &&
+              (sectorPhase - 0.5).abs() < 0.24) {
+            buf.setInner(r, c, craft.colorAt(sectorIdx + 2), _roleExtra);
+          }
+        }
+      }
+      return;
+    }
+
+    if (variant == 1) {
+      final double ringStep = math.max(
+        2.5,
+        ((cfg.tileWidth + cfg.tileHeight) * 0.5) * 0.28,
+      );
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = (c - cx).abs();
+          final double dy = (r - cy).abs();
+          final double cheb = math.max(dx, dy);
+          final double manh = dx + dy;
+          final double rad = math.sqrt(dx * dx + dy * dy);
+          final double theta = math.atan2(dy, dx);
+          final double scallop =
+              halfSpan * (0.88 + 0.08 * math.cos(theta * 12.0));
+
+          if (rad > scallop) continue;
+
+          final bool isPunchDot =
+              ((cheb % ringStep) < ringStep * 0.42 &&
+                  ((dx - dy).abs() < 1.2 || dx < 1.0 || dy < 1.0)) ||
+              (showDetails &&
+                  (manh % (ringStep * 1.4)) < ringStep * 0.55 &&
+                  ((dx.round() + dy.round()).isEven));
+          if (isPunchDot) continue;
+
+          final int ringIdx = (rad / ringStep).floor();
+          if (rad <= halfSpan * 0.14) {
+            buf.setInner(r, c, craft.accent, _roleAccent);
+          } else if (singleFg) {
+            if ((rad - scallop).abs() <= stripPx || ringIdx.isEven) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            }
+          } else {
+            buf.setInner(
+              r,
+              c,
+              craft.colorAt(ringIdx),
+              (ringIdx % 3) + 1,
+            );
+          }
+        }
+      }
+      return;
+    }
+
+    if (variant == 3) {
+      final int strandStep = math.max(2, strokeW + 1);
+      for (int r = 0; r < h; r++) {
+        final double ny = r / math.max(1, h - 1);
+        for (int c = 0; c < w; c++) {
+          final double nx = (c - cx).abs() / math.max(1.0, cx);
+          final double archDrop = 0.18 + 0.42 * nx * nx;
+          final double innerSwag =
+              0.12 + 0.24 * math.sin(nx * math.pi * 2.0).abs();
+          final bool inValance = ny <= archDrop;
+          final bool onValanceRim = (ny - archDrop).abs() * h <= stripPx * 1.2;
+
+          final double streamerBottom = 0.94 - 0.34 * (1.0 - nx);
+          final bool onStreamerCol = (c % strandStep) == 0;
+          final bool inStreamer =
+              !inValance && onStreamerCol && ny <= streamerBottom;
+          final bool isDropGem =
+              !inValance &&
+              onStreamerCol &&
+              (ny - streamerBottom).abs() * h <= 1.2;
+
+          final double centerDist = math.sqrt(
+            nx * nx * 2.4 + (ny - 0.56) * (ny - 0.56) * 2.4,
+          );
+          final bool onCenterStar =
+              centerDist <= 0.24 &&
+              (nx * 1.4 < 0.08 ||
+                  (ny - 0.56).abs() < 0.06 ||
+                  centerDist < 0.12);
+
+          if (onCenterStar) {
+            buf.setInner(r, c, craft.accent, _roleAccent);
+          } else if (onValanceRim ||
+              (inValance && (ny - innerSwag).abs() * h <= stripPx)) {
+            buf.setInner(r, c, craft.primary, _rolePrimary);
+          } else if (inValance && !singleFg) {
+            final int band = (nx * 4).floor();
+            buf.setInner(
+              r,
+              c,
+              craft.colorAt(1 + (band % math.max(1, craft.count - 1))),
+              _roleSecondary,
+            );
+          } else if (isDropGem && showDetails) {
+            buf.setInner(r, c, craft.accent, _roleAccent);
+          } else if (inStreamer) {
+            final bool isBead = showOrnate && (r % 3 == 0);
+            buf.setInner(
+              r,
+              c,
+              isBead
+                  ? craft.accent
+                  : craft.colorAt((c ~/ strandStep) % craft.count),
+              _roleSecondary,
+            );
+          }
+        }
+      }
+      return;
+    }
+
+    final int tw = math.max(8, cfg.tileWidth);
+    final int th = math.max(8, cfg.tileHeight);
+    final double ribW = (0.16 + (strokeW - 1) * 0.05).clamp(0.14, 0.34);
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: false,
+      fitRows: true,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double u = (lx + 0.5) / tw;
+        final double v = ((ly + 0.5) / th) * 2.0 - 1.0;
+        final double wave1 = 0.54 * math.sin(u * 2.0 * math.pi);
+        final double wave2 = -wave1;
+        final bool onBraid1 = (v - wave1).abs() <= ribW;
+        final bool onBraid2 = (v - wave2).abs() <= ribW;
+        final bool braid1Over = math.cos(u * 2.0 * math.pi) >= 0;
+
+        if (onBraid1 && onBraid2) {
+          buf.setInner(
+            ir,
+            ic,
+            braid1Over ? craft.primary : craft.secondary,
+            braid1Over ? _rolePrimary : _roleSecondary,
+          );
+        } else if (onBraid1) {
+          buf.setInner(ir, ic, craft.primary, _rolePrimary);
+        } else if (onBraid2) {
+          if (!singleFg || (lx + ly).isEven) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          }
+        } else if (showDetails &&
+            v.abs() < 0.16 &&
+            ((u - 0.25).abs() < 0.10 || (u - 0.75).abs() < 0.10)) {
+          buf.setInner(ir, ic, craft.accent, _roleAccent);
+        } else if (showOrnate && (ly == 0 || ly == th - 1)) {
+          buf.setInner(ir, ic, craft.primary, _rolePrimary);
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8G. Celtic & Lace Knot (Woven Plait, Triquetra Ring, Shield Knot & Loops)
+  // ---------------------------------------------------------------------------
+
+  static void _generateCelticKnotwork({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int tw = math.max(8, cfg.tileWidth);
+    final int th = math.max(8, cfg.tileHeight);
+    final double ribTol =
+        (0.11 + (cfg.strokeThickness - 1) * 0.035).clamp(0.09, 0.30);
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: variant == 1 || variant == 2,
+      fitRows: variant != 3,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double u = ((lx + 0.5) / tw) * 2.0 - 1.0;
+        final double v = ((ly + 0.5) / th) * 2.0 - 1.0;
+        final double ax = u.abs();
+        final double ay = v.abs();
+
+        if (variant == 0) {
+          final double w1 = 0.55 * math.sin((u + 0.5) * math.pi);
+          final double w2 = 0.55 * math.sin((u - 0.5) * math.pi);
+          final bool on1 = (v - w1).abs() <= ribTol * 1.25;
+          final bool on2 = (v - w2).abs() <= ribTol * 1.25;
+          final bool over1 = math.cos(u * math.pi) >= 0;
+          final bool onRail = showOrnate && (ay > 0.88);
+          if (onRail) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (on1 && on2) {
+            buf.setInner(
+              ir,
+              ic,
+              over1 ? craft.primary : craft.secondary,
+              over1 ? _rolePrimary : _roleSecondary,
+            );
+          } else if (on1) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (on2 && (!singleFg || (lx + ly).isEven)) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          } else if (showDetails && ax + ay < 0.24) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          }
+        } else if (variant == 1) {
+          final double rad = math.sqrt(u * u + v * v);
+          final bool onHalo = (rad - 0.72).abs() <= ribTol;
+          final double dA = math.sqrt((u - 0.32) * (u - 0.32) + v * v);
+          final double dB = math.sqrt((u + 0.32) * (u + 0.32) + v * v);
+          final double dC = math.sqrt(u * u + (v - 0.32) * (v - 0.32));
+          final double dD = math.sqrt(u * u + (v + 0.32) * (v + 0.32));
+          final bool onLobeH =
+              (dA - 0.44).abs() <= ribTol || (dB - 0.44).abs() <= ribTol;
+          final bool onLobeV =
+              (dC - 0.44).abs() <= ribTol || (dD - 0.44).abs() <= ribTol;
+
+          if (onLobeH && onLobeV) {
+            final bool hOver = (u * v >= 0);
+            buf.setInner(
+              ir,
+              ic,
+              hOver ? craft.primary : craft.secondary,
+              hOver ? _rolePrimary : _roleSecondary,
+            );
+          } else if (onLobeH) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onLobeV) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg ? craft.primary : craft.secondary,
+              _roleSecondary,
+            );
+          } else if (onHalo && showDetails) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg ? craft.primary : craft.accent,
+              _roleAccent,
+            );
+          }
+        } else if (variant == 2) {
+          final double sq = math.max(ax, ay);
+          final double diag = (ax + ay) * 0.70710678;
+          final bool onOuterSq = (sq - 0.78).abs() <= ribTol;
+          final bool onDiagSq = (diag - 0.78).abs() <= ribTol;
+          final double loopCorner = math.sqrt(
+            (ax - 0.56) * (ax - 0.56) + (ay - 0.56) * (ay - 0.56),
+          );
+          final bool onCornerLoop =
+              showDetails && (loopCorner - 0.24).abs() <= ribTol * 0.85;
+
+          if (onOuterSq && onDiagSq) {
+            buf.setInner(
+              ir,
+              ic,
+              (ax > ay) ? craft.primary : craft.secondary,
+              _rolePrimary,
+            );
+          } else if (onOuterSq) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onDiagSq) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg ? craft.primary : craft.secondary,
+              _roleSecondary,
+            );
+          } else if (onCornerLoop) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (showOrnate && sq < 0.20) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          }
+        } else {
+          final double d1 = ((ax - 0.45).abs() + ay);
+          final double d2 = (ax + (ay - 0.45).abs());
+          final bool onLoop1 = (d1 - 0.45).abs() <= ribTol;
+          final bool onLoop2 = (d2 - 0.45).abs() <= ribTol;
+          if (onLoop1 && onLoop2) {
+            final bool oneOver = ((lx + ly) ~/ 2).isEven;
+            buf.setInner(
+              ir,
+              ic,
+              oneOver ? craft.primary : craft.secondary,
+              _rolePrimary,
+            );
+          } else if (onLoop1) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onLoop2) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg ? craft.primary : craft.secondary,
+              _roleSecondary,
+            );
+          } else if (showDetails && (ax + ay) < 0.22) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          }
+        }
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8H. Rangoli & Kolam (Lotus Rangoli, Sikku Loop, Diya Star & Kolam Lattice)
+  // ---------------------------------------------------------------------------
+
+  static void _generateRangoliKolam({
+    required _StitchBuffer buf,
+    required RandomPatternConfig cfg,
+    required _CraftPalette craft,
+    required math.Random rng,
+  }) {
+    final int variant = _pickVariant(4, cfg, rng);
+    final bool singleFg = craft.count == 1;
+    final bool showDetails = cfg.complexity != PatternComplexity.simple;
+    final bool showOrnate = cfg.complexity == PatternComplexity.intricate;
+    final int strokeW = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
+
+    if (variant == 0 || variant == 2) {
+      final int h = buf.innerRows;
+      final int w = buf.innerCols;
+      final double cx = (w - 1) * 0.5;
+      final double cy = (h - 1) * 0.5;
+      final double radius = math.max(3.0, math.min(w, h) * 0.48);
+      final double linePx = 0.85 + (strokeW - 1) * 0.48;
+      final int petals =
+          ((cfg.tileWidth + cfg.tileHeight) * 0.5 >= 18) ? 16 : 8;
+
+      for (int r = 0; r < h; r++) {
+        for (int c = 0; c < w; c++) {
+          final double dx = c - cx;
+          final double dy = r - cy;
+          final double dist = math.sqrt(dx * dx + dy * dy);
+          final double rNorm = dist / radius;
+          final double theta = math.atan2(dy, dx);
+
+          if (variant == 0) {
+            final double pWave = math.sin(theta * (petals * 0.5)).abs();
+            final double outerCurve = 0.68 + 0.24 * pWave;
+            final double midCurve = 0.34 + 0.16 * math.cos(theta * 4.0).abs();
+            final int pIdx =
+                ((theta + math.pi) / (2.0 * math.pi) * (petals * 0.5)).floor();
+
+            if (rNorm <= 0.12) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            } else if ((rNorm - midCurve).abs() * radius <= linePx ||
+                (rNorm - outerCurve).abs() * radius <= linePx) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (rNorm < midCurve && !singleFg) {
+              buf.setInner(r, c, craft.secondary, _roleSecondary);
+            } else if (rNorm < outerCurve) {
+              if (!singleFg) {
+                buf.setInner(
+                  r,
+                  c,
+                  craft.colorAt(1 + (pIdx % math.max(1, craft.count - 1))),
+                  _roleSecondary,
+                );
+              } else if (pIdx.isEven && (r + c).isEven) {
+                buf.setInner(r, c, craft.primary, _roleSecondary);
+              }
+            } else if (showDetails &&
+                (rNorm - 0.96).abs() * radius <= linePx &&
+                (pWave < 0.28 || showOrnate)) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            }
+          } else {
+            const double sec = (2.0 * math.pi) / 8.0;
+            final double phase = ((theta + math.pi) % sec) / sec;
+            final double flame = (phase - 0.5).abs() * 2.0;
+            final int ray = ((theta + math.pi) / sec).floor();
+            final double starR = 0.52 + 0.40 * (1.0 - flame);
+            final bool onStar = (rNorm - starR).abs() * radius <= linePx;
+            final bool onInnerRing = (rNorm - 0.30).abs() * radius <= linePx;
+            final bool onDiyaFlame =
+                showDetails &&
+                rNorm > 0.54 &&
+                rNorm < 0.86 &&
+                flame < 0.24;
+
+            if (rNorm <= 0.13) {
+              buf.setInner(r, c, craft.accent, _roleAccent);
+            } else if (onStar || onInnerRing) {
+              buf.setInner(r, c, craft.primary, _rolePrimary);
+            } else if (onDiyaFlame) {
+              buf.setInner(
+                r,
+                c,
+                singleFg ? craft.primary : craft.accent,
+                _roleAccent,
+              );
+            } else if (rNorm < starR && !singleFg) {
+              buf.setInner(
+                r,
+                c,
+                craft.colorAt(1 + (ray % math.max(1, craft.count - 1))),
+                _roleSecondary,
+              );
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    final int tw = math.max(8, cfg.tileWidth);
+    final int th = math.max(8, cfg.tileHeight);
+    final double tol = (0.10 + (strokeW - 1) * 0.05).clamp(0.09, 0.28);
+
+    _forEachTileCell(
+      buf: buf,
+      cfg: cfg,
+      tw: tw,
+      th: th,
+      fitCols: variant == 1,
+      fitRows: variant == 1,
+      onCell: (int ir, int ic, int lx, int ly, int tileRow, int tileCol) {
+        final double u = ((lx + 0.5) / tw) * 2.0 - 1.0;
+        final double v = ((ly + 0.5) / th) * 2.0 - 1.0;
+        final double ax = u.abs();
+        final double ay = v.abs();
+        final double rad = math.sqrt(u * u + v * v);
+
+        if (variant == 1) {
+          final double dLeft = math.sqrt((u + 0.45) * (u + 0.45) + v * v);
+          final double dRight = math.sqrt((u - 0.45) * (u - 0.45) + v * v);
+          final double dTop = math.sqrt(u * u + (v + 0.45) * (v + 0.45));
+          final double dBot = math.sqrt(u * u + (v - 0.45) * (v - 0.45));
+          final bool onHLoop =
+              (dLeft - 0.42).abs() <= tol || (dRight - 0.42).abs() <= tol;
+          final bool onVLoop =
+              (dTop - 0.42).abs() <= tol || (dBot - 0.42).abs() <= tol;
+          final bool onPulliDot =
+              showDetails &&
+              (dLeft < 0.14 || dRight < 0.14 || dTop < 0.14 || dBot < 0.14);
+
+          if (onPulliDot) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (onHLoop) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (onVLoop) {
+            buf.setInner(
+              ir,
+              ic,
+              singleFg ? craft.primary : craft.secondary,
+              _roleSecondary,
+            );
+          } else if (showOrnate && rad < 0.16) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          }
+        } else {
+          final double manh = ax + ay;
+          final bool onKambi =
+              (manh - 0.85).abs() <= tol ||
+              (showDetails && (rad - 0.48).abs() <= tol);
+          final bool onDot =
+              (ax < 0.14 && ay < 0.14) ||
+              (showDetails && (ax - 0.55).abs() < 0.11 && (ay - 0.55).abs() < 0.11);
+
+          if (onDot) {
+            buf.setInner(ir, ic, craft.accent, _roleAccent);
+          } else if (onKambi) {
+            buf.setInner(ir, ic, craft.primary, _rolePrimary);
+          } else if (!singleFg && showOrnate && rad < 0.42 && (ax < 0.15 || ay < 0.15)) {
+            buf.setInner(ir, ic, craft.secondary, _roleSecondary);
+          }
+        }
+      },
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -2673,7 +5149,7 @@ abstract final class RandomPatternGenerator {
     final double hx = math.max(1.0, tw * 0.5);
     final double hy = math.max(1.0, th * 0.5);
     final int minTile = math.min(tw, th);
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final double strokeBoost = (cfg.strokeThickness - 1) * 0.055;
     final bool showTrellis =
         cfg.complexity == PatternComplexity.intricate ||
@@ -2684,14 +5160,14 @@ abstract final class RandomPatternGenerator {
     for (int r = 0; r < h; r++) {
       for (int c = 0; c < w; c++) {
         final double dcGlobal = c - midC;
-        final int tileCol = (dcGlobal / strideW + 1e-6).round();
+        final int tileCol = _symTileIndex(dcGlobal, strideW);
         final double localC = dcGlobal - tileCol * strideW;
 
         final double rowShift = (cfg.halfDropOffset && tileCol.abs().isOdd)
             ? (strideH * 0.5)
             : 0.0;
         final double drGlobal = (r - midR) - rowShift;
-        final int tileRow = (drGlobal / strideH + 1e-6).round();
+        final int tileRow = _symTileIndex(drGlobal, strideH);
         final double localR = drGlobal - tileRow * strideH;
 
         final double ax = localC.abs();
@@ -2903,7 +5379,7 @@ abstract final class RandomPatternGenerator {
     final double aspectBias = cfg.linkTileDimensions
         ? 1.0
         : (cfg.tileWidth / cfg.tileHeight).clamp(0.55, 1.85);
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
 
     final bool hasInnerFrame =
         math.min(w, h) >= 12 && cfg.complexity != PatternComplexity.simple;
@@ -3061,7 +5537,7 @@ abstract final class RandomPatternGenerator {
     final double lateralReach = cfg.linkTileDimensions
         ? math.max(2.5, halfMinor * 0.84)
         : math.min(halfMinor - 0.3, math.max(2.5, minorTile * 0.55));
-    final int grammar = rng.nextInt(4);
+    final int grammar = _pickVariant(4, cfg, rng);
     final double strokeExt = (cfg.strokeThickness - 1) * 0.45;
 
     void plot(int u, int v, Color color, int role) {
@@ -3263,7 +5739,7 @@ abstract final class RandomPatternGenerator {
     final int w = buf.innerCols;
     final int tw = math.max(3, cfg.tileWidth);
     final int th = math.max(3, cfg.tileHeight);
-    final int variant = rng.nextInt(4);
+    final int variant = _pickVariant(4, cfg, rng);
     final int bandThickness = math.max(1, (cfg.strokeThickness + 1) ~/ 2);
     final int bandGap = cfg.motifSpacing > 0 ? math.min(3, cfg.motifSpacing) : 0;
 
@@ -3487,20 +5963,20 @@ abstract final class RandomPatternGenerator {
     final double midC = (w - 1) * 0.5;
     final int minTile = math.min(tw, th);
     final double maxR = math.max(1.5, minTile * 0.46);
-    final int grammar = rng.nextInt(3);
+    final int grammar = _pickVariant(3, cfg, rng);
     final double strokeBoost = (cfg.strokeThickness - 1) * 0.35;
 
     for (int r = 0; r < h; r++) {
       for (int c = 0; c < w; c++) {
         final double dcGlobal = c - midC;
-        final int tileCol = (dcGlobal / strideW + 1e-6).round();
+        final int tileCol = _symTileIndex(dcGlobal, strideW);
         final double localC = dcGlobal - tileCol * strideW;
 
         final double rowShift = (cfg.halfDropOffset && tileCol.abs().isOdd)
             ? (strideH * 0.5)
             : 0.0;
         final double drGlobal = (r - midR) - rowShift;
-        final int tileRow = (drGlobal / strideH + 1e-6).round();
+        final int tileRow = _symTileIndex(drGlobal, strideH);
         final double localR = drGlobal - tileRow * strideH;
 
         final double ax = localC.abs();
@@ -3687,7 +6163,12 @@ abstract final class RandomPatternGenerator {
     final int shafts = math.min(math.max(tileW, tileH), maxShafts).clamp(2, 8);
     final Int32List threading = _buildDraftSequence(tileW, shafts, rng);
     final Int32List treadling = _buildDraftSequence(tileH, shafts, rng);
-    final List<bool> tieUp = _buildTieUpMatrix(shafts, rng);
+    final int tieVariant = _pickVariant(4, cfg, rng);
+    final List<bool> tieUp = _buildTieUpMatrix(
+      shafts,
+      rng,
+      structureOverride: tieVariant,
+    );
 
     bool hasWarpUp = false;
     bool hasWeftUp = false;
@@ -3702,14 +6183,34 @@ abstract final class RandomPatternGenerator {
       }
     }
     final bool fallbackChecker = !hasWarpUp || !hasWeftUp;
+    final _TileAxisPlan colPlan = _planTileAxis(
+      innerLen: w,
+      tileLen: tileW,
+      spacing: spacing,
+      fitComplete: false,
+    );
+    final _TileAxisPlan rowPlan = _planTileAxis(
+      innerLen: h,
+      tileLen: tileH,
+      spacing: spacing,
+      fitComplete: false,
+    );
 
-    for (int r = 0; r < h; r++) {
-      final int ly = r % strideH;
+    for (
+      int r = rowPlan.marginStart;
+      r < rowPlan.marginStart + rowPlan.activeLen;
+      r++
+    ) {
+      final int ly = ((r - rowPlan.marginStart) + rowPlan.offset) % strideH;
       if (ly >= tileH) continue;
       final int tr = (ly ~/ ribSize) % tileH;
       final int treadleOffset = treadling[tr] * shafts;
-      for (int c = 0; c < w; c++) {
-        final int lx = c % strideW;
+      for (
+        int c = colPlan.marginStart;
+        c < colPlan.marginStart + colPlan.activeLen;
+        c++
+      ) {
+        final int lx = ((c - colPlan.marginStart) + colPlan.offset) % strideW;
         if (lx >= tileW) continue;
         final int tc = (lx ~/ ribSize) % tileW;
         final bool isWarp = fallbackChecker
@@ -3812,9 +6313,13 @@ abstract final class RandomPatternGenerator {
     return seq;
   }
 
-  static List<bool> _buildTieUpMatrix(int shafts, math.Random rng) {
+  static List<bool> _buildTieUpMatrix(
+    int shafts,
+    math.Random rng, {
+    int? structureOverride,
+  }) {
     final List<bool> tieUp = List<bool>.filled(shafts * shafts, false);
-    final int structure = rng.nextInt(4);
+    final int structure = structureOverride ?? rng.nextInt(4);
     switch (structure) {
       case 0:
         final int floatLen = 1 + rng.nextInt(math.max(1, shafts - 1));
@@ -3928,12 +6433,27 @@ abstract final class RandomPatternGenerator {
         final int dR = halfR - 1;
         final int dC = halfC - 1;
         if (dR > 0 && dC > 0) {
-          for (int r = 0; r < halfR; r++) {
-            for (int c = 0; c < halfC; c++) {
-              if (r * dC > c * dR) {
-                final int fr = dR == dC ? c : (c * dR) ~/ dC;
-                final int fc = dR == dC ? r : (r * dC + dR - 1) ~/ dR;
-                buf.copyInner(fr, fc, r, c);
+          if (dR == dC) {
+            for (int r = 0; r < halfR; r++) {
+              for (int c = 0; c < halfC; c++) {
+                if (r > c) {
+                  buf.copyInner(c, r, r, c);
+                }
+              }
+            }
+          } else {
+            // Proportional octant fold so 8-way radial works cleanly on rectangular charts too.
+            for (int r = 0; r < halfR; r++) {
+              for (int c = 0; c < halfC; c++) {
+                if (r * dC > c * dR) {
+                  final int srcR = ((c * dR) / dC).round().clamp(0, halfR - 1);
+                  final int minC = dR > 0 ? ((srcR * dC) / dR).ceil() : 0;
+                  final int srcC = math.max(
+                    minC,
+                    ((r * dC) / dR).round(),
+                  ).clamp(0, halfC - 1);
+                  buf.copyInner(srcR, srcC, r, c);
+                }
               }
             }
           }
@@ -4110,9 +6630,16 @@ abstract final class RandomPatternGenerator {
         final int dR = halfR - 1;
         final int dC = halfC - 1;
         if (dR > 0 && dC > 0 && ir * dC > ic * dR) {
-          final int fr = dR == dC ? ic : (ic * dR) ~/ dC;
-          final int fc = dR == dC ? ir : (ir * dC + dR - 1) ~/ dR;
-          return (sr: fr, sc: fc);
+          if (dR == dC) {
+            return (sr: ic, sc: ir);
+          }
+          final int srcR = ((ic * dR) / dC).round().clamp(0, halfR - 1);
+          final int minC = ((srcR * dC) / dR).ceil();
+          final int srcC = math.max(
+            minC,
+            ((ir * dC) / dR).round(),
+          ).clamp(0, halfC - 1);
+          return (sr: srcR, sc: srcC);
         }
         return (sr: ir, sc: ic);
     }
@@ -4139,6 +6666,18 @@ abstract final class RandomPatternGenerator {
     final int high = (al * bh + ah * bl) & 0xFFFF;
     return (high * 65536 + al * bl) & 0xFFFFFFFF;
   }
+}
+
+class _TileAxisPlan {
+  const _TileAxisPlan({
+    required this.marginStart,
+    required this.activeLen,
+    required this.offset,
+  });
+
+  final int marginStart;
+  final int activeLen;
+  final int offset;
 }
 
 class _CraftPalette {
@@ -4342,7 +6881,18 @@ void _generateTextPattern({
   final List<String> rawLines = cfg.customText
       .toUpperCase()
       .split('\n')
-      .map((String l) => l.trimRight())
+      .map((String l) {
+        final StringBuffer sb = StringBuffer();
+        for (int i = 0; i < l.length; i++) {
+          final String ch = l[i];
+          if (_font5x7.containsKey(ch)) {
+            sb.write(ch);
+          } else if (ch == '\t') {
+            sb.write(' ');
+          }
+        }
+        return sb.toString().trimRight();
+      })
       .toList(growable: false);
   if (rawLines.isEmpty || rawLines.every((String l) => l.isEmpty)) {
     return;
@@ -4358,6 +6908,7 @@ void _generateTextPattern({
     RandomPatternConfig.minTextLineSpacing,
     RandomPatternConfig.maxTextLineSpacing,
   );
+  final int boldExtra = math.max(0, (cfg.strokeThickness - 1) ~/ 2).clamp(0, 3);
 
   int scale = cfg.textScale.clamp(
     RandomPatternConfig.minTextScale,
@@ -4365,18 +6916,32 @@ void _generateTextPattern({
   );
 
   List<String> lines = const <String>[];
-  int charW = baseCharW * scale;
-  int charH = baseCharH * scale;
+  int charW = baseCharW * scale + boldExtra;
+  int charH = baseCharH * scale + boldExtra;
   int totalH = 0;
+  int decoLeft = 0;
+  int decoTop = 0;
+  int decoRight = 0;
+  int decoBottom = 0;
 
   while (true) {
-    charW = baseCharW * scale;
-    charH = baseCharH * scale;
+    charW = baseCharW * scale + boldExtra;
+    charH = baseCharH * scale + boldExtra;
+    decoLeft = cfg.textDecoration == PatternTextDecoration.outline ? 1 : 0;
+    decoTop = cfg.textDecoration == PatternTextDecoration.outline ? 1 : 0;
+    decoRight = cfg.textDecoration == PatternTextDecoration.outline
+        ? 1
+        : (cfg.textDecoration == PatternTextDecoration.shadow
+              ? math.max(1, (scale + 1) ~/ 2)
+              : 0);
+    decoBottom = decoRight;
+    final int decoExtraW = decoLeft + decoRight;
+    final int decoExtraH = decoTop + decoBottom;
+    final int availCols = math.max(1, buf.innerCols - decoExtraW);
+
     lines = _wrapTextLines(
       rawLines: rawLines,
-      maxCols: cfg.textFitToCanvas || cfg.textRepeatTile
-          ? buf.innerCols
-          : 100000,
+      maxCols: cfg.textFitToCanvas || cfg.textRepeatTile ? availCols : 100000,
       charW: charW,
       charGap: charGap,
     );
@@ -4388,11 +6953,11 @@ void _generateTextPattern({
       break;
     }
 
-    final bool fitsHeight = totalH <= buf.innerRows;
+    final bool fitsHeight = totalH + decoExtraH <= buf.innerRows;
     final bool fitsWidth = lines.every((String line) {
       if (line.isEmpty) return true;
       final int w = line.length * charW + (line.length - 1) * charGap;
-      return w <= buf.innerCols;
+      return w + decoExtraW <= buf.innerCols;
     });
 
     if ((fitsHeight && fitsWidth) || scale <= 1) {
@@ -4411,12 +6976,11 @@ void _generateTextPattern({
     return;
   }
 
-  final int boldExtra = math.max(0, (cfg.strokeThickness - 1) ~/ 2).clamp(0, 3);
-
   // Build reusable foreground raster of the text block so decoration (outline / shadow /
   // two-tone) and optional tiling repeat cleanly without clipping or overlap bugs.
-  final int blockW = maxLineW + boldExtra;
-  final int blockH = totalH + boldExtra;
+  // charW and charH already include boldExtra, so adjacent glyphs/lines never bleed.
+  final int blockW = maxLineW;
+  final int blockH = totalH;
   final List<Color?> fgBlock = List<Color?>.filled(blockW * blockH, null);
 
   int wordCounter = 0;
@@ -4498,11 +7062,7 @@ void _generateTextPattern({
   }
 
   // Paint text block (with optional outline / drop shadow) either once or tiled across canvas.
-  final int decoPad = cfg.textDecoration == PatternTextDecoration.outline
-      ? 1
-      : (cfg.textDecoration == PatternTextDecoration.shadow
-            ? math.max(1, (scale + 1) ~/ 2)
-            : 0);
+  final int decoPad = math.max(decoRight, decoLeft);
   final Color decoColor = craft.count >= 2 ? craft.secondary : craft.primary;
 
   void stampBlockAt(int originR, int originC) {
@@ -4580,15 +7140,18 @@ void _generateTextPattern({
     return;
   }
 
+  final int totalDecoW = blockW + decoLeft + decoRight;
+  final int totalDecoH = blockH + decoTop + decoBottom;
   final int startR = switch (cfg.textVerticalAlign) {
-    PatternTextVerticalAlign.top => decoPad,
-    PatternTextVerticalAlign.middle => (buf.innerRows - blockH) ~/ 2,
-    PatternTextVerticalAlign.bottom => buf.innerRows - blockH - decoPad,
+    PatternTextVerticalAlign.top => decoTop,
+    PatternTextVerticalAlign.middle =>
+      (buf.innerRows - totalDecoH) ~/ 2 + decoTop,
+    PatternTextVerticalAlign.bottom => buf.innerRows - blockH - decoBottom,
   };
   final int startC = switch (cfg.textAlign) {
-    PatternTextAlign.left => decoPad,
-    PatternTextAlign.center => (buf.innerCols - blockW) ~/ 2,
-    PatternTextAlign.right => buf.innerCols - blockW - decoPad,
+    PatternTextAlign.left => decoLeft,
+    PatternTextAlign.center => (buf.innerCols - totalDecoW) ~/ 2 + decoLeft,
+    PatternTextAlign.right => buf.innerCols - blockW - decoRight,
   };
   stampBlockAt(startR, startC);
 }

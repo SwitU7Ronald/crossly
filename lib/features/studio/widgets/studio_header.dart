@@ -32,11 +32,15 @@ class StudioHeader extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final StudioBreakpoint bp = ResponsiveLayout.breakpointOf(context);
-    final double buttonExtent = ResponsiveLayout.interactiveTargetSize(
+    final bool isShortHeight = MediaQuery.sizeOf(context).height < 420.0;
+    final double rawButtonExtent = ResponsiveLayout.interactiveTargetSize(
       context,
       desktopSize: 40.0,
     );
-    final double markSize = isCompact ? 24.0 : 28.0;
+    final double buttonExtent = isShortHeight
+        ? 36.0.clamp(36.0, rawButtonExtent)
+        : rawButtonExtent;
+    final double markSize = isCompact ? 22.0 : 28.0;
 
     final Widget brandRow = Row(
       mainAxisSize: MainAxisSize.min,
@@ -44,29 +48,62 @@ class StudioHeader extends StatelessWidget {
         CrosslyBrandMark(size: markSize),
         SizedBox(width: isCompact ? 8 : 10),
         Flexible(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                AppConstants.appName,
-                style: theme.textTheme.titleMedium?.copyWith(height: 1.15),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                AppConstants.appVersion,
-                key: const Key('header_app_version'),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
-                  height: 1.15,
-                  color: colorScheme.onSurfaceVariant,
+          child: isCompact
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        AppConstants.appName,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 15,
+                          height: 1.15,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      AppConstants.appVersion,
+                      key: const Key('header_app_version'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      AppConstants.appName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        height: 1.15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      AppConstants.appVersion,
+                      key: const Key('header_app_version'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.15,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
         ),
       ],
     );

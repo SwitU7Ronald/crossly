@@ -612,100 +612,230 @@ class ChartGridPainter extends CustomPainter {
     final double topStripHeight = ChartRulerMetrics.topStripHeight(
       textScale: textScale,
     );
+    final double bottomStripHeight = topStripHeight;
     final double leftStripWidth = ChartRulerMetrics.leftStripWidthForRows(
       rows,
       textScale: textScale,
     );
+    final double rightStripWidth = leftStripWidth;
     final double gridRight = gridLeft + gridWidth;
     final double gridBottom = gridTop + gridHeight;
+
+    final ({
+      bool showHorizontal,
+      bool showVertical,
+      double bottomReserve,
+      double rightReserve,
+    })
+    sb = ChartCanvasRepository.scrollbarVisibility(
+      repository: repository,
+      viewportSize: size,
+    );
+    final double rightEdge = math.max(0.0, size.width - sb.rightReserve);
+    final double bottomEdge = math.max(0.0, size.height - sb.bottomReserve);
 
     final bool showTop =
         gridRight > 0 &&
         gridLeft < size.width &&
         gridBottom > topStripHeight &&
         gridTop <= size.height;
+    final bool showBottom =
+        gridRight > 0 &&
+        gridLeft < size.width &&
+        gridBottom >= 0 &&
+        gridTop < bottomEdge - bottomStripHeight;
     final bool showLeft =
         gridBottom > 0 &&
         gridTop < size.height &&
         gridRight > leftStripWidth &&
         gridLeft <= size.width;
+    final bool showRight =
+        gridBottom > 0 &&
+        gridTop < size.height &&
+        gridRight >= 0 &&
+        gridLeft < rightEdge - rightStripWidth;
 
     final bool topClamped = showTop && gridTop < topStripHeight;
+    final bool bottomClamped =
+        showBottom && gridBottom > bottomEdge - bottomStripHeight;
     final bool leftClamped = showLeft && gridLeft < leftStripWidth;
+    final bool rightClamped =
+        showRight && gridRight > rightEdge - rightStripWidth;
 
     if (showTop) {
-      _paintTopRulerStrip(
+      _paintHorizontalRulerStrip(
         canvas: canvas,
         size: size,
         columns: columns,
         cellSize: cellSize,
         gridLeft: gridLeft,
-        gridTop: gridTop,
+        gridEdgeY: gridTop,
         gridRight: gridRight,
         stripHeight: topStripHeight,
         clamped: topClamped,
+        isTop: true,
+        clampedEdgeCoord: topStripHeight,
         minClipX: (topClamped && leftClamped) ? leftStripWidth : 0.0,
+        maxClipX: (topClamped && rightClamped)
+            ? (rightEdge - rightStripWidth)
+            : rightEdge,
+        drawOuterDivider: false,
+        textScale: textScale,
+      );
+    }
+
+    if (showBottom) {
+      _paintHorizontalRulerStrip(
+        canvas: canvas,
+        size: size,
+        columns: columns,
+        cellSize: cellSize,
+        gridLeft: gridLeft,
+        gridEdgeY: gridBottom,
+        gridRight: gridRight,
+        stripHeight: bottomStripHeight,
+        clamped: bottomClamped,
+        isTop: false,
+        clampedEdgeCoord: bottomEdge - bottomStripHeight,
+        minClipX: (bottomClamped && leftClamped) ? leftStripWidth : 0.0,
+        maxClipX: (bottomClamped && rightClamped)
+            ? (rightEdge - rightStripWidth)
+            : rightEdge,
+        drawOuterDivider: sb.bottomReserve > 0,
         textScale: textScale,
       );
     }
 
     if (showLeft) {
-      _paintLeftRulerStrip(
+      _paintVerticalRulerStrip(
         canvas: canvas,
         size: size,
         rows: rows,
         cellSize: cellSize,
-        gridLeft: gridLeft,
+        gridEdgeX: gridLeft,
         gridTop: gridTop,
         gridBottom: gridBottom,
         stripWidth: leftStripWidth,
         clamped: leftClamped,
-        minClipY: (topClamped && leftClamped) ? topStripHeight : 0.0,
+        isLeft: true,
+        clampedEdgeCoord: leftStripWidth,
+        minClipY: (leftClamped && topClamped) ? topStripHeight : 0.0,
+        maxClipY: (leftClamped && bottomClamped)
+            ? (bottomEdge - bottomStripHeight)
+            : bottomEdge,
+        drawOuterDivider: false,
+        textScale: textScale,
+      );
+    }
+
+    if (showRight) {
+      _paintVerticalRulerStrip(
+        canvas: canvas,
+        size: size,
+        rows: rows,
+        cellSize: cellSize,
+        gridEdgeX: gridRight,
+        gridTop: gridTop,
+        gridBottom: gridBottom,
+        stripWidth: rightStripWidth,
+        clamped: rightClamped,
+        isLeft: false,
+        clampedEdgeCoord: rightEdge - rightStripWidth,
+        minClipY: (rightClamped && topClamped) ? topStripHeight : 0.0,
+        maxClipY: (rightClamped && bottomClamped)
+            ? (bottomEdge - bottomStripHeight)
+            : bottomEdge,
+        drawOuterDivider: sb.rightReserve > 0,
         textScale: textScale,
       );
     }
 
     if (topClamped && leftClamped) {
-      final Rect cornerRect = Rect.fromLTWH(
-        0,
-        0,
-        leftStripWidth,
-        topStripHeight,
+      _paintClampedCornerCap(
+        canvas: canvas,
+        rect: Rect.fromLTWH(0, 0, leftStripWidth, topStripHeight),
+        isTop: true,
+        isLeft: true,
       );
-      final Paint cornerBg = Paint()
-        ..style = PaintingStyle.fill
-        ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.96);
-      canvas.drawRect(cornerRect, cornerBg);
-
-      final Paint borderPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..isAntiAlias = false
-        ..color = colorScheme.outline;
-      canvas.drawLine(
-        Offset(leftStripWidth - 0.5, 0),
-        Offset(leftStripWidth - 0.5, topStripHeight),
-        borderPaint,
+    }
+    if (topClamped && rightClamped) {
+      _paintClampedCornerCap(
+        canvas: canvas,
+        rect: Rect.fromLTWH(
+          rightEdge - rightStripWidth,
+          0,
+          rightStripWidth,
+          topStripHeight,
+        ),
+        isTop: true,
+        isLeft: false,
       );
-      canvas.drawLine(
-        Offset(0, topStripHeight - 0.5),
-        Offset(leftStripWidth, topStripHeight - 0.5),
-        borderPaint,
+    }
+    if (bottomClamped && leftClamped) {
+      _paintClampedCornerCap(
+        canvas: canvas,
+        rect: Rect.fromLTWH(
+          0,
+          bottomEdge - bottomStripHeight,
+          leftStripWidth,
+          bottomStripHeight,
+        ),
+        isTop: false,
+        isLeft: true,
+      );
+    }
+    if (bottomClamped && rightClamped) {
+      _paintClampedCornerCap(
+        canvas: canvas,
+        rect: Rect.fromLTWH(
+          rightEdge - rightStripWidth,
+          bottomEdge - bottomStripHeight,
+          rightStripWidth,
+          bottomStripHeight,
+        ),
+        isTop: false,
+        isLeft: false,
       );
     }
   }
 
-  void _paintTopRulerStrip({
+  void _paintClampedCornerCap({
+    required Canvas canvas,
+    required Rect rect,
+    required bool isTop,
+    required bool isLeft,
+  }) {
+    final Paint cornerBg = Paint()
+      ..style = PaintingStyle.fill
+      ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.96);
+    canvas.drawRect(rect, cornerBg);
+
+    final Paint borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..isAntiAlias = false
+      ..color = colorScheme.outline;
+    final double vx = isLeft ? rect.right - 0.5 : rect.left + 0.5;
+    final double hy = isTop ? rect.bottom - 0.5 : rect.top + 0.5;
+    canvas.drawLine(Offset(vx, rect.top), Offset(vx, rect.bottom), borderPaint);
+    canvas.drawLine(Offset(rect.left, hy), Offset(rect.right, hy), borderPaint);
+  }
+
+  void _paintHorizontalRulerStrip({
     required Canvas canvas,
     required Size size,
     required int columns,
     required double cellSize,
     required double gridLeft,
-    required double gridTop,
+    required double gridEdgeY,
     required double gridRight,
     required double stripHeight,
     required bool clamped,
+    required bool isTop,
+    required double clampedEdgeCoord,
     required double minClipX,
+    required double maxClipX,
+    required bool drawOuterDivider,
     required double textScale,
   }) {
     final TextPainter maxColPainter = _RulerLabelCache.getPainter(
@@ -718,10 +848,15 @@ class ChartGridPainter extends CustomPainter {
         ? 8.0
         : math.max(14.0, maxColPainter.width * 0.65);
 
-    final double stripBottom = clamped ? stripHeight : gridTop;
-    final double stripTop = stripBottom - stripHeight;
+    final double stripTop = isTop
+        ? ((clamped ? clampedEdgeCoord : gridEdgeY) - stripHeight)
+        : (clamped ? clampedEdgeCoord : gridEdgeY);
+    final double stripBottom = stripTop + stripHeight;
+    final double tickAnchorY = isTop ? stripBottom : stripTop;
+    final double tickDir = isTop ? -1.0 : 1.0;
+
     final double clipLeft = math.max(minClipX, gridLeft - edgeSlack);
-    final double clipRight = math.min(size.width, gridRight + edgeSlack);
+    final double clipRight = math.min(maxClipX, gridRight + edgeSlack);
     if (clipRight <= clipLeft) {
       return;
     }
@@ -730,9 +865,15 @@ class ChartGridPainter extends CustomPainter {
     canvas.clipRect(
       Rect.fromLTRB(
         clipLeft,
-        clamped ? 0.0 : math.max(0.0, stripTop - 4.0),
+        isTop
+            ? (clamped ? 0.0 : math.max(0.0, stripTop - 4.0))
+            : stripTop,
         clipRight,
-        stripBottom,
+        isTop
+            ? stripBottom
+            : (clamped
+                  ? stripBottom
+                  : math.min(size.height, stripBottom + 4.0)),
       ),
     );
 
@@ -744,7 +885,7 @@ class ChartGridPainter extends CustomPainter {
         Rect.fromLTRB(
           math.max(minClipX, gridLeft),
           stripTop,
-          math.min(size.width, gridRight),
+          math.min(maxClipX, gridRight),
           stripBottom,
         ),
         backdropPaint,
@@ -762,7 +903,12 @@ class ChartGridPainter extends CustomPainter {
             alpha: clamped ? 0.95 : 0.85,
           );
         canvas.drawRect(
-          Rect.fromLTRB(colLeft, stripTop + 1.0, colRight, stripBottom),
+          Rect.fromLTRB(
+            colLeft,
+            isTop ? stripTop + 1.0 : stripTop,
+            colRight,
+            isTop ? stripBottom : stripBottom - 1.0,
+          ),
           highlightPaint,
         );
       }
@@ -804,14 +950,14 @@ class ChartGridPainter extends CustomPainter {
         final bool isMajor = c == 0 || c == columns || c % preferredStep == 0;
         if (isMajor) {
           canvas.drawLine(
-            Offset(x, stripBottom - 4.5),
-            Offset(x, stripBottom),
+            Offset(x, tickAnchorY + tickDir * 4.5),
+            Offset(x, tickAnchorY),
             majorTickPaint,
           );
         } else {
           canvas.drawLine(
-            Offset(x, stripBottom - 2.5),
-            Offset(x, stripBottom),
+            Offset(x, tickAnchorY + tickDir * 2.5),
+            Offset(x, tickAnchorY),
             minorTickPaint,
           );
         }
@@ -823,8 +969,8 @@ class ChartGridPainter extends CustomPainter {
       final int startTick = ((firstCol + tickStep - 1) ~/ tickStep) * tickStep;
       if (firstCol == 0) {
         canvas.drawLine(
-          Offset(gridLeft, stripBottom - 4.5),
-          Offset(gridLeft, stripBottom),
+          Offset(gridLeft, tickAnchorY + tickDir * 4.5),
+          Offset(gridLeft, tickAnchorY),
           majorTickPaint,
         );
       }
@@ -835,20 +981,23 @@ class ChartGridPainter extends CustomPainter {
       ) {
         final double x = gridLeft + c * cellSize;
         canvas.drawLine(
-          Offset(x, stripBottom - 4.5),
-          Offset(x, stripBottom),
+          Offset(x, tickAnchorY + tickDir * 4.5),
+          Offset(x, tickAnchorY),
           majorTickPaint,
         );
       }
       if (endColTick == columns) {
         final double x = gridLeft + columns * cellSize;
         canvas.drawLine(
-          Offset(x, stripBottom - 4.5),
-          Offset(x, stripBottom),
+          Offset(x, tickAnchorY + tickDir * 4.5),
+          Offset(x, tickAnchorY),
           majorTickPaint,
         );
       }
     }
+
+    double labelTop(TextPainter tp) =>
+        isTop ? (stripBottom - 5.5 - tp.height) : (stripTop + 5.5);
 
     final double minSingleCellSize = math.max(14.0, maxColPainter.width + 4.0);
     final bool drawSingleNumbers =
@@ -873,7 +1022,7 @@ class ChartGridPainter extends CustomPainter {
         if (dx + tp.width < clipLeft || dx > clipRight) {
           continue;
         }
-        tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
+        tp.paint(canvas, Offset(dx, labelTop(tp)));
       }
     } else if (repository.showMajorNumbers) {
       final TextPainter onePainter = _RulerLabelCache.getPainter(
@@ -899,10 +1048,7 @@ class ChartGridPainter extends CustomPainter {
         final double centerX = gridLeft + 0.5 * cellSize;
         final double dx = centerX - onePainter.width / 2;
         if (dx + onePainter.width >= clipLeft && dx <= clipRight) {
-          onePainter.paint(
-            canvas,
-            Offset(dx, stripBottom - 5.5 - onePainter.height),
-          );
+          onePainter.paint(canvas, Offset(dx, labelTop(onePainter)));
         }
       }
 
@@ -924,37 +1070,54 @@ class ChartGridPainter extends CustomPainter {
         if (dx + tp.width < clipLeft || dx > clipRight) {
           continue;
         }
-        tp.paint(canvas, Offset(dx, stripBottom - 5.5 - tp.height));
+        tp.paint(canvas, Offset(dx, labelTop(tp)));
       }
     }
 
     if (clamped) {
-      final Paint bottomBorder = Paint()
+      final Paint borderPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
         ..isAntiAlias = false
         ..color = colorScheme.outline;
+      final double innerBorderY =
+          isTop ? (stripBottom - 0.5) : (stripTop + 0.5);
+      final double spanLeft = math.max(minClipX, gridLeft);
+      final double spanRight = math.min(maxClipX, gridRight);
       canvas.drawLine(
-        Offset(math.max(minClipX, gridLeft), stripBottom - 0.5),
-        Offset(math.min(size.width, gridRight), stripBottom - 0.5),
-        bottomBorder,
+        Offset(spanLeft, innerBorderY),
+        Offset(spanRight, innerBorderY),
+        borderPaint,
       );
+      if (drawOuterDivider) {
+        final double outerBorderY =
+            isTop ? (stripTop + 0.5) : (stripBottom - 0.5);
+        canvas.drawLine(
+          Offset(spanLeft, outerBorderY),
+          Offset(spanRight, outerBorderY),
+          borderPaint,
+        );
+      }
     }
 
     canvas.restore();
   }
 
-  void _paintLeftRulerStrip({
+  void _paintVerticalRulerStrip({
     required Canvas canvas,
     required Size size,
     required int rows,
     required double cellSize,
-    required double gridLeft,
+    required double gridEdgeX,
     required double gridTop,
     required double gridBottom,
     required double stripWidth,
     required bool clamped,
+    required bool isLeft,
+    required double clampedEdgeCoord,
     required double minClipY,
+    required double maxClipY,
+    required bool drawOuterDivider,
     required double textScale,
   }) {
     final TextPainter maxRowPainter = _RulerLabelCache.getPainter(
@@ -967,10 +1130,15 @@ class ChartGridPainter extends CustomPainter {
         ? 6.0
         : math.max(10.0, maxRowPainter.height * 0.65);
 
-    final double stripRight = clamped ? stripWidth : gridLeft;
-    final double stripLeft = stripRight - stripWidth;
+    final double stripLeft = isLeft
+        ? ((clamped ? clampedEdgeCoord : gridEdgeX) - stripWidth)
+        : (clamped ? clampedEdgeCoord : gridEdgeX);
+    final double stripRight = stripLeft + stripWidth;
+    final double tickAnchorX = isLeft ? stripRight : stripLeft;
+    final double tickDir = isLeft ? -1.0 : 1.0;
+
     final double clipTop = math.max(minClipY, gridTop - edgeSlack);
-    final double clipBottom = math.min(size.height, gridBottom + edgeSlack);
+    final double clipBottom = math.min(maxClipY, gridBottom + edgeSlack);
     if (clipBottom <= clipTop) {
       return;
     }
@@ -978,9 +1146,15 @@ class ChartGridPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(
       Rect.fromLTRB(
-        clamped ? 0.0 : math.max(0.0, stripLeft - 4.0),
+        isLeft
+            ? (clamped ? 0.0 : math.max(0.0, stripLeft - 4.0))
+            : stripLeft,
         clipTop,
-        stripRight,
+        isLeft
+            ? stripRight
+            : (clamped
+                  ? stripRight
+                  : math.min(size.width, stripRight + 4.0)),
         clipBottom,
       ),
     );
@@ -994,7 +1168,7 @@ class ChartGridPainter extends CustomPainter {
           stripLeft,
           math.max(minClipY, gridTop),
           stripRight,
-          math.min(size.height, gridBottom),
+          math.min(maxClipY, gridBottom),
         ),
         backdropPaint,
       );
@@ -1011,7 +1185,12 @@ class ChartGridPainter extends CustomPainter {
             alpha: clamped ? 0.95 : 0.85,
           );
         canvas.drawRect(
-          Rect.fromLTRB(stripLeft + 1.0, rowTop, stripRight, rowBottom),
+          Rect.fromLTRB(
+            isLeft ? stripLeft + 1.0 : stripLeft,
+            rowTop,
+            isLeft ? stripRight : stripRight - 1.0,
+            rowBottom,
+          ),
           highlightPaint,
         );
       }
@@ -1050,14 +1229,14 @@ class ChartGridPainter extends CustomPainter {
         final bool isMajor = r == 0 || r == rows || r % preferredStep == 0;
         if (isMajor) {
           canvas.drawLine(
-            Offset(stripRight - 4.5, y),
-            Offset(stripRight, y),
+            Offset(tickAnchorX + tickDir * 4.5, y),
+            Offset(tickAnchorX, y),
             majorTickPaint,
           );
         } else {
           canvas.drawLine(
-            Offset(stripRight - 2.5, y),
-            Offset(stripRight, y),
+            Offset(tickAnchorX + tickDir * 2.5, y),
+            Offset(tickAnchorX, y),
             minorTickPaint,
           );
         }
@@ -1069,8 +1248,8 @@ class ChartGridPainter extends CustomPainter {
       final int startTick = ((firstRow + tickStep - 1) ~/ tickStep) * tickStep;
       if (firstRow == 0) {
         canvas.drawLine(
-          Offset(stripRight - 4.5, gridTop),
-          Offset(stripRight, gridTop),
+          Offset(tickAnchorX + tickDir * 4.5, gridTop),
+          Offset(tickAnchorX, gridTop),
           majorTickPaint,
         );
       }
@@ -1081,20 +1260,23 @@ class ChartGridPainter extends CustomPainter {
       ) {
         final double y = gridTop + r * cellSize;
         canvas.drawLine(
-          Offset(stripRight - 4.5, y),
-          Offset(stripRight, y),
+          Offset(tickAnchorX + tickDir * 4.5, y),
+          Offset(tickAnchorX, y),
           majorTickPaint,
         );
       }
       if (endRowTick == rows) {
         final double y = gridTop + rows * cellSize;
         canvas.drawLine(
-          Offset(stripRight - 4.5, y),
-          Offset(stripRight, y),
+          Offset(tickAnchorX + tickDir * 4.5, y),
+          Offset(tickAnchorX, y),
           majorTickPaint,
         );
       }
     }
+
+    double labelLeft(TextPainter tp) =>
+        isLeft ? (stripRight - 6.5 - tp.width) : (stripLeft + 6.5);
 
     final double minSingleCellHeight = math.max(
       12.0,
@@ -1122,7 +1304,7 @@ class ChartGridPainter extends CustomPainter {
         if (dy + tp.height < clipTop || dy > clipBottom) {
           continue;
         }
-        tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
+        tp.paint(canvas, Offset(labelLeft(tp), dy));
       }
     } else if (repository.showMajorNumbers) {
       final TextPainter onePainter = _RulerLabelCache.getPainter(
@@ -1141,10 +1323,7 @@ class ChartGridPainter extends CustomPainter {
         final double centerY = gridTop + 0.5 * cellSize;
         final double dy = centerY - onePainter.height / 2;
         if (dy + onePainter.height >= clipTop && dy <= clipBottom) {
-          onePainter.paint(
-            canvas,
-            Offset(stripRight - 6.5 - onePainter.width, dy),
-          );
+          onePainter.paint(canvas, Offset(labelLeft(onePainter), dy));
         }
       }
 
@@ -1166,21 +1345,34 @@ class ChartGridPainter extends CustomPainter {
         if (dy + tp.height < clipTop || dy > clipBottom) {
           continue;
         }
-        tp.paint(canvas, Offset(stripRight - 6.5 - tp.width, dy));
+        tp.paint(canvas, Offset(labelLeft(tp), dy));
       }
     }
 
     if (clamped) {
-      final Paint rightBorder = Paint()
+      final Paint borderPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
         ..isAntiAlias = false
         ..color = colorScheme.outline;
+      final double innerBorderX =
+          isLeft ? (stripRight - 0.5) : (stripLeft + 0.5);
+      final double spanTop = math.max(minClipY, gridTop);
+      final double spanBottom = math.min(maxClipY, gridBottom);
       canvas.drawLine(
-        Offset(stripRight - 0.5, math.max(minClipY, gridTop)),
-        Offset(stripRight - 0.5, math.min(size.height, gridBottom)),
-        rightBorder,
+        Offset(innerBorderX, spanTop),
+        Offset(innerBorderX, spanBottom),
+        borderPaint,
       );
+      if (drawOuterDivider) {
+        final double outerBorderX =
+            isLeft ? (stripLeft + 0.5) : (stripRight - 0.5);
+        canvas.drawLine(
+          Offset(outerBorderX, spanTop),
+          Offset(outerBorderX, spanBottom),
+          borderPaint,
+        );
+      }
     }
 
     canvas.restore();

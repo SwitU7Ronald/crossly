@@ -76,7 +76,7 @@ abstract final class ResponsiveLayout {
   static const double compactDesktopMaxWidth = 1280.0;
   static const double desktopMinWidth = 1280.0;
   static const double wideDesktopMinWidth = 1920.0;
-  static const double inlineToolbarMinWidth = 1400.0;
+  static const double inlineToolbarMinWidth = 1560.0;
 
   static const double shortViewportMaxHeight = 500.0;
   static const double fullScreenDialogMaxHeight = 460.0;
@@ -227,11 +227,23 @@ abstract final class ResponsiveLayout {
         defaultTargetPlatform == TargetPlatform.fuchsia;
   }
 
+  /// Whether the active platform follows Apple primary shortcut conventions (`Cmd`).
+  static bool isApplePlatform() {
+    return defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  /// Primary command modifier label for platform-appropriate shortcut hints.
+  static String primaryShortcutModifier() {
+    return isApplePlatform() ? 'Cmd' : 'Ctrl';
+  }
+
   /// Whether interactive controls should expand to touch-friendly hit targets
-  /// (`>= 44px`), covering phones, tablets (`width < 1024`), and touch platforms.
+  /// (`>= 44px`), covering mobile widths (`< 680`) and native touch platforms
+  /// (iOS, Android, Fuchsia across phone and tablet viewports).
   static bool useCompactTouchTargets(BuildContext context) {
     final Size size = MediaQuery.sizeOf(context);
-    return size.width < tabletMaxWidth || isTouchPlatform();
+    return size.width < compactMaxWidth || isTouchPlatform();
   }
 
   /// Minimum interactive hit-target extent for buttons, toggles, and swatches.
@@ -318,7 +330,7 @@ abstract final class ResponsiveLayout {
       StudioBreakpoint.compactMobile => 240.0,
       StudioBreakpoint.expandedMobile => 256.0,
       StudioBreakpoint.tablet => 256.0,
-      StudioBreakpoint.compactDesktop => 256.0,
+      StudioBreakpoint.compactDesktop => viewportWidth < 1160.0 ? 236.0 : 248.0,
       StudioBreakpoint.desktop => viewportWidth >= 1600.0 ? 300.0 : 280.0,
       StudioBreakpoint.wideDesktop => (viewportWidth * 0.145).clamp(
         312.0,
@@ -341,7 +353,7 @@ abstract final class ResponsiveLayout {
       StudioBreakpoint.compactMobile => 248.0,
       StudioBreakpoint.expandedMobile => 264.0,
       StudioBreakpoint.tablet => 264.0,
-      StudioBreakpoint.compactDesktop => 268.0,
+      StudioBreakpoint.compactDesktop => viewportWidth < 1160.0 ? 252.0 : 264.0,
       StudioBreakpoint.desktop => viewportWidth >= 1600.0 ? 312.0 : 292.0,
       StudioBreakpoint.wideDesktop => (viewportWidth * 0.155).clamp(
         320.0,
@@ -364,16 +376,16 @@ abstract final class ResponsiveLayout {
     if (viewportWidth < expandedMobileMaxWidth) {
       return (viewportWidth * 0.82).clamp(240.0, 320.0);
     }
-    if (viewportWidth < 840.0) {
-      return 280.0;
+    if (viewportWidth < 820.0) {
+      return (viewportWidth * 0.36).clamp(248.0, 290.0);
     }
     if (viewportWidth < tabletMaxWidth) {
-      return 304.0;
+      return 300.0;
     }
     if (viewportWidth >= wideDesktopMinWidth) {
       return (viewportWidth * 0.16).clamp(320.0, 380.0);
     }
-    return 316.0;
+    return 312.0;
   }
 
   /// Context convenience wrapper for [singleSidebarWidth].

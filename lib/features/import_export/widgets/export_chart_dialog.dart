@@ -7,6 +7,7 @@ import '../../../core/utils/measurement_utils.dart';
 import '../../../core/utils/responsive_layout.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/dialog_error_banner.dart';
+import '../../../core/widgets/responsive_segmented_control.dart';
 import '../../chart_canvas/models/chart_view_settings.dart';
 import '../../chart_canvas/repositories/chart_canvas_repository.dart';
 import '../../color_palette/repositories/color_palette_repository.dart';
@@ -309,54 +310,16 @@ class _ExportChartDialogState extends State<_ExportChartDialog> {
             children: ExportFormat.values
                 .map((ExportFormat format) {
                   final bool isSelected = format == activeFormat;
-                  final Widget chip = ChoiceChip(
-                    label: Text(
-                      format.label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: isSelected
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurface,
-                      ),
-                    ),
+                  return StyledChoiceChip(
+                    label: format.label,
                     selected: isSelected,
-                    showCheckmark: false,
-                    selectedColor: colorScheme.primaryContainer,
-                    backgroundColor: colorScheme.surfaceContainerLowest,
-                    side: BorderSide(
-                      color: isSelected
-                          ? colorScheme.primary
-                          : colorScheme.outline,
-                    ),
-                    visualDensity: useTouch
-                        ? VisualDensity.standard
-                        : VisualDensity.compact,
-                    materialTapTargetSize: useTouch
-                        ? MaterialTapTargetSize.padded
-                        : MaterialTapTargetSize.shrinkWrap,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: useTouch ? 12 : 10,
-                      vertical: useTouch ? 8 : 6,
-                    ),
                     onSelected: _isExporting
                         ? null
-                        : (_) {
+                        : () {
                             _fileNameFocusNode.unfocus();
                             widget.exportRepository.setExportFormat(format);
                             setState(() {});
                           },
-                  );
-                  if (!useTouch) {
-                    return chip;
-                  }
-                  return ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: ResponsiveLayout.minTouchTargetSize,
-                    ),
-                    child: chip,
                   );
                 })
                 .toList(growable: false),

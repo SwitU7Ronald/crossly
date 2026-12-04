@@ -473,7 +473,7 @@ class _StudioPageState extends State<StudioPage> with WidgetsBindingObserver {
               final bool embedToolbar =
                   breakpoint.isDesktop &&
                   width >= ResponsiveLayout.inlineToolbarMinWidth &&
-                  textScale <= 1.25;
+                  textScale <= 1.15;
               final bool showHeader = height >= 56.0;
               final bool showToolbarRow = !embedToolbar && height >= 120.0;
               final bool showStatsBar =
@@ -802,7 +802,9 @@ class _StudioPageState extends State<StudioPage> with WidgetsBindingObserver {
         }
 
         final bool useShortTabLabels =
-            breakpoint.isCompactMobile || textScale > 1.2;
+            breakpoint.isCompactMobile ||
+            workspaceWidth < 390.0 ||
+            textScale > 1.1;
         final bool inspectorTextFocused =
             _inspectorFocusScopeNode.hasFocus &&
             StudioShortcuts.isTextInputFocused();
@@ -1165,7 +1167,11 @@ class _HeaderQuickPanelChipState extends State<_HeaderQuickPanelChip> {
     final Color fg = widget.selected
         ? colorScheme.onPrimary
         : colorScheme.onSurface;
-    final double minHeight = ResponsiveLayout.interactiveTargetSize(context);
+    final bool isShortHeight = MediaQuery.sizeOf(context).height < 420.0;
+    final double rawMinHeight = ResponsiveLayout.interactiveTargetSize(context);
+    final double minHeight = isShortHeight
+        ? 36.0.clamp(36.0, rawMinHeight)
+        : rawMinHeight;
 
     return Semantics(
       container: true,
@@ -1190,7 +1196,10 @@ class _HeaderQuickPanelChipState extends State<_HeaderQuickPanelChip> {
           borderRadius: BorderRadius.circular(8),
           child: Container(
             constraints: BoxConstraints(minHeight: minHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            padding: EdgeInsets.symmetric(
+              horizontal: isShortHeight ? 8 : 10,
+              vertical: isShortHeight ? 5 : 7,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
@@ -1361,7 +1370,7 @@ class _PanelSlideToggleState extends State<_PanelSlideToggle> {
     final String tooltip = widget.isOpen
         ? widget.openTooltip
         : widget.closedTooltip;
-    final double stripWidth = widget.useTouch ? 44.0 : 26.0;
+    final double stripWidth = widget.useTouch ? 28.0 : 20.0;
 
     return Semantics(
       container: true,
@@ -1417,12 +1426,31 @@ class _PanelSlideToggleState extends State<_PanelSlideToggle> {
                   ),
                 ),
                 child: Center(
-                  child: Icon(
-                    icon,
-                    size: widget.useTouch ? 22 : 18,
-                    color: _hovered || _focused
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
+                  child: Container(
+                    width: widget.useTouch ? 22.0 : 16.0,
+                    height: 52.0,
+                    decoration: BoxDecoration(
+                      color: _hovered || _focused
+                          ? colorScheme.primaryContainer.withValues(alpha: 0.7)
+                          : colorScheme.surfaceContainerLowest.withValues(
+                              alpha: 0.55,
+                            ),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: _hovered || _focused
+                            ? colorScheme.primary.withValues(alpha: 0.55)
+                            : colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        icon,
+                        size: widget.useTouch ? 18 : 16,
+                        color: _hovered || _focused
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
               ),

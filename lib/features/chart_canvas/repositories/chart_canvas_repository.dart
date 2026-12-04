@@ -179,7 +179,52 @@ class ChartCanvasRepository extends ChangeNotifier
   /// Clamped text scale factor currently used to size canvas coordinate rulers.
   double get rulerTextScale => _rulerTextScale;
 
-  /// Height of the top column-ruler strip in logical pixels for [textScale].
+  /// Computes whether horizontal and vertical scrollbars are active for
+  /// [viewportSize], along with outer edge reserves (`16.0` px) so clamped
+  /// bottom and right rulers never collide with scrollbar thumbs.
+  static ({
+    bool showHorizontal,
+    bool showVertical,
+    double bottomReserve,
+    double rightReserve,
+  })
+  scrollbarVisibility({
+    required ChartCanvasRepository repository,
+    required Size viewportSize,
+  }) {
+    final double cellSize = repository.cellPixelSize;
+    final double gridWidth = repository.columns * cellSize;
+    final double gridHeight = repository.rows * cellSize;
+    final Offset pan = repository.panOffset;
+    final double hGuard = repository.showLayoutNumbers
+        ? leftRulerWidthForRows(
+            repository.rows,
+            textScale: repository.rulerTextScale,
+          )
+        : 0.0;
+    final double vGuard = repository.showLayoutNumbers
+        ? topRulerHeight(textScale: repository.rulerTextScale)
+        : 0.0;
+
+    final bool showHorizontal =
+        gridWidth + hGuard * 2 > viewportSize.width ||
+        pan.dx < hGuard ||
+        pan.dx + gridWidth > viewportSize.width - hGuard;
+    final bool showVertical =
+        gridHeight + vGuard * 2 > viewportSize.height ||
+        pan.dy < vGuard ||
+        pan.dy + gridHeight > viewportSize.height - vGuard;
+
+    const double trackReserve = 16.0;
+    return (
+      showHorizontal: showHorizontal,
+      showVertical: showVertical,
+      bottomReserve: showHorizontal ? trackReserve : 0.0,
+      rightReserve: showVertical ? trackReserve : 0.0,
+    );
+  }
+
+  /// Height of the top/bottom column-ruler strip in logical pixels for [textScale].
   static double topRulerHeight({double textScale = 1.0}) {
     final double clamped = textScale.clamp(0.9, 1.45);
     return (20.0 + (clamped - 1.0) * 14.0).clamp(18.0, 28.0).ceilToDouble();
@@ -365,9 +410,11 @@ class ChartCanvasRepository extends ChangeNotifier
     final double topGuard = showLayoutNumbers
         ? topRulerHeight(textScale: _rulerTextScale)
         : 0.0;
+    final double rightGuard = leftGuard;
+    final double bottomGuard = topGuard;
 
     if (gridWidth > size.width) {
-      final double minDx = size.width - gridWidth - 16.0;
+      final double minDx = size.width - gridWidth - rightGuard - 24.0;
       final double maxDx = math.max(minDx, leftGuard + 16.0);
       nextDx = nextDx.clamp(minDx, maxDx);
     } else {
@@ -377,7 +424,7 @@ class ChartCanvasRepository extends ChangeNotifier
     }
 
     if (gridHeight > size.height) {
-      final double minDy = size.height - gridHeight - 16.0;
+      final double minDy = size.height - gridHeight - bottomGuard - 24.0;
       final double maxDy = math.max(minDy, topGuard + 16.0);
       nextDy = nextDy.clamp(minDy, maxDy);
     } else {
@@ -502,13 +549,19 @@ class ChartCanvasRepository extends ChangeNotifier
         newRows * newCols,
         null,
       );
-      final int copyRows = math.min(oldRows, newRows);
-      final int copyCols = math.min(oldCols, newCols);
-      for (int r = 0; r < copyRows; r++) {
-        final int oldRowOffset = r * oldCols;
-        final int newRowOffset = r * newCols;
-        for (int c = 0; c < copyCols; c++) {
-          nextCells[newRowOffset + c] = _cells[oldRowOffset + c];
+      if (oldRows > 0 && oldCols > 0) {
+        final int rowShift = (newRows - oldRows) ~/ 2;
+        final int colShift = (newCols - oldCols) ~/ 2;
+        for (int r = 0; r < oldRows; r++) {
+          final int dstR = r + rowShift;
+          if (dstR < 0 || dstR >= newRows) continue;
+          final int oldRowOffset = r * oldCols;
+          final int newRowOffset = dstR * newCols;
+          for (int c = 0; c < oldCols; c++) {
+            final int dstC = c + colShift;
+            if (dstC < 0 || dstC >= newCols) continue;
+            nextCells[newRowOffset + dstC] = _cells[oldRowOffset + c];
+          }
         }
       }
       _cells = nextCells;
@@ -1134,14 +1187,11 @@ class ChartCanvasRepository extends ChangeNotifier
         ? topRulerHeight(textScale: _rulerTextScale)
         : 0.0;
 
-    double left = showLayoutNumbers
-        ? leftRuler + math.max(4.0, baseMargin * 0.65)
-        : baseMargin;
-    double top = showLayoutNumbers
-        ? topRuler + math.max(4.0, baseMargin * 0.65)
-        : baseMargin;
-    double right = baseMargin;
-    double bottom = baseMargin;
+    final double rulerMargin = math.max(4.0, baseMargin * 0.65);
+    double left = showLayoutNumbers ? leftRuler + rulerMargin : baseMargin;
+    double top = showLayoutNumbers ? topRuler + rulerMargin : baseMargin;
+    double right = showLayoutNumbers ? leftRuler + rulerMargin : baseMargin;
+    double bottom = showLayoutNumbers ? topRuler + rulerMargin : baseMargin;
 
     final double maxHorizontalPad = math.max(0.0, w - 40.0);
     if (left + right > maxHorizontalPad) {
